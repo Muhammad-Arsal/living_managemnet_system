@@ -4,8 +4,8 @@
             var root = document.documentElement;
             var body = document.body;
 
-            // In-flow navbar + in-flow sidebar. Fixed-menu mode adds left padding that
-            // overflows horizontally; 100vh sticky menus create phantom vertical scroll.
+            // Keep the menu in the flex row. Fixed-menu mode pads the page and overflows
+            // sideways. Desktop CSS holds the sidebar and scrolls only the right column.
             root.classList.remove('layout-navbar-fixed', 'layout-menu-fixed', 'layout-menu-fixed-offcanvas');
             if (body) {
                 body.classList.remove('layout-navbar-fixed', 'layout-menu-fixed', 'layout-menu-fixed-offcanvas');

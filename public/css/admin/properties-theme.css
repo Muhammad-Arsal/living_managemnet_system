@@ -157,11 +157,10 @@ body,
 }
 
 /*
- * Flex sidebar in normal document flow (no layout-menu-fixed / no 100vh sticky).
- * - Zero any leftover padding-inline-start from Sneat fixed-menu mode
- * - Keep Sneat's flex shrink trick (inline-size: 0 + flex-basis: 100%)
- * - Never force menu height: 100vh (that creates a phantom vertical scrollbar
- *   and a white strip beside the scrollbar gutter)
+ * Desktop is an app shell: the window itself does not scroll. The sidebar stays
+ * full height and only the right column scrolls, so the menu never rides away
+ * with the page. Fixed-menu mode is not used — it pads the page and overflows
+ * sideways. Height is 100% of the shell, not 100vh, so there is no phantom scrollbar.
  */
 .layout-wrapper,
 .layout-container {
@@ -175,9 +174,51 @@ body,
   top: auto !important;
   left: auto !important;
   flex: 0 0 var(--bs-menu-width);
-  height: auto !important;
-  max-height: none !important;
-  overflow: visible !important;
+}
+
+@media (min-width: 1200px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .layout-wrapper.layout-content-navbar,
+  .layout-wrapper.layout-content-navbar > .layout-container {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .layout-wrapper.layout-content-navbar .layout-menu {
+    align-self: stretch;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  .layout-wrapper.layout-content-navbar .layout-page {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .layout-wrapper.layout-content-navbar .content-wrapper {
+    min-height: 100%;
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .layout-wrapper.layout-content-navbar .layout-menu {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
 }
 
 .layout-wrapper.layout-content-navbar .layout-page,
@@ -3279,6 +3320,323 @@ body {
 
   .lms-score-row {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Council tenant record */
+.lms-record__header {
+  display: block !important;
+}
+
+.lms-record__identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-top: 0.85rem;
+}
+
+.lms-record__person {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.lms-record__avatar {
+  width: 2.85rem;
+  height: 2.85rem;
+  font-size: 0.9rem;
+}
+
+.lms-record__who {
+  min-width: 0;
+}
+
+.lms-record__who .lms-page-header__subtitle {
+  margin-top: 0.2rem;
+}
+
+.lms-record__identity > .lms-badge {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.lms-facts {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.8fr) minmax(7rem, 0.7fr) minmax(14rem, 1.6fr) minmax(7rem, 0.6fr);
+  gap: 1rem 1.75rem;
+  margin: 0;
+}
+
+.lms-facts > div {
+  min-width: 0;
+}
+
+.lms-facts dt {
+  margin: 0 0 0.28rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.lms-facts dd {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #0f172a;
+}
+
+.lms-record__section {
+  margin-top: 1.5rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.lms-record__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.lms-record__section-head h6 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.lms-record__section-head span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.lms-stays {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lms-stay {
+  display: grid;
+  grid-template-columns: 0.7rem minmax(0, 1fr) auto;
+  gap: 0.85rem 1rem;
+  align-items: center;
+  padding: 0.95rem 0;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.lms-stay:first-child {
+  padding-top: 0.15rem;
+}
+
+.lms-stay:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.lms-stay__mark {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #cbd5e1;
+  box-shadow: 0 0 0 4px #f1f5f9;
+}
+
+.lms-stay--current .lms-stay__mark {
+  background: #10b981;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.16);
+}
+
+.lms-stay__name {
+  margin: 0;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.lms-stay__meta {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.lms-stay__when {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.lms-stay__when p {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.lms-docs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.lms-docs__item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.lms-docs__item:last-child {
+  border-bottom: 0;
+}
+
+.lms-docs__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.lms-docs__name {
+  margin: 0;
+  font-weight: 600;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lms-docs__meta {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: #94a3b8;
+}
+
+.lms-docs__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.4rem;
+}
+
+.lms-docs__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lms-docs__btn .iconify {
+  font-size: 1rem;
+}
+
+.lms-docs__btn:hover {
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.35);
+  background: #f0fdf4;
+  text-decoration: none;
+}
+
+.lms-record-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.95rem 1.05rem;
+  border: 1px dashed rgba(15, 23, 42, 0.1);
+  border-radius: 0.85rem;
+  background: #f8fafc;
+}
+
+.lms-record-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.7rem;
+  background: #fff;
+  color: #64748b;
+  font-size: 1.15rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.lms-record-empty__title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.lms-record-empty__text {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+  color: #94a3b8;
+}
+
+@media (max-width: 991.98px) {
+  .lms-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .lms-record__identity,
+  .lms-facts,
+  .lms-stay,
+  .lms-docs__item {
+    display: block;
+  }
+
+  .lms-record__identity > .lms-badge {
+    margin: 0.85rem 0 0 3.75rem;
+  }
+
+  .lms-facts > div + div {
+    margin-top: 0.9rem;
+  }
+
+  .lms-stay__mark {
+    display: none;
+  }
+
+  .lms-stay + .lms-stay {
+    margin-top: 0.15rem;
+  }
+
+  .lms-stay__when {
+    display: block;
+    margin-top: 0.45rem;
+    text-align: left;
+  }
+
+  .lms-stay__when p {
+    margin-bottom: 0.4rem;
+  }
+
+  .lms-docs__item .lms-file__icon {
+    margin-bottom: 0.55rem;
+  }
+
+  .lms-docs__actions {
+    margin-top: 0.7rem;
   }
 }
 
