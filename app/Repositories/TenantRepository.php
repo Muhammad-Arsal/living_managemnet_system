@@ -34,6 +34,69 @@ class TenantRepository implements TenantRepositoryInterface
             ->withQueryString();
     }
 
+    public function countAll(): int
+    {
+        return Tenant::query()->count();
+    }
+
+    public function countCurrent(): int
+    {
+        return Tenant::query()->current()->count();
+    }
+
+    public function countPast(): int
+    {
+        return Tenant::query()->past()->count();
+    }
+
+    public function recent(int $limit = 5): Collection
+    {
+        return Tenant::query()
+            ->with('currentTenancy')
+            ->latest()
+            ->limit($limit)
+            ->get();
+    }
+
+    public function paginateForCouncil(?string $search, int $perPage = 15): LengthAwarePaginator
+    {
+        return Tenant::query()
+            ->with('currentTenancy')
+            ->when($search !== null && $search !== '', function ($query) use ($search) {
+                $like = '%'.$search.'%';
+
+                $query->where(function ($inner) use ($search, $like) {
+                    $inner->where('first_name', 'like', $like)
+                        ->orWhere('last_name', 'like', $like)
+                        ->orWhere('mobile_number', 'like', $like);
+
+                    $parts = preg_split('/\s+/', $search) ?: [];
+
+                    if (count($parts) >= 2) {
+                        $inner->orWhere(function ($name) use ($parts) {
+                            $name->where('first_name', 'like', '%'.$parts[0].'%')
+                                ->where('last_name', 'like', '%'.implode(' ', array_slice($parts, 1)).'%');
+                        });
+                    }
+                });
+            })
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function loadReadOnlyDetail(Tenant $tenant): Tenant
+    {
+        return $tenant->load([
+            'currentTenancy.property',
+            'currentTenancy.room',
+            'tenancies.property',
+            'tenancies.room',
+            'documents',
+        ]);
+    }
+
     public function listAssignable(?int $includeId = null): Collection
     {
         return Tenant::query()

@@ -78,6 +78,11 @@ class AdminRepository implements AdminRepositoryInterface
         $admin->forceFill(['last_login_at' => now()])->save();
     }
 
+    public function countAll(): int
+    {
+        return Admin::query()->count();
+    }
+
     public function paginateFiltered(?string $column, ?string $search, int $perPage = 15): LengthAwarePaginator
     {
         $allowed = ['name', 'email'];

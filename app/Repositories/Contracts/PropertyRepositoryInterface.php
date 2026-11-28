@@ -11,6 +11,12 @@ interface PropertyRepositoryInterface
 {
     public function paginateFiltered(?string $column, ?string $search, ?string $occupancy, ?int $propertyTypeId, int $perPage = 15): LengthAwarePaginator;
 
+    public function countAll(): int;
+
+    public function countOccupied(): int;
+
+    public function countVacant(): int;
+
     public function listVacant(): Collection;
 
     public function listAssignable(): Collection;

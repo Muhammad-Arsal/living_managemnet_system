@@ -21,6 +21,8 @@ interface CouncilRepositoryInterface
 
     public function markLastLogin(Council $council): void;
 
+    public function countAll(): int;
+
     public function paginateFiltered(?string $column, ?string $search, int $perPage = 15): LengthAwarePaginator;
 
     public function delete(Council $council): void;

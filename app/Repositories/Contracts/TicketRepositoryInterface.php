@@ -8,12 +8,17 @@ use App\Models\TicketParticipant;
 use App\Models\TicketReply;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 interface TicketRepositoryInterface
 {
     public function paginateAll(array $filters, int $perPage = 15): LengthAwarePaginator;
 
     public function paginateForParticipant(Model $actor, array $filters, int $perPage = 15): LengthAwarePaginator;
+
+    public function countByStatus(?string $status = null, ?Model $actor = null): int;
+
+    public function latestForDashboard(?Model $actor = null, int $limit = 5): Collection;
 
     public function findById(int $id): ?Ticket;
 

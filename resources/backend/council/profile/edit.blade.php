@@ -14,7 +14,7 @@
 
                         <div class="d-flex align-items-start align-items-sm-center gap-4">
                             <img src="{{ $council->avatar_url ?: avatar_placeholder($council->initials) }}"
-                                alt="Avatar"
+                                alt=""
                                 class="d-block rounded"
                                 height="100"
                                 width="100"

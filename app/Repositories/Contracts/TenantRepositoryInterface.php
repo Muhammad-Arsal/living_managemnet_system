@@ -10,6 +10,18 @@ interface TenantRepositoryInterface
 {
     public function paginateFiltered(?string $column, ?string $search, ?string $status, int $perPage = 15): LengthAwarePaginator;
 
+    public function countAll(): int;
+
+    public function countCurrent(): int;
+
+    public function countPast(): int;
+
+    public function recent(int $limit = 5): Collection;
+
+    public function paginateForCouncil(?string $search, int $perPage = 15): LengthAwarePaginator;
+
+    public function loadReadOnlyDetail(Tenant $tenant): Tenant;
+
     public function listAssignable(?int $includeId = null): Collection;
 
     public function listForSelect(): Collection;

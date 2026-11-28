@@ -22,7 +22,7 @@
                     </div>
                     <div class="avatar avatar-online">
                         @if ($authUser?->avatar_url)
-                            <img src="{{ $authUser->avatar_url }}" alt="Avatar" class="rounded-circle">
+                            <img src="{{ $authUser->avatar_url }}" alt="" class="rounded-circle">
                         @else
                             <span class="avatar-initial rounded-circle bg-label-primary">
                                 {{ $authUser?->initials ?? 'AD' }}
@@ -37,7 +37,7 @@
                                 <div class="me-3 flex-shrink-0">
                                     <div class="avatar avatar-online">
                                         @if ($authUser?->avatar_url)
-                                            <img src="{{ $authUser->avatar_url }}" alt="Avatar" class="rounded-circle">
+                                            <img src="{{ $authUser->avatar_url }}" alt="" class="rounded-circle">
                                         @else
                                             <span class="avatar-initial rounded-circle bg-label-primary">
                                                 {{ $authUser?->initials ?? 'AD' }}

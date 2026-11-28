@@ -26,6 +26,8 @@ interface AdminRepositoryInterface
 
     public function markLastLogin(Admin $admin): void;
 
+    public function countAll(): int;
+
     public function paginateFiltered(?string $column, ?string $search, int $perPage = 15): LengthAwarePaginator;
 
     public function delete(Admin $admin): void;

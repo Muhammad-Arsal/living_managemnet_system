@@ -11,6 +11,7 @@ use App\Repositories\Contracts\TicketRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class TicketRepository implements TicketRepositoryInterface
 {
@@ -32,6 +33,20 @@ class TicketRepository implements TicketRepositoryInterface
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
+    }
+
+    public function countByStatus(?string $status = null, ?Model $actor = null): int
+    {
+        return $this->dashboardQuery($status, $actor)->count();
+    }
+
+    public function latestForDashboard(?Model $actor = null, int $limit = 5): Collection
+    {
+        return $this->dashboardQuery(null, $actor)
+            ->with('priority')
+            ->latest()
+            ->limit($limit)
+            ->get();
     }
 
     public function findById(int $id): ?Ticket
@@ -112,6 +127,21 @@ class TicketRepository implements TicketRepositoryInterface
     public function touch(Ticket $ticket): void
     {
         $ticket->touch();
+    }
+
+    private function dashboardQuery(?string $status, ?Model $actor): Builder
+    {
+        return Ticket::query()
+            ->when(
+                is_string($status) && $status !== '',
+                fn (Builder $query) => $query->where('status', $status)
+            )
+            ->when($actor, function (Builder $query) use ($actor) {
+                $query->whereHas('participants', function (Builder $participants) use ($actor) {
+                    $participants->where('participant_type', $actor->getMorphClass())
+                        ->where('participant_id', $actor->getKey());
+                });
+            });
     }
 
     /**

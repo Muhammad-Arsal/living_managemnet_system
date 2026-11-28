@@ -20,4 +20,9 @@ class DocumentRepository implements DocumentRepositoryInterface
     {
         $document->delete();
     }
+
+    public function countForType(string $morphClass): int
+    {
+        return Document::query()->where('documentable_type', $morphClass)->count();
+    }
 }

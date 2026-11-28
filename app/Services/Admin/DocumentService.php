@@ -81,6 +81,25 @@ class DocumentService
         return $disk->download($document->path, $document->original_name);
     }
 
+    public function inline(Model $documentable, Document $document): StreamedResponse
+    {
+        abort_unless(
+            $document->documentable_type === $documentable->getMorphClass()
+            && (int) $document->documentable_id === (int) $documentable->getKey(),
+            404
+        );
+
+        $disk = Storage::disk($document->disk);
+
+        abort_unless($disk->exists($document->path), 404);
+
+        return $disk->response(
+            $document->path,
+            $document->original_name,
+            ['Content-Type' => $document->mime_type ?: 'application/octet-stream'],
+        );
+    }
+
     public function delete(Model $documentable, Document $document): void
     {
         abort_unless(

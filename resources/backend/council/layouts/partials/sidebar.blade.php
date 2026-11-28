@@ -23,6 +23,12 @@
                 <div>Dashboard</div>
             </a>
         </li>
+        <li class="menu-item {{ request()->routeIs('council.tenants.*') ? 'active' : '' }}">
+            <a href="{{ route('council.tenants.index') }}" class="menu-link">
+                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-user-circle"></i>
+                <div>Tenants</div>
+            </a>
+        </li>
         <li class="menu-item {{ request()->routeIs('council.tickets.*') ? 'active' : '' }}">
             <a href="{{ route('council.tickets.index') }}" class="menu-link">
                 <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-headphone"></i>

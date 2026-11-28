@@ -26,6 +26,8 @@ interface StaffRepositoryInterface
 
     public function markLastLogin(Staff $staff): void;
 
+    public function countAll(): int;
+
     public function paginateFiltered(?string $column, ?string $search, int $perPage = 15): LengthAwarePaginator;
 
     public function delete(Staff $staff): void;

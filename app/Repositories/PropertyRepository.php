@@ -29,6 +29,21 @@ class PropertyRepository implements PropertyRepositoryInterface
             ->withQueryString();
     }
 
+    public function countAll(): int
+    {
+        return Property::query()->count();
+    }
+
+    public function countOccupied(): int
+    {
+        return Property::query()->occupied()->count();
+    }
+
+    public function countVacant(): int
+    {
+        return Property::query()->vacant()->count();
+    }
+
     public function listVacant(): Collection
     {
         return Property::query()

@@ -39,5 +39,6 @@ require __DIR__.'/backend/staff/tickets.php';
 */
 require __DIR__.'/backend/council/auth.php';
 require __DIR__.'/backend/council/dashboard.php';
+require __DIR__.'/backend/council/tenants.php';
 require __DIR__.'/backend/council/profile.php';
 require __DIR__.'/backend/council/tickets.php';

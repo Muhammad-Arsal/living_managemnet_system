@@ -9,6 +9,7 @@ use App\Models\Staff;
 use App\Models\Tenant;
 use App\View\Composers\NotificationDropdownComposer;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Paginator::useBootstrapFive();
+
         View::addNamespace('frontend', resource_path('frontend'));
         View::addNamespace('backend', resource_path('backend'));
 

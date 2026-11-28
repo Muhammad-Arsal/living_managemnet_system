@@ -13,4 +13,6 @@ interface DocumentRepositoryInterface
     public function add(Model $documentable, array $data): Document;
 
     public function delete(Document $document): void;
+
+    public function countForType(string $morphClass): int;
 }
