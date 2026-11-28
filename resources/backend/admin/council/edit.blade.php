@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Edit Council Member')
 
@@ -48,7 +48,7 @@
                                 </div>
                             </div>
                             <div class="lms-mail-card__action">
-                                <form action="{{ route('admin.council.send-verification-email', $council) }}" method="POST">
+                                <form action="{{ panel_route('council.send-verification-email', $council) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="lms-filter-btn lms-filter-btn--primary" @disabled($council->hasVerifiedEmail())>
                                         <i class="iconify" data-icon="bx:bx-send"></i>
@@ -69,7 +69,7 @@
                                 </div>
                             </div>
                             <div class="lms-mail-card__action">
-                                <form action="{{ route('admin.council.send-password-reset-email', $council) }}" method="POST">
+                                <form action="{{ panel_route('council.send-password-reset-email', $council) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="lms-filter-btn lms-filter-btn--ghost">
                                         <i class="iconify" data-icon="bx:bx-send"></i>
@@ -90,7 +90,7 @@
                                 </div>
                             </div>
                             <div class="lms-mail-card__action">
-                                <form action="{{ route('admin.council.send-welcome-email', $council) }}" method="POST">
+                                <form action="{{ panel_route('council.send-welcome-email', $council) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="lms-filter-btn lms-filter-btn--primary">
                                         <i class="iconify" data-icon="bx:bx-send"></i>
@@ -112,7 +112,7 @@
                     </div>
                 </div>
                 <div class="card-body">
-                    <form action="{{ route('admin.council.update', $council) }}" method="POST">
+                    <form action="{{ panel_route('council.update', $council) }}" method="POST">
                         @csrf
                         @method('PUT')
                         <div class="row">
@@ -149,7 +149,7 @@
                             <i class="iconify" data-icon="bx:bx-save"></i>
                             Update Council Member
                         </button>
-                        <a href="{{ route('admin.council.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Cancel</a>
+                        <a href="{{ panel_route('council.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Cancel</a>
                     </form>
                 </div>
             </div>

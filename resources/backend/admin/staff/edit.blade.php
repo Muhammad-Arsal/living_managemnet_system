@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Edit Staff')
 
@@ -60,7 +60,7 @@
                                 </div>
                             </div>
                             <div class="lms-mail-card__action">
-                                <form action="{{ route('admin.staff.send-verification-email', $staff) }}" method="POST">
+                                <form action="{{ panel_route('staff.send-verification-email', $staff) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="lms-filter-btn lms-filter-btn--primary" @disabled($staff->hasVerifiedEmail())>
                                         <i class="iconify" data-icon="bx:bx-send"></i>
@@ -81,7 +81,7 @@
                                 </div>
                             </div>
                             <div class="lms-mail-card__action">
-                                <form action="{{ route('admin.staff.send-password-reset-email', $staff) }}" method="POST">
+                                <form action="{{ panel_route('staff.send-password-reset-email', $staff) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="lms-filter-btn lms-filter-btn--ghost">
                                         <i class="iconify" data-icon="bx:bx-send"></i>
@@ -102,7 +102,7 @@
                                 </div>
                             </div>
                             <div class="lms-mail-card__action">
-                                <form action="{{ route('admin.staff.send-welcome-email', $staff) }}" method="POST">
+                                <form action="{{ panel_route('staff.send-welcome-email', $staff) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="lms-filter-btn lms-filter-btn--primary">
                                         <i class="iconify" data-icon="bx:bx-send"></i>
@@ -124,7 +124,7 @@
                     </div>
                 </div>
                 <div class="card-body">
-                    <form action="{{ route('admin.staff.update', $staff) }}" method="POST">
+                    <form action="{{ panel_route('staff.update', $staff) }}" method="POST">
                         @csrf
                         @method('PUT')
                         <div class="row">
@@ -172,7 +172,7 @@
                             <i class="iconify" data-icon="bx:bx-save"></i>
                             Update Staff
                         </button>
-                        <a href="{{ route('admin.staff.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Cancel</a>
+                        <a href="{{ panel_route('staff.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Cancel</a>
                     </form>
                 </div>
             </div>

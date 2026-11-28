@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend\Admin;
 
 use App\Http\Controllers\Concerns\RedirectsPasswordBrokerStatus;
+use App\Http\Controllers\Concerns\UsesBackendPanel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Admin\Staff\StoreStaffRequest;
 use App\Http\Requests\Backend\Admin\Staff\UpdateStaffRequest;
@@ -17,6 +18,7 @@ use Illuminate\View\View;
 class StaffController extends Controller
 {
     use RedirectsPasswordBrokerStatus;
+    use UsesBackendPanel;
 
     public function __construct(
         private readonly StaffManagementService $staffManagementService,
@@ -49,7 +51,7 @@ class StaffController extends Controller
         $this->staffManagementService->store($request->validated());
 
         return redirect()
-            ->route('admin.staff.index')
+            ->route($this->panelRouteName('staff.index'))
             ->with('success', 'Staff created successfully. A welcome email with a set-password link has been sent.');
     }
 
@@ -63,7 +65,7 @@ class StaffController extends Controller
         $this->staffManagementService->update($staff, $request->validated());
 
         return redirect()
-            ->route('admin.staff.index')
+            ->route($this->panelRouteName('staff.index'))
             ->with('success', 'Staff updated successfully.');
     }
 
@@ -72,7 +74,7 @@ class StaffController extends Controller
         $this->staffManagementService->delete($staff);
 
         return redirect()
-            ->route('admin.staff.index')
+            ->route($this->panelRouteName('staff.index'))
             ->with('success', 'Staff deleted successfully.');
     }
 

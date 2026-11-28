@@ -91,6 +91,36 @@ if (! function_exists('audit_model_label')) {
     }
 }
 
+if (! function_exists('backend_panel')) {
+    function backend_panel(): string
+    {
+        $name = request()->route()?->getName();
+
+        if (is_string($name)) {
+            foreach (['staff', 'council', 'admin'] as $panel) {
+                if ($name === $panel || str_starts_with($name, $panel.'.')) {
+                    return $panel;
+                }
+            }
+        }
+
+        foreach (['staff', 'council', 'admin'] as $panel) {
+            if (auth($panel)->check()) {
+                return $panel;
+            }
+        }
+
+        return 'admin';
+    }
+}
+
+if (! function_exists('panel_route')) {
+    function panel_route(string $name, mixed $parameters = [], bool $absolute = true): string
+    {
+        return route(backend_panel().'.'.$name, $parameters, $absolute);
+    }
+}
+
 if (! function_exists('audit_event_label')) {
     function audit_event_label(?string $event): string
     {

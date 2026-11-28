@@ -23,10 +23,12 @@ return [
 
     'view_all' => [
         'admin',
+        'staff',
     ],
 
     'reply_all' => [
         'admin',
+        'staff',
     ],
 
     /*

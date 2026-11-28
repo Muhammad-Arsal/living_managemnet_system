@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Create Staff')
 
@@ -9,7 +9,7 @@
                 <h5 class="card-header">Create Staff</h5>
                 <div class="card-body">
                     <p class="text-muted">A welcome email with a set-password link will be sent after creation.</p>
-                    <form action="{{ route('admin.staff.store') }}" method="POST" autocomplete="off">
+                    <form action="{{ panel_route('staff.store') }}" method="POST" autocomplete="off">
                         @csrf
                         <div class="row">
                             <div class="col-md-6 mb-3">
@@ -37,7 +37,7 @@
                             </div>
                         </div>
                         <button type="submit" class="btn btn-primary">Create Staff</button>
-                        <a href="{{ route('admin.staff.index') }}" class="btn btn-secondary">Cancel</a>
+                        <a href="{{ panel_route('staff.index') }}" class="btn btn-secondary">Cancel</a>
                     </form>
                 </div>
             </div>

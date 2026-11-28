@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend\Admin;
 
 use App\Http\Controllers\Concerns\RedirectsPasswordBrokerStatus;
+use App\Http\Controllers\Concerns\UsesBackendPanel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Admin\Council\StoreCouncilRequest;
 use App\Http\Requests\Backend\Admin\Council\UpdateCouncilRequest;
@@ -17,6 +18,7 @@ use Illuminate\View\View;
 class CouncilController extends Controller
 {
     use RedirectsPasswordBrokerStatus;
+    use UsesBackendPanel;
 
     public function __construct(
         private readonly CouncilManagementService $councilManagementService,
@@ -49,7 +51,7 @@ class CouncilController extends Controller
         $this->councilManagementService->store($request->validated());
 
         return redirect()
-            ->route('admin.council.index')
+            ->route($this->panelRouteName('council.index'))
             ->with('success', 'Council member created successfully. A welcome email with a set-password link has been sent.');
     }
 
@@ -63,7 +65,7 @@ class CouncilController extends Controller
         $this->councilManagementService->update($council, $request->validated());
 
         return redirect()
-            ->route('admin.council.index')
+            ->route($this->panelRouteName('council.index'))
             ->with('success', 'Council member updated successfully.');
     }
 
@@ -72,7 +74,7 @@ class CouncilController extends Controller
         $this->councilManagementService->delete($council);
 
         return redirect()
-            ->route('admin.council.index')
+            ->route($this->panelRouteName('council.index'))
             ->with('success', 'Council member deleted successfully.');
     }
 

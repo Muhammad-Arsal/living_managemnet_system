@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Tenants')
 
@@ -12,13 +12,13 @@
                         <h5 class="lms-page-header__title">Tenants</h5>
                         <p class="lms-page-header__subtitle">Current status is derived from an active tenancy, not a stored flag.</p>
                     </div>
-                    <a href="{{ route('admin.tenants.create') }}" class="btn btn-primary lms-btn-add">
+                    <a href="{{ panel_route('tenants.create') }}" class="btn btn-primary lms-btn-add">
                         <i class="iconify" data-icon="bx:bx-plus"></i>
                         Add Tenant
                     </a>
                 </div>
                 <div class="card-body">
-                    <form method="GET" action="{{ route('admin.tenants.index') }}" class="lms-filter-bar">
+                    <form method="GET" action="{{ panel_route('tenants.index') }}" class="lms-filter-bar">
                         <div>
                             <label for="column" class="form-label">Select By Column</label>
                             <select name="column" id="column" class="form-select">
@@ -48,7 +48,7 @@
                                 <i class="iconify" data-icon="bx:bx-filter-alt"></i>
                                 Submit
                             </button>
-                            <a href="{{ route('admin.tenants.index') }}" class="lms-filter-btn lms-filter-btn--ghost">
+                            <a href="{{ panel_route('tenants.index') }}" class="lms-filter-btn lms-filter-btn--ghost">
                                 <i class="iconify" data-icon="bx:bx-reset"></i>
                                 Reset
                             </a>
@@ -93,18 +93,18 @@
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end">
                                                     @if (! $tenant->isCurrent())
-                                                        <a href="{{ route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}"
+                                                        <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}"
                                                             class="lms-action-btn lms-action-btn--edit"
                                                             title="Assign property">
                                                             <i class="iconify" data-icon="bx:bx-home-smile"></i>
                                                             <span>Assign</span>
                                                         </a>
                                                     @endif
-                                                    <a href="{{ route('admin.tenants.edit', $tenant) }}" class="lms-action-btn lms-action-btn--edit">
+                                                    <a href="{{ panel_route('tenants.edit', $tenant) }}" class="lms-action-btn lms-action-btn--edit">
                                                         <i class="iconify" data-icon="bx:bx-edit-alt"></i>
                                                         <span>Edit</span>
                                                     </a>
-                                                    <button type="button" class="lms-action-btn lms-action-btn--delete" data-bs-toggle="modal" data-bs-target="#deleteTenantModal" data-delete-url="{{ route('admin.tenants.destroy', $tenant) }}" data-tenant-name="{{ $tenant->full_name }}">
+                                                    <button type="button" class="lms-action-btn lms-action-btn--delete" data-bs-toggle="modal" data-bs-target="#deleteTenantModal" data-delete-url="{{ panel_route('tenants.destroy', $tenant) }}" data-tenant-name="{{ $tenant->full_name }}">
                                                         <i class="iconify" data-icon="bx:bx-trash"></i>
                                                         <span>Delete</span>
                                                     </button>
@@ -123,10 +123,10 @@
                             </div>
                             @if (request()->filled('search') || request()->filled('column') || request()->filled('status'))
                                 <p class="mb-3">No tenants match your search.</p>
-                                <a href="{{ route('admin.tenants.index') }}" class="btn btn-outline-secondary">Reset</a>
+                                <a href="{{ panel_route('tenants.index') }}" class="btn btn-outline-secondary">Reset</a>
                             @else
                                 <p class="mb-3">No tenants found.</p>
-                                <a href="{{ route('admin.tenants.create') }}" class="btn btn-primary">Create First Tenant</a>
+                                <a href="{{ panel_route('tenants.create') }}" class="btn btn-primary">Create First Tenant</a>
                             @endif
                         </div>
                     @endif

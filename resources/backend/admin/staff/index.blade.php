@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Staff')
 
@@ -12,13 +12,13 @@
                         <h5 class="lms-page-header__title">Staff</h5>
                         <p class="lms-page-header__subtitle">Search, review, and manage staff accounts from one place.</p>
                     </div>
-                    <a href="{{ route('admin.staff.create') }}" class="btn btn-primary lms-btn-add">
+                    <a href="{{ panel_route('staff.create') }}" class="btn btn-primary lms-btn-add">
                         <i class="iconify" data-icon="bx:bx-plus"></i>
                         Add New Staff
                     </a>
                 </div>
                 <div class="card-body">
-                    <form method="GET" action="{{ route('admin.staff.index') }}" class="lms-filter-bar">
+                    <form method="GET" action="{{ panel_route('staff.index') }}" class="lms-filter-bar">
                         <div>
                             <label for="column" class="form-label">Select By Column</label>
                             <select name="column" id="column" class="form-select">
@@ -41,7 +41,7 @@
                                 <i class="iconify" data-icon="bx:bx-filter-alt"></i>
                                 Submit
                             </button>
-                            <a href="{{ route('admin.staff.index') }}" class="lms-filter-btn lms-filter-btn--ghost">
+                            <a href="{{ panel_route('staff.index') }}" class="lms-filter-btn lms-filter-btn--ghost">
                                 <i class="iconify" data-icon="bx:bx-reset"></i>
                                 Reset
                             </a>
@@ -111,7 +111,7 @@
                                             </td>
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end">
-                                                    <a href="{{ route('admin.staff.edit', $staff) }}"
+                                                    <a href="{{ panel_route('staff.edit', $staff) }}"
                                                         class="lms-action-btn lms-action-btn--edit"
                                                         title="Edit staff">
                                                         <i class="iconify" data-icon="bx:bx-edit-alt"></i>
@@ -122,7 +122,7 @@
                                                         title="Delete staff"
                                                         data-bs-toggle="modal"
                                                         data-bs-target="#deleteStaffModal"
-                                                        data-delete-url="{{ route('admin.staff.destroy', $staff) }}"
+                                                        data-delete-url="{{ panel_route('staff.destroy', $staff) }}"
                                                         data-staff-name="{{ $staff->name }}">
                                                         <i class="iconify" data-icon="bx:bx-trash"></i>
                                                         <span>Delete</span>
@@ -142,10 +142,10 @@
                             </div>
                             @if (request()->filled('search') || request()->filled('column'))
                                 <p class="mb-3">No staff match your search.</p>
-                                <a href="{{ route('admin.staff.index') }}" class="btn btn-outline-secondary">Reset</a>
+                                <a href="{{ panel_route('staff.index') }}" class="btn btn-outline-secondary">Reset</a>
                             @else
                                 <p class="mb-3">No staff found.</p>
-                                <a href="{{ route('admin.staff.create') }}" class="btn btn-primary">Create First Staff</a>
+                                <a href="{{ panel_route('staff.create') }}" class="btn btn-primary">Create First Staff</a>
                             @endif
                         </div>
                     @endif

@@ -3,25 +3,40 @@
 namespace App\Services\Staff;
 
 use App\Enums\TicketStatus;
-use App\Models\Staff;
+use App\Repositories\Contracts\CouncilRepositoryInterface;
+use App\Repositories\Contracts\PropertyRepositoryInterface;
+use App\Repositories\Contracts\StaffRepositoryInterface;
+use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Repositories\Contracts\TicketRepositoryInterface;
 
 class StaffDashboardService
 {
     public function __construct(
+        private readonly TenantRepositoryInterface $tenants,
+        private readonly PropertyRepositoryInterface $properties,
+        private readonly StaffRepositoryInterface $staff,
+        private readonly CouncilRepositoryInterface $councils,
         private readonly TicketRepositoryInterface $tickets,
     ) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function summary(Staff $staff): array
+    public function summary(): array
     {
         return [
-            'openTickets' => $this->tickets->countByStatus(TicketStatus::Open->value, $staff),
-            'closedTickets' => $this->tickets->countByStatus(TicketStatus::Closed->value, $staff),
-            'tickets' => $this->tickets->countByStatus(null, $staff),
-            'recentTickets' => $this->tickets->latestForDashboard($staff),
+            'tenants' => $this->tenants->countAll(),
+            'currentTenants' => $this->tenants->countCurrent(),
+            'pastTenants' => $this->tenants->countPast(),
+            'properties' => $this->properties->countAll(),
+            'occupiedProperties' => $this->properties->countOccupied(),
+            'vacantProperties' => $this->properties->countVacant(),
+            'staff' => $this->staff->countAll(),
+            'councils' => $this->councils->countAll(),
+            'openTickets' => $this->tickets->countByStatus(TicketStatus::Open->value),
+            'closedTickets' => $this->tickets->countByStatus(TicketStatus::Closed->value),
+            'recentTenants' => $this->tenants->recent(),
+            'recentTickets' => $this->tickets->latestForDashboard(),
         ];
     }
 }

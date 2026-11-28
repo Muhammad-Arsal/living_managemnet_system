@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Edit Property')
 
@@ -55,7 +55,7 @@
                                     <p class="lms-occupancy-strip__meta">Assign or end tenants from the Rooms tab.</p>
                                 </div>
                             </div>
-                            <a href="{{ route('admin.properties.edit', ['property' => $property, 'tab' => 'rooms']) }}" class="btn btn-primary lms-btn-add">
+                            <a href="{{ panel_route('properties.edit', ['property' => $property, 'tab' => 'rooms']) }}" class="btn btn-primary lms-btn-add">
                                 <i class="iconify" data-icon="bx:bx-door-open"></i>
                                 Manage rooms
                             </a>
@@ -73,8 +73,8 @@
                                 </div>
                             </div>
                             <div class="d-flex flex-wrap gap-2">
-                                <a href="{{ route('admin.tenants.edit', $current->tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">View tenant</a>
-                                <a href="{{ route('admin.properties.edit', ['property' => $property, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">Manage occupancy</a>
+                                <a href="{{ panel_route('tenants.edit', $current->tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">View tenant</a>
+                                <a href="{{ panel_route('properties.edit', ['property' => $property, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">Manage occupancy</a>
                             </div>
                         </div>
                     @else
@@ -89,7 +89,7 @@
                                     <p class="lms-occupancy-strip__meta">Assign a tenant from this page. You do not need to open the tenant record first.</p>
                                 </div>
                             </div>
-                            <a href="{{ route('admin.properties.edit', ['property' => $property, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">
+                            <a href="{{ panel_route('properties.edit', ['property' => $property, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">
                                 <i class="iconify" data-icon="bx:bx-user-plus"></i>
                                 Assign tenant
                             </a>
@@ -128,7 +128,7 @@
 
                     <div class="tab-content">
                         <div class="tab-pane fade @if ($activeTab === 'overview') show active @endif" id="property-overview">
-                            <form action="{{ route('admin.properties.update', $property) }}" method="POST" id="property-update-form">
+                            <form action="{{ panel_route('properties.update', $property) }}" method="POST" id="property-update-form">
                                 @csrf
                                 @method('PUT')
                                 <div class="property-form-section">
@@ -197,7 +197,7 @@
                                 </div>
                                 <div class="property-form-actions">
                                     <button type="submit" class="btn btn-primary lms-btn-add">Update Property</button>
-                                    <a href="{{ route('admin.properties.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Back</a>
+                                    <a href="{{ panel_route('properties.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Back</a>
                                 </div>
                             </form>
                         </div>
@@ -225,13 +225,13 @@
                                                 <p class="lms-meta-grid__value">{{ $current->started_on->format('d M Y') }} · {{ $current->statusLabel() }}</p>
                                             </div>
                                         </div>
-                                        <a href="{{ route('admin.tenants.edit', $current->tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">Open tenant record</a>
+                                        <a href="{{ panel_route('tenants.edit', $current->tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">Open tenant record</a>
                                     </div>
 
                                     <div class="lms-panel lms-panel--danger">
                                         <h6 class="lms-panel__title">End tenancy</h6>
                                         <p class="lms-panel__lede">Ending keeps the history on both the property and the tenant. The property becomes vacant and can be assigned again.</p>
-                                        <form action="{{ route('admin.properties.tenancies.end', $property) }}"
+                                        <form action="{{ panel_route('properties.tenancies.end', $property) }}"
                                             method="POST"
                                             class="row g-3 align-items-end"
                                             data-confirm-title="End tenancy"
@@ -263,7 +263,7 @@
                                         @if ($assignableTenants->isEmpty())
                                             <p class="mb-0">There are no tenants available to assign. Create a tenant first, or end another current tenancy.</p>
                                         @else
-                                            <form action="{{ route('admin.properties.tenancies.store', $property) }}" method="POST" class="row g-3 align-items-end">
+                                            <form action="{{ panel_route('properties.tenancies.store', $property) }}" method="POST" class="row g-3 align-items-end">
                                                 @csrf
                                                 <div class="col-md-6">
                                                     <label for="tenant_id" class="form-label">Tenant <span class="text-danger">*</span></label>
@@ -294,7 +294,7 @@
                             <div class="tab-pane fade @if ($activeTab === 'rooms') show active @endif" id="property-rooms">
                                 <div class="lms-panel mb-3">
                                     <h6 class="lms-panel__title">Add room</h6>
-                                    <form action="{{ route('admin.properties.rooms.store', $property) }}" method="POST" class="row g-3 align-items-end">
+                                    <form action="{{ panel_route('properties.rooms.store', $property) }}" method="POST" class="row g-3 align-items-end">
                                         @csrf
                                         <div class="col-md-6">
                                             <label for="room_name" class="form-label">Room name <span class="text-danger">*</span></label>
@@ -319,7 +319,7 @@
                                                     <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Vacant</span>
                                                 @endif
                                             </div>
-                                            <form action="{{ route('admin.properties.rooms.destroy', [$property, $room]) }}"
+                                            <form action="{{ panel_route('properties.rooms.destroy', [$property, $room]) }}"
                                                 method="POST"
                                                 data-confirm-title="Delete room"
                                                 data-confirm-body="Delete {{ $room->name }}? Rooms with tenancy history cannot be deleted."
@@ -333,7 +333,7 @@
                                             </form>
                                         </div>
 
-                                        <form action="{{ route('admin.properties.rooms.update', [$property, $room]) }}" method="POST" class="row g-2 align-items-end mb-3">
+                                        <form action="{{ panel_route('properties.rooms.update', [$property, $room]) }}" method="POST" class="row g-2 align-items-end mb-3">
                                             @csrf
                                             @method('PUT')
                                             <div class="col-md-6">
@@ -350,7 +350,7 @@
                                                 <div>
                                                     <span class="lms-meta-grid__label">Tenant</span>
                                                     <p class="lms-meta-grid__value">
-                                                        <a href="{{ route('admin.tenants.edit', $roomTenancy->tenant) }}">{{ $roomTenancy->tenant->full_name }}</a>
+                                                        <a href="{{ panel_route('tenants.edit', $roomTenancy->tenant) }}">{{ $roomTenancy->tenant->full_name }}</a>
                                                     </p>
                                                 </div>
                                                 <div>
@@ -358,7 +358,7 @@
                                                     <p class="lms-meta-grid__value">{{ $roomTenancy->started_on->format('d M Y') }} · {{ $roomTenancy->statusLabel() }}</p>
                                                 </div>
                                             </div>
-                                            <form action="{{ route('admin.properties.rooms.tenancies.end', [$property, $room]) }}"
+                                            <form action="{{ panel_route('properties.rooms.tenancies.end', [$property, $room]) }}"
                                                 method="POST"
                                                 class="row g-3 align-items-end"
                                                 data-confirm-title="End room tenancy"
@@ -383,7 +383,7 @@
                                             @if ($assignableTenants->isEmpty())
                                                 <p class="mb-0 text-muted">No tenants available to assign.</p>
                                             @else
-                                                <form action="{{ route('admin.properties.rooms.tenancies.store', [$property, $room]) }}" method="POST" class="row g-3 align-items-end">
+                                                <form action="{{ panel_route('properties.rooms.tenancies.store', [$property, $room]) }}" method="POST" class="row g-3 align-items-end">
                                                     @csrf
                                                     <div class="col-md-5">
                                                         <label class="form-label">Tenant <span class="text-danger">*</span></label>
@@ -428,7 +428,7 @@
                                             @foreach ($property->tenancies as $tenancy)
                                                 <tr>
                                                     <td>
-                                                        <a href="{{ route('admin.tenants.edit', $tenancy->tenant) }}">{{ $tenancy->tenant->full_name }}</a>
+                                                        <a href="{{ panel_route('tenants.edit', $tenancy->tenant) }}">{{ $tenancy->tenant->full_name }}</a>
                                                         <div class="small text-muted">{{ $tenancy->tenant->email }}</div>
                                                     </td>
                                                     <td>{{ $tenancy->locationLabel() }}</td>
@@ -459,7 +459,7 @@
                                         @foreach ($property->images as $image)
                                             <div class="property-image-card">
                                                 <img src="{{ $image->url }}" alt="{{ $image->original_name }}">
-                                                <form action="{{ route('admin.properties.images.destroy', [$property, $image]) }}"
+                                                <form action="{{ panel_route('properties.images.destroy', [$property, $image]) }}"
                                                     method="POST"
                                                     data-confirm-title="Remove image"
                                                     data-confirm-body="Remove {{ $image->original_name }}? This cannot be undone."
@@ -483,7 +483,7 @@
                                     </div>
                                 @endif
                             </div>
-                            <form action="{{ route('admin.properties.images.store', $property) }}" method="POST" enctype="multipart/form-data">
+                            <form action="{{ panel_route('properties.images.store', $property) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 <div class="property-form-section">
                                     <h6 class="property-form-section__title">Add images</h6>
@@ -503,12 +503,12 @@
                                 <h6 class="property-form-section__title">Uploaded documents</h6>
                                 @include('backend::admin.partials.documents-list', [
                                     'documents' => $property->documents,
-                                    'downloadRouteName' => 'admin.properties.documents.download',
-                                    'destroyRouteName' => 'admin.properties.documents.destroy',
+                                    'downloadRouteName' => backend_panel().'.properties.documents.download',
+                                    'destroyRouteName' => backend_panel().'.properties.documents.destroy',
                                     'parent' => $property,
                                 ])
                             </div>
-                            <form action="{{ route('admin.properties.documents.store', $property) }}" method="POST" enctype="multipart/form-data">
+                            <form action="{{ panel_route('properties.documents.store', $property) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 <div class="property-form-section">
                                     <h6 class="property-form-section__title">Add documents</h6>

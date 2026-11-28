@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Create Tenant')
 
@@ -14,7 +14,7 @@
                     </div>
                 </div>
                 <div class="card-body">
-                    <form action="{{ route('admin.tenants.store') }}" method="POST" enctype="multipart/form-data">
+                    <form action="{{ panel_route('tenants.store') }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         <div class="property-form-section">
                             <h6 class="property-form-section__title">Basic information</h6>
@@ -47,7 +47,7 @@
                         </div>
                         <div class="property-form-actions">
                             <button type="submit" class="btn btn-primary lms-btn-add">Create Tenant</button>
-                            <a href="{{ route('admin.tenants.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Cancel</a>
+                            <a href="{{ panel_route('tenants.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Cancel</a>
                         </div>
                     </form>
                 </div>

@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Create Council Member')
 
@@ -9,7 +9,7 @@
                 <h5 class="card-header">Create Council Member</h5>
                 <div class="card-body">
                     <p class="text-muted">A welcome email with a set-password link will be sent after creation.</p>
-                    <form action="{{ route('admin.council.store') }}" method="POST" autocomplete="off">
+                    <form action="{{ panel_route('council.store') }}" method="POST" autocomplete="off">
                         @csrf
                         <div class="row">
                             <div class="col-md-6 mb-3">
@@ -30,7 +30,7 @@
                             </div>
                         </div>
                         <button type="submit" class="btn btn-primary">Create Council Member</button>
-                        <a href="{{ route('admin.council.index') }}" class="btn btn-secondary">Cancel</a>
+                        <a href="{{ panel_route('council.index') }}" class="btn btn-secondary">Cancel</a>
                     </form>
                 </div>
             </div>

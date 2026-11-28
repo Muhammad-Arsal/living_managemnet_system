@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Backend\Staff;
 
 use App\Http\Controllers\Controller;
 use App\Services\Staff\StaffDashboardService;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -15,7 +14,7 @@ class DashboardController extends Controller
 
     public function __invoke(): View
     {
-        $summary = $this->dashboard->summary(Auth::guard('staff')->user());
+        $summary = $this->dashboard->summary();
 
         return view('backend::staff.dashboard', compact('summary'));
     }

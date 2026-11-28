@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Properties')
 
@@ -12,13 +12,13 @@
                         <h5 class="lms-page-header__title">Properties</h5>
                         <p class="lms-page-header__subtitle">UK rental properties. Occupancy comes from the current tenancy.</p>
                     </div>
-                    <a href="{{ route('admin.properties.create') }}" class="btn btn-primary lms-btn-add">
+                    <a href="{{ panel_route('properties.create') }}" class="btn btn-primary lms-btn-add">
                         <i class="iconify" data-icon="bx:bx-plus"></i>
                         Add Property
                     </a>
                 </div>
                 <div class="card-body">
-                    <form method="GET" action="{{ route('admin.properties.index') }}" class="lms-filter-bar">
+                    <form method="GET" action="{{ panel_route('properties.index') }}" class="lms-filter-bar">
                         <div>
                             <label for="column" class="form-label">Select By Column</label>
                             <select name="column" id="column" class="form-select">
@@ -58,7 +58,7 @@
                                 <i class="iconify" data-icon="bx:bx-filter-alt"></i>
                                 Submit
                             </button>
-                            <a href="{{ route('admin.properties.index') }}" class="lms-filter-btn lms-filter-btn--ghost">
+                            <a href="{{ panel_route('properties.index') }}" class="lms-filter-btn lms-filter-btn--ghost">
                                 <i class="iconify" data-icon="bx:bx-reset"></i>
                                 Reset
                             </a>
@@ -116,16 +116,16 @@
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end">
                                                     @if ($property->hasAssignableVacancy())
-                                                        <a href="{{ route('admin.properties.edit', ['property' => $property, 'tab' => $property->isPerRoom() ? 'rooms' : 'current']) }}" class="lms-action-btn lms-action-btn--edit">
+                                                        <a href="{{ panel_route('properties.edit', ['property' => $property, 'tab' => $property->isPerRoom() ? 'rooms' : 'current']) }}" class="lms-action-btn lms-action-btn--edit">
                                                             <i class="iconify" data-icon="bx:bx-user-plus"></i>
                                                             <span>Assign</span>
                                                         </a>
                                                     @endif
-                                                    <a href="{{ route('admin.properties.edit', $property) }}" class="lms-action-btn lms-action-btn--edit">
+                                                    <a href="{{ panel_route('properties.edit', $property) }}" class="lms-action-btn lms-action-btn--edit">
                                                         <i class="iconify" data-icon="bx:bx-edit-alt"></i>
                                                         <span>Edit</span>
                                                     </a>
-                                                    <button type="button" class="lms-action-btn lms-action-btn--delete" data-bs-toggle="modal" data-bs-target="#deletePropertyModal" data-delete-url="{{ route('admin.properties.destroy', $property) }}" data-property-name="{{ $property->name }}">
+                                                    <button type="button" class="lms-action-btn lms-action-btn--delete" data-bs-toggle="modal" data-bs-target="#deletePropertyModal" data-delete-url="{{ panel_route('properties.destroy', $property) }}" data-property-name="{{ $property->name }}">
                                                         <i class="iconify" data-icon="bx:bx-trash"></i>
                                                         <span>Delete</span>
                                                     </button>
@@ -144,10 +144,10 @@
                             </div>
                             @if (request()->filled('search') || request()->filled('column') || request()->filled('occupancy') || request()->filled('property_type_id'))
                                 <p class="mb-3">No properties match your search.</p>
-                                <a href="{{ route('admin.properties.index') }}" class="btn btn-outline-secondary">Reset</a>
+                                <a href="{{ panel_route('properties.index') }}" class="btn btn-outline-secondary">Reset</a>
                             @else
                                 <p class="mb-3">No properties found.</p>
-                                <a href="{{ route('admin.properties.create') }}" class="btn btn-primary">Create First Property</a>
+                                <a href="{{ panel_route('properties.create') }}" class="btn btn-primary">Create First Property</a>
                             @endif
                         </div>
                     @endif

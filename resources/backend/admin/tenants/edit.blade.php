@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Edit Tenant')
 
@@ -45,8 +45,8 @@
                                 </div>
                             </div>
                             <div class="d-flex flex-wrap gap-2">
-                                <a href="{{ route('admin.properties.edit', $current->property) }}" class="lms-filter-btn lms-filter-btn--ghost">View property</a>
-                                <a href="{{ route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">Manage occupancy</a>
+                                <a href="{{ panel_route('properties.edit', $current->property) }}" class="lms-filter-btn lms-filter-btn--ghost">View property</a>
+                                <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">Manage occupancy</a>
                             </div>
                         </div>
                     @else
@@ -61,7 +61,7 @@
                                     <p class="lms-occupancy-strip__meta">Assign a vacant property here, or assign this tenant from a property record.</p>
                                 </div>
                             </div>
-                            <a href="{{ route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">
+                            <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">
                                 <i class="iconify" data-icon="bx:bx-home-smile"></i>
                                 Assign property
                             </a>
@@ -89,7 +89,7 @@
 
                     <div class="tab-content">
                         <div class="tab-pane fade @if ($activeTab === 'overview') show active @endif" id="tenant-overview">
-                            <form action="{{ route('admin.tenants.update', $tenant) }}" method="POST">
+                            <form action="{{ panel_route('tenants.update', $tenant) }}" method="POST">
                                 @csrf
                                 @method('PUT')
                                 <div class="property-form-section">
@@ -128,7 +128,7 @@
                                 </div>
                                 <div class="property-form-actions">
                                     <button type="submit" class="btn btn-primary lms-btn-add">Update Tenant</button>
-                                    <a href="{{ route('admin.tenants.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Back</a>
+                                    <a href="{{ panel_route('tenants.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Back</a>
                                 </div>
                             </form>
                         </div>
@@ -155,13 +155,13 @@
                                             <p class="lms-meta-grid__value">{{ $current->started_on->format('d M Y') }} · {{ $current->statusLabel() }}</p>
                                         </div>
                                     </div>
-                                    <a href="{{ route('admin.properties.edit', $current->property) }}" class="lms-filter-btn lms-filter-btn--ghost">Open property record</a>
+                                    <a href="{{ panel_route('properties.edit', $current->property) }}" class="lms-filter-btn lms-filter-btn--ghost">Open property record</a>
                                 </div>
 
                                 <div class="lms-panel lms-panel--danger">
                                     <h6 class="lms-panel__title">End tenancy</h6>
                                     <p class="lms-panel__lede">Ending keeps history on both records. The tenant becomes past and the property becomes vacant.</p>
-                                    <form action="{{ route('admin.tenants.tenancies.end', $tenant) }}"
+                                    <form action="{{ panel_route('tenants.tenancies.end', $tenant) }}"
                                         method="POST"
                                         class="row g-3 align-items-end"
                                         data-confirm-title="End tenancy"
@@ -193,7 +193,7 @@
                                     @if ($assignableProperties->isEmpty())
                                         <p class="mb-0">There are no assignable properties. Create a property first, or free up a vacancy.</p>
                                     @else
-                                        <form action="{{ route('admin.tenants.tenancies.store', $tenant) }}" method="POST" class="row g-3 align-items-end" id="tenant-assign-form">
+                                        <form action="{{ panel_route('tenants.tenancies.store', $tenant) }}" method="POST" class="row g-3 align-items-end" id="tenant-assign-form">
                                             @csrf
                                             <div class="col-md-5">
                                                 <label for="property_id" class="form-label">Property <span class="text-danger">*</span></label>
@@ -249,7 +249,7 @@
                                             @foreach ($tenant->tenancies as $tenancy)
                                                 <tr>
                                                     <td>
-                                                        <a href="{{ route('admin.properties.edit', $tenancy->property) }}">{{ $tenancy->property->name }}</a>
+                                                        <a href="{{ panel_route('properties.edit', $tenancy->property) }}">{{ $tenancy->property->name }}</a>
                                                         <div class="small text-muted">{{ $tenancy->property->postcode }}</div>
                                                     </td>
                                                     <td>{{ $tenancy->locationLabel() }}</td>
@@ -279,7 +279,7 @@
                                         <h6 class="property-form-section__title mb-1">Generate document</h6>
                                         <p class="text-muted small mb-0">Create a supported-housing document from a template. Tenant and property details are filled in automatically where available.</p>
                                     </div>
-                                    <a href="{{ route('admin.tenants.documents.generate', $tenant) }}" class="btn btn-primary lms-btn-add">
+                                    <a href="{{ panel_route('tenants.documents.generate', $tenant) }}" class="btn btn-primary lms-btn-add">
                                         <i class="iconify" data-icon="bx:bx-file"></i>
                                         Generate from template
                                     </a>
@@ -289,12 +289,12 @@
                                 <h6 class="property-form-section__title">Saved documents</h6>
                                 @include('backend::admin.partials.documents-list', [
                                     'documents' => $tenant->documents,
-                                    'downloadRouteName' => 'admin.tenants.documents.download',
-                                    'destroyRouteName' => 'admin.tenants.documents.destroy',
+                                    'downloadRouteName' => backend_panel().'.tenants.documents.download',
+                                    'destroyRouteName' => backend_panel().'.tenants.documents.destroy',
                                     'parent' => $tenant,
                                 ])
                             </div>
-                            <form action="{{ route('admin.tenants.documents.store', $tenant) }}" method="POST" enctype="multipart/form-data">
+                            <form action="{{ panel_route('tenants.documents.store', $tenant) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 <div class="property-form-section">
                                     <h6 class="property-form-section__title">Upload documents</h6>

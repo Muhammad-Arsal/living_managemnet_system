@@ -23,15 +23,45 @@
                 <div>Dashboard</div>
             </a>
         </li>
+
+        <li class="menu-item {{ request()->routeIs('staff.staff.*') ? 'active' : '' }}">
+            <a href="{{ route('staff.staff.index') }}" class="menu-link">
+                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-user"></i>
+                <div>Staff</div>
+            </a>
+        </li>
+
+        <li class="menu-item {{ request()->routeIs('staff.council.*') ? 'active' : '' }}">
+            <a href="{{ route('staff.council.index') }}" class="menu-link">
+                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-group"></i>
+                <div>Council</div>
+            </a>
+        </li>
+
+        <li class="menu-item {{ request()->routeIs('staff.tenants.*') ? 'active' : '' }}">
+            <a href="{{ route('staff.tenants.index') }}" class="menu-link">
+                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-user-circle"></i>
+                <div>Tenants</div>
+            </a>
+        </li>
+
+        <li class="menu-item {{ request()->routeIs('staff.properties.*') ? 'active' : '' }}">
+            <a href="{{ route('staff.properties.index') }}" class="menu-link">
+                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-building-house"></i>
+                <div>Properties</div>
+            </a>
+        </li>
+
         <li class="menu-item {{ request()->routeIs('staff.tickets.*') ? 'active' : '' }}">
             <a href="{{ route('staff.tickets.index') }}" class="menu-link">
                 <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-headphone"></i>
                 <div>Support Tickets</div>
             </a>
         </li>
+
         <li class="menu-item {{ request()->routeIs('staff.profile.*') ? 'active' : '' }}">
             <a href="{{ route('staff.profile.edit') }}" class="menu-link">
-                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-user"></i>
+                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-id-card"></i>
                 <div>My Profile</div>
             </a>
         </li>

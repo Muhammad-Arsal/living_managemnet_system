@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,6 +13,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'deny.staff.settings' => \App\Http\Middleware\DenyStaffSettingsAccess::class,
+        ]);
+
+        $middleware->prependToPriorityList(
+            AuthenticatesRequests::class,
+            \App\Http\Middleware\DenyStaffSettingsAccess::class,
+        );
+
         $middleware->redirectGuestsTo(function (Request $request) {
             if ($request->is('staff') || $request->is('staff/*')) {
                 return route('staff.login');

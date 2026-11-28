@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend\Admin;
 
+use App\Http\Controllers\Concerns\UsesBackendPanel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Admin\Property\EndTenancyRequest;
 use App\Http\Requests\Backend\Admin\Tenant\AssignPropertyRequest;
@@ -24,6 +25,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantController extends Controller
 {
+    use UsesBackendPanel;
+
     public function __construct(
         private readonly TenantService $tenantService,
         private readonly TenancyService $tenancyService,
@@ -60,7 +63,7 @@ class TenantController extends Controller
         $this->tenantService->store($request->validated());
 
         return redirect()
-            ->route('admin.tenants.index')
+            ->route($this->panelRouteName('tenants.index'))
             ->with('success', 'Tenant created successfully.');
     }
 
@@ -83,7 +86,7 @@ class TenantController extends Controller
         $this->tenantService->update($tenant, $request->validated());
 
         return redirect()
-            ->route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'overview'])
+            ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'overview'])
             ->with('success', 'Tenant updated successfully.');
     }
 
@@ -96,7 +99,7 @@ class TenantController extends Controller
         }
 
         return redirect()
-            ->route('admin.tenants.index')
+            ->route($this->panelRouteName('tenants.index'))
             ->with('success', 'Tenant deleted successfully.');
     }
 
@@ -105,7 +108,7 @@ class TenantController extends Controller
         $this->tenantService->storeDocuments($tenant, $request->validated('documents') ?? []);
 
         return redirect()
-            ->route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'documents'])
+            ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'documents'])
             ->with('success', 'Documents uploaded successfully.');
     }
 
@@ -119,7 +122,7 @@ class TenantController extends Controller
         $this->tenantService->deleteDocument($tenant, $document);
 
         return redirect()
-            ->route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'documents'])
+            ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'documents'])
             ->with('success', 'Document removed.');
     }
 
@@ -139,7 +142,7 @@ class TenantController extends Controller
         }
 
         return redirect()
-            ->route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'current'])
+            ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'current'])
             ->with('success', 'Property assigned successfully.');
     }
 
@@ -155,7 +158,7 @@ class TenantController extends Controller
         }
 
         return redirect()
-            ->route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'current'])
+            ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'current'])
             ->with('success', 'Tenancy ended successfully.');
     }
 }

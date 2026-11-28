@@ -5,7 +5,7 @@ use App\Http\Controllers\Backend\Admin\Settings\EmailTemplatesController;
 use App\Http\Controllers\Backend\Admin\Settings\SiteSettingsController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['deny.staff.settings', 'auth:admin'])->group(function () {
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::post('admins/{admin}/send-verification-email', [AdminsController::class, 'sendVerificationEmail'])
             ->name('admins.send-verification-email');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend\Admin;
 
 use App\Enums\DocumentTemplateKey;
+use App\Http\Controllers\Concerns\UsesBackendPanel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Admin\Tenant\GenerateDocumentRequest;
 use App\Models\Tenant;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class TenantDocumentGenerationController extends Controller
 {
+    use UsesBackendPanel;
+
     public function __construct(
         private readonly DocumentGenerationService $documentGenerationService,
     ) {}
@@ -102,7 +105,7 @@ class TenantDocumentGenerationController extends Controller
         }
 
         return redirect()
-            ->route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'documents'])
+            ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'documents'])
             ->with('success', $document->original_name.' was generated and saved to this tenant.');
     }
 }

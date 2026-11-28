@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Council')
 
@@ -12,13 +12,13 @@
                         <h5 class="lms-page-header__title">Council</h5>
                         <p class="lms-page-header__subtitle">Search, review, and manage council member accounts.</p>
                     </div>
-                    <a href="{{ route('admin.council.create') }}" class="btn btn-primary lms-btn-add">
+                    <a href="{{ panel_route('council.create') }}" class="btn btn-primary lms-btn-add">
                         <i class="iconify" data-icon="bx:bx-plus"></i>
                         Add New Council Member
                     </a>
                 </div>
                 <div class="card-body">
-                    <form method="GET" action="{{ route('admin.council.index') }}" class="lms-filter-bar">
+                    <form method="GET" action="{{ panel_route('council.index') }}" class="lms-filter-bar">
                         <div>
                             <label for="column" class="form-label">Select By Column</label>
                             <select name="column" id="column" class="form-select">
@@ -40,7 +40,7 @@
                                 <i class="iconify" data-icon="bx:bx-filter-alt"></i>
                                 Submit
                             </button>
-                            <a href="{{ route('admin.council.index') }}" class="lms-filter-btn lms-filter-btn--ghost">
+                            <a href="{{ panel_route('council.index') }}" class="lms-filter-btn lms-filter-btn--ghost">
                                 <i class="iconify" data-icon="bx:bx-reset"></i>
                                 Reset
                             </a>
@@ -110,7 +110,7 @@
                                             </td>
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end">
-                                                    <a href="{{ route('admin.council.edit', $council) }}"
+                                                    <a href="{{ panel_route('council.edit', $council) }}"
                                                         class="lms-action-btn lms-action-btn--edit"
                                                         title="Edit council member">
                                                         <i class="iconify" data-icon="bx:bx-edit-alt"></i>
@@ -121,7 +121,7 @@
                                                         title="Delete council member"
                                                         data-bs-toggle="modal"
                                                         data-bs-target="#deleteCouncilModal"
-                                                        data-delete-url="{{ route('admin.council.destroy', $council) }}"
+                                                        data-delete-url="{{ panel_route('council.destroy', $council) }}"
                                                         data-council-name="{{ $council->name }}">
                                                         <i class="iconify" data-icon="bx:bx-trash"></i>
                                                         <span>Delete</span>
@@ -141,10 +141,10 @@
                             </div>
                             @if (request()->filled('search') || request()->filled('column'))
                                 <p class="mb-3">No council members match your search.</p>
-                                <a href="{{ route('admin.council.index') }}" class="btn btn-outline-secondary">Reset</a>
+                                <a href="{{ panel_route('council.index') }}" class="btn btn-outline-secondary">Reset</a>
                             @else
                                 <p class="mb-3">No council members found.</p>
-                                <a href="{{ route('admin.council.create') }}" class="btn btn-primary">Create First Council Member</a>
+                                <a href="{{ panel_route('council.create') }}" class="btn btn-primary">Create First Council Member</a>
                             @endif
                         </div>
                     @endif

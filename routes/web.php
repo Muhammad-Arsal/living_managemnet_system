@@ -30,7 +30,12 @@ require __DIR__.'/backend/admin/property-types.php';
 require __DIR__.'/backend/staff/auth.php';
 require __DIR__.'/backend/staff/dashboard.php';
 require __DIR__.'/backend/staff/profile.php';
+require __DIR__.'/backend/staff/staff.php';
+require __DIR__.'/backend/staff/council.php';
+require __DIR__.'/backend/staff/tenants.php';
+require __DIR__.'/backend/staff/properties.php';
 require __DIR__.'/backend/staff/tickets.php';
+require __DIR__.'/backend/staff/settings.php';
 
 /*
 |--------------------------------------------------------------------------

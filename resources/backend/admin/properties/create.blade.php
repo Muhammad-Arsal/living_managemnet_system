@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Create Property')
 
@@ -22,12 +22,16 @@
                 <div class="card-body">
                     @if ($propertyTypes->isEmpty())
                         <div class="alert alert-warning">
-                            Create at least one active property type in
-                            <a href="{{ route('admin.settings.property-types.create') }}">Settings → Property Types</a>
-                            before adding a property.
+                            @if (backend_panel() === 'admin')
+                                Create at least one active property type in
+                                <a href="{{ route('admin.settings.property-types.create') }}">Settings → Property Types</a>
+                                before adding a property.
+                            @else
+                                An admin needs to add an active property type before a property can be created.
+                            @endif
                         </div>
                     @endif
-                    <form action="{{ route('admin.properties.store') }}" method="POST" enctype="multipart/form-data" id="property-create-form">
+                    <form action="{{ panel_route('properties.store') }}" method="POST" enctype="multipart/form-data" id="property-create-form">
                         @csrf
                         <div class="property-form-section">
                             <h6 class="property-form-section__title">Overview</h6>
@@ -111,7 +115,7 @@
                         </div>
                         <div class="property-form-actions">
                             <button type="submit" class="btn btn-primary lms-btn-add" @disabled($propertyTypes->isEmpty())>Create Property</button>
-                            <a href="{{ route('admin.properties.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Cancel</a>
+                            <a href="{{ panel_route('properties.index') }}" class="lms-filter-btn lms-filter-btn--ghost">Cancel</a>
                         </div>
                     </form>
                 </div>

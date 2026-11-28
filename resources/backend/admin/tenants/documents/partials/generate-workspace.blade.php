@@ -2,7 +2,7 @@
     <div class="lms-docgen__focus-ring">
         @if ($selectedTemplate->isStatic())
             <form method="POST"
-                  action="{{ route('admin.tenants.documents.generate.store', $tenant) }}"
+                  action="{{ panel_route('tenants.documents.generate.store', $tenant) }}"
                   id="document-generate-form"
                   class="lms-docgen__form"
                   novalidate>
@@ -27,7 +27,7 @@
             </form>
         @else
             <form method="POST"
-                  action="{{ route('admin.tenants.documents.generate.store', $tenant) }}"
+                  action="{{ panel_route('tenants.documents.generate.store', $tenant) }}"
                   id="document-generate-form"
                   class="lms-docgen__form"
                   novalidate>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend\Admin;
 
+use App\Http\Controllers\Concerns\UsesBackendPanel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Admin\Property\AssignRoomTenancyRequest;
 use App\Http\Requests\Backend\Admin\Property\EndTenancyRequest;
@@ -17,6 +18,8 @@ use Illuminate\Validation\ValidationException;
 
 class RoomController extends Controller
 {
+    use UsesBackendPanel;
+
     public function __construct(
         private readonly RoomService $roomService,
         private readonly TenancyService $tenancyService,
@@ -34,7 +37,7 @@ class RoomController extends Controller
         }
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'rooms'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'rooms'])
             ->with('success', 'Room added successfully.');
     }
 
@@ -50,7 +53,7 @@ class RoomController extends Controller
         }
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'rooms'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'rooms'])
             ->with('success', 'Room updated successfully.');
     }
 
@@ -63,7 +66,7 @@ class RoomController extends Controller
         }
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'rooms'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'rooms'])
             ->with('success', 'Room deleted successfully.');
     }
 
@@ -83,7 +86,7 @@ class RoomController extends Controller
         }
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'rooms'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'rooms'])
             ->with('success', 'Tenant assigned to room successfully.');
     }
 
@@ -101,7 +104,7 @@ class RoomController extends Controller
         }
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'rooms'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'rooms'])
             ->with('success', 'Room tenancy ended successfully.');
     }
 }

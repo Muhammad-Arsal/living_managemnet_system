@@ -1,4 +1,4 @@
-@extends('backend::admin.layouts.app')
+@extends('backend::'.backend_panel().'.layouts.app')
 
 @section('title', 'Generate Document')
 
@@ -12,7 +12,7 @@
                         <h5 class="lms-page-header__title">{{ $tenant->full_name }}</h5>
                         <p class="lms-page-header__subtitle">{{ $tenant->email }}@if ($property) · {{ $property->name }}@endif</p>
                     </div>
-                    <a href="{{ route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'documents']) }}" class="lms-filter-btn lms-filter-btn--ghost">
+                    <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'documents']) }}" class="lms-filter-btn lms-filter-btn--ghost">
                         <i class="iconify" data-icon="bx:bx-arrow-back"></i>
                         Back to documents
                     </a>
@@ -24,8 +24,8 @@
 
                     <div class="lms-docgen"
                          id="lms-docgen"
-                         data-base-url="{{ route('admin.tenants.documents.generate', $tenant) }}"
-                         data-preview-url="{{ route('admin.tenants.documents.generate.preview', $tenant) }}">
+                         data-base-url="{{ panel_route('tenants.documents.generate', $tenant) }}"
+                         data-preview-url="{{ panel_route('tenants.documents.generate.preview', $tenant) }}">
                         <div class="lms-docgen__step">
                             <h6 class="property-form-section__title">1. Choose a template</h6>
                             <p class="text-muted small mb-3">Select a document template. Tenant and property details are filled in automatically where possible.</p>

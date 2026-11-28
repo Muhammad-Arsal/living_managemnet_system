@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend\Admin;
 
+use App\Http\Controllers\Concerns\UsesBackendPanel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Admin\Property\AssignTenancyRequest;
 use App\Http\Requests\Backend\Admin\Property\EndTenancyRequest;
@@ -27,6 +28,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PropertyController extends Controller
 {
+    use UsesBackendPanel;
+
     public function __construct(
         private readonly PropertyService $propertyService,
         private readonly TenancyService $tenancyService,
@@ -67,7 +70,7 @@ class PropertyController extends Controller
         $this->propertyService->store($request->validated());
 
         return redirect()
-            ->route('admin.properties.index')
+            ->route($this->panelRouteName('properties.index'))
             ->with('success', 'Property created successfully.');
     }
 
@@ -94,7 +97,7 @@ class PropertyController extends Controller
         $this->propertyService->update($property, $request->validated());
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'overview'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'overview'])
             ->with('success', 'Property updated successfully.');
     }
 
@@ -107,7 +110,7 @@ class PropertyController extends Controller
         }
 
         return redirect()
-            ->route('admin.properties.index')
+            ->route($this->panelRouteName('properties.index'))
             ->with('success', 'Property deleted successfully.');
     }
 
@@ -118,7 +121,7 @@ class PropertyController extends Controller
         $this->propertyService->deleteImage($property, $propertyImage);
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'images'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'images'])
             ->with('success', 'Image removed.');
     }
 
@@ -127,7 +130,7 @@ class PropertyController extends Controller
         $this->propertyService->addImages($property, $request->validated('images') ?? []);
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'images'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'images'])
             ->with('success', 'Images uploaded successfully.');
     }
 
@@ -136,7 +139,7 @@ class PropertyController extends Controller
         $this->propertyService->storeDocuments($property, $request->validated('documents') ?? []);
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'documents'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'documents'])
             ->with('success', 'Documents uploaded successfully.');
     }
 
@@ -150,7 +153,7 @@ class PropertyController extends Controller
         $this->propertyService->deleteDocument($property, $document);
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'documents'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'documents'])
             ->with('success', 'Document removed.');
     }
 
@@ -168,7 +171,7 @@ class PropertyController extends Controller
         }
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'current'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'current'])
             ->with('success', 'Tenant assigned successfully.');
     }
 
@@ -184,7 +187,7 @@ class PropertyController extends Controller
         }
 
         return redirect()
-            ->route('admin.properties.edit', ['property' => $property, 'tab' => 'current'])
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'current'])
             ->with('success', 'Tenancy ended successfully.');
     }
 }
