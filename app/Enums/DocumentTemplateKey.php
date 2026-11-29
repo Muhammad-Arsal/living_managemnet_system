@@ -120,6 +120,74 @@ enum DocumentTemplateKey: string
         };
     }
 
+    /**
+     * Tenant "new document" picker. Visual order is the onboarding flow, not RH-number order.
+     * Enum case order stays RH-ascending for maintenance. Documents with no source file are omitted.
+     *
+     * @return list<array{type: 'divider'}|array{type: 'template', key: self, entry: string, label: string, description: string}>
+     */
+    public static function selectionCatalog(): array
+    {
+        $item = static function (self $key, string $label, string $entry, ?string $description = null): array {
+            return [
+                'type' => 'template',
+                'key' => $key,
+                'entry' => $entry,
+                'label' => $label,
+                'description' => $description ?? $key->description(),
+            ];
+        };
+
+        return [
+            $item(self::IdChecklist, 'RH22 - ID Documents', 'id_checklist'),
+            $item(self::HousingBenefitAuthorisation, 'RH4 - Housing Benefit Info', 'housing_benefit_authorisation'),
+            $item(self::InitialNeedsAssessment, 'RH1 - Resident Need Assessment', 'initial_needs_assessment'),
+            $item(self::RiskAssessment, 'RH9 - Risk Assessment', 'risk_assessment'),
+            $item(self::StaffRiskAssessment, 'RH10 - Risk Assessment (Override / Staff Assessment)', 'staff_risk_assessment'),
+            $item(self::ExcludedLicenseAgreement, 'RH2 - License Agreement', 'excluded_license_agreement'),
+            $item(self::ListOfInventory, 'RH21 - Inventory Form', 'list_of_inventory'),
+            $item(self::ServiceChargeNotice, 'RH7 - Weekly Service Charge', 'service_charge_notice'),
+            $item(self::NilIncomeForm, 'RH6 - Income Form', 'nil_income_form'),
+            $item(self::KnowingYourRights, 'RH19 - Know Your Rights Document', 'knowing_your_rights'),
+            $item(self::SupportPlan, 'RH11 - Support Plan', 'support_plan'),
+            ['type' => 'divider'],
+            $item(
+                self::SupportPlan,
+                'RH11 - Support Plan (3-Month Review)',
+                'support_plan_3_month_review',
+                'Same RH11 support plan, completed again at the 3-month review.'
+            ),
+            $item(
+                self::RiskAssessment,
+                'RH9 - Risk Assessment (3-Month Review)',
+                'risk_assessment_3_month_review',
+                'Same RH9 risk assessment, completed again at the 3-month review.'
+            ),
+            $item(
+                self::StaffRiskAssessment,
+                'RH10 - Risk Assessment (3-Month Review)',
+                'staff_risk_assessment_3_month_review',
+                'Same RH10 staff assessment, completed again at the 3-month review.'
+            ),
+            ['type' => 'divider'],
+            $item(self::MissedMeetingLetter, 'RH16 - Missed Meeting', 'missed_meeting_letter'),
+            $item(self::IncidentReport, 'RH15 - Incident Reporting Form', 'incident_report'),
+            $item(
+                self::ReferralForm,
+                'Referral Form',
+                'referral_form',
+                'Uploaded when referred by a third-party agency; not required for self-referrals.'
+            ),
+            $item(self::ResidentExitForm, 'RH20 - Resident Exit Form', 'resident_exit_form'),
+            $item(self::WarningLetter, 'RH17 - Warning Letter', 'warning_letter'),
+            $item(self::FinalWarning, 'RH18 - Final Warning Letter', 'final_warning'),
+            ['type' => 'divider'],
+            $item(self::ResidentReviewForm, 'RH12 - Resident Review Form', 'resident_review_form'),
+            $item(self::MoveOnPlan, 'Resident Move-On Plan', 'move_on_plan'),
+            $item(self::SupportPlanSchedule, 'Support Plan Schedule', 'support_plan_schedule'),
+        ];
+    }
+
     public function filenamePrefix(): string
     {
         return match ($this) {

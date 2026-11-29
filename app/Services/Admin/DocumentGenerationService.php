@@ -21,20 +21,61 @@ class DocumentGenerationService
     ) {}
 
     /**
-     * @return list<array{key: DocumentTemplateKey, label: string, description: string, icon: string, static: bool}>
+     * Picker rows in onboarding-flow order, with visual dividers between groups.
+     *
+     * @return list<array{type: 'divider'}|array{type: 'template', key: DocumentTemplateKey, entry: string, label: string, description: string, icon: string, static: bool}>
      */
     public function availableTemplates(): array
     {
-        return array_map(
-            fn (DocumentTemplateKey $key) => [
+        $items = [];
+
+        foreach (DocumentTemplateKey::selectionCatalog() as $row) {
+            if ($row['type'] === 'divider') {
+                $items[] = ['type' => 'divider'];
+
+                continue;
+            }
+
+            $key = $row['key'];
+            $items[] = [
+                'type' => 'template',
                 'key' => $key,
-                'label' => $key->label(),
-                'description' => $key->description(),
+                'entry' => $row['entry'],
+                'label' => $row['label'],
+                'description' => $row['description'],
                 'icon' => $key->icon(),
                 'static' => $key->isStatic(),
-            ],
-            DocumentTemplateKey::cases()
-        );
+            ];
+        }
+
+        return $items;
+    }
+
+    public function resolveSelectionEntry(?DocumentTemplateKey $template, ?string $entry): ?string
+    {
+        if (! $template) {
+            return null;
+        }
+
+        $matches = [];
+
+        foreach (DocumentTemplateKey::selectionCatalog() as $row) {
+            if ($row['type'] !== 'template' || $row['key'] !== $template) {
+                continue;
+            }
+
+            $matches[] = $row['entry'];
+        }
+
+        if ($matches === []) {
+            return null;
+        }
+
+        if (is_string($entry) && in_array($entry, $matches, true)) {
+            return $entry;
+        }
+
+        return $matches[0];
     }
 
     /**

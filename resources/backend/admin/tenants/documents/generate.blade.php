@@ -28,22 +28,45 @@
                          data-preview-url="{{ panel_route('tenants.documents.generate.preview', $tenant) }}">
                         <div class="lms-docgen__step">
                             <h6 class="property-form-section__title">1. Choose a template</h6>
-                            <p class="text-muted small mb-3">Select a document template. Tenant and property details are filled in automatically where possible.</p>
-                            <div class="lms-docgen-grid" id="lms-docgen-templates">
-                                @foreach ($templates as $template)
-                                    @php $key = $template['key']; @endphp
-                                    <button type="button"
-                                            class="lms-docgen-card @if ($selectedTemplate === $key) is-active @endif"
-                                            data-docgen-template="{{ $key->value }}"
-                                            aria-pressed="{{ $selectedTemplate === $key ? 'true' : 'false' }}">
-                                        <span class="lms-docgen-card__icon">
-                                            <i class="iconify" data-icon="{{ $template['icon'] }}"></i>
-                                        </span>
-                                        <span class="lms-docgen-card__body">
-                                            <span class="lms-docgen-card__title">{{ $template['label'] }}</span>
-                                            <span class="lms-docgen-card__desc">{{ $template['description'] }}</span>
-                                        </span>
-                                    </button>
+                            <p class="text-muted small mb-2">Select a document template. Tenant and property details are filled in automatically where possible.</p>
+                            @php
+                                $templateGroups = [[]];
+                                foreach ($templates as $template) {
+                                    if (($template['type'] ?? '') === 'divider') {
+                                        $templateGroups[] = [];
+                                        continue;
+                                    }
+                                    $templateGroups[array_key_last($templateGroups)][] = $template;
+                                }
+                            @endphp
+                            <div class="lms-docgen-groups" id="lms-docgen-templates">
+                                @foreach ($templateGroups as $group)
+                                    @if ($group === [])
+                                        @continue
+                                    @endif
+                                    <div class="lms-docgen-group">
+                                        <div class="lms-docgen-group__items">
+                                        @foreach ($group as $template)
+                                            @php
+                                                $key = $template['key'];
+                                                $isActive = ($selectedEntry ?? '') === $template['entry'];
+                                            @endphp
+                                            <button type="button"
+                                                    class="lms-docgen-card @if ($isActive) is-active @endif"
+                                                    data-docgen-template="{{ $key->value }}"
+                                                    data-docgen-entry="{{ $template['entry'] }}"
+                                                    title="{{ $template['description'] }}"
+                                                    aria-pressed="{{ $isActive ? 'true' : 'false' }}">
+                                                <span class="lms-docgen-card__icon">
+                                                    <i class="iconify" data-icon="{{ $template['icon'] }}"></i>
+                                                </span>
+                                                <span class="lms-docgen-card__body">
+                                                    <span class="lms-docgen-card__title">{{ $template['label'] }}</span>
+                                                </span>
+                                            </button>
+                                        @endforeach
+                                        </div>
+                                    </div>
                                 @endforeach
                             </div>
                         </div>
@@ -70,9 +93,18 @@
             var templates = document.getElementById('lms-docgen-templates');
             var loading = false;
 
+            function activeCard() {
+                return templates.querySelector('.lms-docgen-card.is-active');
+            }
+
             function selectedTemplate() {
-                var active = templates.querySelector('.lms-docgen-card.is-active');
+                var active = activeCard();
                 return active ? active.getAttribute('data-docgen-template') : '';
+            }
+
+            function selectedEntry() {
+                var active = activeCard();
+                return active ? active.getAttribute('data-docgen-entry') : '';
             }
 
             function selectedTenancyId() {
@@ -80,17 +112,20 @@
                 return select ? select.value : '';
             }
 
-            function setActiveTemplate(templateKey) {
+            function setActiveEntry(entry) {
                 templates.querySelectorAll('.lms-docgen-card').forEach(function (card) {
-                    var isActive = card.getAttribute('data-docgen-template') === templateKey;
+                    var isActive = card.getAttribute('data-docgen-entry') === entry;
                     card.classList.toggle('is-active', isActive);
                     card.setAttribute('aria-pressed', isActive ? 'true' : 'false');
                 });
             }
 
-            function updateUrl(templateKey, tenancyId) {
+            function updateUrl(templateKey, tenancyId, entry) {
                 var url = new URL(baseUrl, window.location.origin);
                 if (templateKey) url.searchParams.set('template', templateKey);
+                else url.searchParams.delete('template');
+                if (entry) url.searchParams.set('entry', entry);
+                else url.searchParams.delete('entry');
                 if (tenancyId) url.searchParams.set('tenancy_id', tenancyId);
                 else url.searchParams.delete('tenancy_id');
                 window.history.replaceState({}, '', url.pathname + url.search);
@@ -129,7 +164,7 @@
                 }, prefersReducedMotion() ? 0 : 700);
             }
 
-            function loadWorkspace(templateKey, tenancyId, options) {
+            function loadWorkspace(templateKey, tenancyId, entry, options) {
                 options = options || {};
                 var shouldScroll = options.scroll !== false;
 
@@ -141,6 +176,7 @@
                 var url = new URL(baseUrl, window.location.origin);
                 url.searchParams.set('partial', '1');
                 if (templateKey) url.searchParams.set('template', templateKey);
+                if (entry) url.searchParams.set('entry', entry);
                 if (tenancyId) url.searchParams.set('tenancy_id', tenancyId);
 
                 return fetch(url.toString(), {
@@ -158,7 +194,7 @@
                         workspace.innerHTML = html;
                         refreshIconify(workspace);
                         bindWorkspace();
-                        updateUrl(templateKey, tenancyId);
+                        updateUrl(templateKey, tenancyId, entry);
                         revealWorkspace(shouldScroll);
                     })
                     .catch(function () {
@@ -282,7 +318,7 @@
                 var tenancySelect = form.querySelector('[data-docgen-tenancy]');
                 if (tenancySelect) {
                     tenancySelect.addEventListener('change', function () {
-                        loadWorkspace(selectedTemplate(), tenancySelect.value, { scroll: false });
+                        loadWorkspace(selectedTemplate(), tenancySelect.value, selectedEntry(), { scroll: false });
                     });
                 }
 
@@ -308,10 +344,11 @@
                 if (!card || !templates.contains(card)) return;
 
                 var templateKey = card.getAttribute('data-docgen-template');
-                if (!templateKey || templateKey === selectedTemplate()) return;
+                var entry = card.getAttribute('data-docgen-entry');
+                if (!templateKey || !entry || entry === selectedEntry()) return;
 
-                setActiveTemplate(templateKey);
-                loadWorkspace(templateKey, selectedTenancyId(), { scroll: true });
+                setActiveEntry(entry);
+                loadWorkspace(templateKey, selectedTenancyId(), entry, { scroll: true });
             });
 
             bindWorkspace();

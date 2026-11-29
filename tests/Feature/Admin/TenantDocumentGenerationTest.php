@@ -152,7 +152,7 @@ class TenantDocumentGenerationTest extends TestCase
                 'template' => DocumentTemplateKey::IncidentReport->value,
             ]))
             ->assertOk()
-            ->assertSee('Incident Form (RH-15)')
+            ->assertSee('RH15 - Incident Reporting Form')
             ->assertSee('Police')
             ->assertSee('Ambulance')
             ->assertSee('Fire')
@@ -164,7 +164,7 @@ class TenantDocumentGenerationTest extends TestCase
                 'template' => DocumentTemplateKey::MissedMeetingLetter->value,
             ]))
             ->assertOk()
-            ->assertSee('Missed Meeting Letter (RH-16)')
+            ->assertSee('RH16 - Missed Meeting')
             ->assertSee('We were due to meet on');
 
         $this->actingAs($this->admin, 'admin')
@@ -173,7 +173,7 @@ class TenantDocumentGenerationTest extends TestCase
                 'template' => DocumentTemplateKey::KnowingYourRights->value,
             ]))
             ->assertOk()
-            ->assertSee('Knowing Your Rights (RH-19)')
+            ->assertSee('RH19 - Know Your Rights Document')
             ->assertSee('I understand I have the right to live in a clean, safe and secure home')
             ->assertSee('name="fields[statements][]"', false);
 
@@ -183,7 +183,7 @@ class TenantDocumentGenerationTest extends TestCase
                 'template' => DocumentTemplateKey::ResidentExitForm->value,
             ]))
             ->assertOk()
-            ->assertSee('Resident Exit Form (RH-20)')
+            ->assertSee('RH20 - Resident Exit Form')
             ->assertSee('Move onto independent living')
             ->assertSee('Unknown / lost contact')
             ->assertSee('name="fields[leave_reasons][]"', false);
@@ -291,6 +291,71 @@ class TenantDocumentGenerationTest extends TestCase
             'Resident Move-On Plan',
             'Weekly Service Charge Notice',
         ], $labels);
+    }
+
+    public function test_document_picker_uses_onboarding_order_and_hides_missing_templates(): void
+    {
+        $response = $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.documents.generate', $this->tenant));
+
+        $response->assertOk();
+        $response->assertSeeInOrder([
+            'RH22 - ID Documents',
+            'RH4 - Housing Benefit Info',
+            'RH1 - Resident Need Assessment',
+            'RH9 - Risk Assessment',
+            'RH10 - Risk Assessment (Override / Staff Assessment)',
+            'RH2 - License Agreement',
+            'RH21 - Inventory Form',
+            'RH7 - Weekly Service Charge',
+            'RH6 - Income Form',
+            'RH19 - Know Your Rights Document',
+            'RH11 - Support Plan',
+            'lms-docgen-group',
+            'RH11 - Support Plan (3-Month Review)',
+            'RH9 - Risk Assessment (3-Month Review)',
+            'RH10 - Risk Assessment (3-Month Review)',
+            'lms-docgen-group',
+            'RH16 - Missed Meeting',
+            'RH15 - Incident Reporting Form',
+            'Referral Form',
+            'RH20 - Resident Exit Form',
+            'RH17 - Warning Letter',
+            'RH18 - Final Warning Letter',
+            'lms-docgen-group',
+            'RH12 - Resident Review Form',
+            'Resident Move-On Plan',
+            'Support Plan Schedule',
+        ], false);
+        $response->assertSee('Uploaded when referred by a third-party agency; not required for self-referrals.', false);
+        $response->assertDontSee('Onboarding Documents', false);
+        $response->assertDontSee('Weekly Support Documents', false);
+        $response->assertDontSee('3-Month Review Documents', false);
+        $response->assertDontSee('Ad-Hoc', false);
+        $response->assertDontSee('RH8 - Risk Assessment (Guidance Chart)', false);
+        $response->assertDontSee('Fire Safety Induction', false);
+        $response->assertDontSee('Missing Person Form', false);
+        $response->assertDontSee('RH13 - Weekly Support Session', false);
+        $response->assertDontSee('RH14 - Contact Support Log', false);
+        $response->assertDontSee('Termination Letter', false);
+
+        $review = $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.documents.generate', [
+                'tenant' => $this->tenant,
+                'template' => DocumentTemplateKey::RiskAssessment->value,
+                'entry' => 'risk_assessment_3_month_review',
+            ]));
+
+        $review->assertOk();
+        $html = $review->getContent();
+        $this->assertMatchesRegularExpression(
+            '/data-docgen-entry="risk_assessment_3_month_review"[^>]*aria-pressed="true"/s',
+            $html
+        );
+        $this->assertMatchesRegularExpression(
+            '/data-docgen-entry="risk_assessment"[^>]*aria-pressed="false"/s',
+            $html
+        );
     }
 
     #[DataProvider('templateKeysProvider')]

@@ -25,6 +25,11 @@ class TenantDocumentGenerationController extends Controller
     {
         $templates = $this->documentGenerationService->availableTemplates();
         $selectedTemplate = DocumentTemplateKey::tryFrom((string) $request->query('template', ''));
+        $requestedEntry = $request->query('entry');
+        $selectedEntry = $this->documentGenerationService->resolveSelectionEntry(
+            $selectedTemplate,
+            is_string($requestedEntry) ? $requestedEntry : null
+        );
 
         $context = $this->documentGenerationService->resolveTenancyContext(
             $tenant,
@@ -46,6 +51,7 @@ class TenantDocumentGenerationController extends Controller
             'tenant' => $tenant,
             'templates' => $templates,
             'selectedTemplate' => $selectedTemplate,
+            'selectedEntry' => $selectedEntry,
             'tenancies' => $context['tenancies'],
             'selectedTenancy' => $context['tenancy'],
             'property' => $context['property'],
