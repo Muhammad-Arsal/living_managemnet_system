@@ -9,6 +9,7 @@ enum DocumentTemplateKey: string
     case ExcludedLicenseAgreement = 'excluded_license_agreement';
     case HousingBenefitAuthorisation = 'housing_benefit_authorisation';
     case NilIncomeForm = 'nil_income_form';
+    case ServiceChargeNotice = 'service_charge_notice';
     case RiskAssessment = 'risk_assessment';
     case StaffRiskAssessment = 'staff_risk_assessment';
     case SupportPlan = 'support_plan';
@@ -24,7 +25,6 @@ enum DocumentTemplateKey: string
     case IdChecklist = 'id_checklist';
     case ReferralForm = 'referral_form';
     case MoveOnPlan = 'move_on_plan';
-    case ServiceChargeNotice = 'service_charge_notice';
 
     public function label(): string
     {
@@ -33,6 +33,7 @@ enum DocumentTemplateKey: string
             self::ExcludedLicenseAgreement => 'Excluded License Agreement (RH-2)',
             self::HousingBenefitAuthorisation => 'Housing Benefit Authorisation Form (RH-4)',
             self::NilIncomeForm => 'Nil Income Form (RH-6)',
+            self::ServiceChargeNotice => 'Weekly Service Charge Notice (RH-7)',
             self::RiskAssessment => 'Your Risk Assessment (RH-9)',
             self::StaffRiskAssessment => 'Risk Assessment for Staff Eyes Only (RH-10)',
             self::SupportPlan => 'Your Support Plan (RH-11)',
@@ -48,7 +49,6 @@ enum DocumentTemplateKey: string
             self::IdChecklist => 'ID Check List (RH-22)',
             self::ReferralForm => 'Referral & Support Assessment Form',
             self::MoveOnPlan => 'Resident Move-On Plan',
-            self::ServiceChargeNotice => 'Weekly Service Charge Notice',
         };
     }
 
@@ -195,6 +195,7 @@ enum DocumentTemplateKey: string
             self::ExcludedLicenseAgreement => 'Excluded-License-Agreement-RH-2',
             self::HousingBenefitAuthorisation => 'Housing-Benefit-Authorisation-RH-4',
             self::NilIncomeForm => 'Nil-Income-Form-RH-6',
+            self::ServiceChargeNotice => 'Weekly-Service-Charge-Notice-RH-7',
             self::RiskAssessment => 'Risk-Assessment-RH-9',
             self::StaffRiskAssessment => 'Staff-Risk-Assessment-RH-10',
             self::SupportPlan => 'Support-Plan-RH-11',
@@ -210,7 +211,6 @@ enum DocumentTemplateKey: string
             self::IdChecklist => 'ID-Checklist-RH-22',
             self::ReferralForm => 'Referral-Support-Assessment',
             self::MoveOnPlan => 'Move-On-Plan',
-            self::ServiceChargeNotice => 'Weekly-Service-Charge-Notice',
         };
     }
 }

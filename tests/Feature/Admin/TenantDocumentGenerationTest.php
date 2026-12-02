@@ -274,6 +274,7 @@ class TenantDocumentGenerationTest extends TestCase
             'Excluded License Agreement (RH-2)',
             'Housing Benefit Authorisation Form (RH-4)',
             'Nil Income Form (RH-6)',
+            'Weekly Service Charge Notice (RH-7)',
             'Your Risk Assessment (RH-9)',
             'Risk Assessment for Staff Eyes Only (RH-10)',
             'Your Support Plan (RH-11)',
@@ -289,7 +290,6 @@ class TenantDocumentGenerationTest extends TestCase
             'ID Check List (RH-22)',
             'Referral & Support Assessment Form',
             'Resident Move-On Plan',
-            'Weekly Service Charge Notice',
         ], $labels);
     }
 

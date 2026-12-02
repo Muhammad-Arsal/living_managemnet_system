@@ -7,7 +7,7 @@
     @endphp
 
     <h1>{{ $provider }}</h1>
-    <p class="center"><strong>Weekly Service Charge Notice</strong></p>
+    <p class="center"><strong>Weekly Service Charge Notice (RH-7)</strong></p>
 
     <div class="meta">
         <p class="meta-row"><span class="label">Date Issued:</span> {{ $f['date_issued'] ?? '' }}</p>
