@@ -1538,7 +1538,177 @@ return [
         ],
 
         DocumentTemplateKey::RiskAssessmentGuidance->value => [
-            'fields' => [],
+            'fields' => (function () {
+                $yesNo = ['Yes' => 'Yes', 'No' => 'No'];
+                $sections = [
+                    'violence' => [
+                        'title' => '1. Risk of violence & aggression',
+                        'questions' => [
+                            'Have there been any recent incidents of violence or aggression? Does the resident lose their temper easily?',
+                            'Are there likely to be any incidents of violence or aggression?',
+                            ['If yes, how severe are the consequences?', 'textarea'],
+                            'Is the resident likely to cause a disturbance to others (verbally)?',
+                            'Is the resident likely to throw or smash up objects?',
+                            'Is the resident likely to be verbally abusive to others?',
+                            'Is the resident likely to be physically aggressive?',
+                        ],
+                    ],
+                    'harm' => [
+                        'title' => '2. Risk to harm to others / from other',
+                        'questions' => [
+                            'Has the resident ever been a victim of domestic abuse?',
+                            'Is there an ongoing risk?',
+                            'Has the resident ever been a perpetrator of domestic abuse?',
+                            'Has the resident been involved in any gang related activity?',
+                            'Are there only certain areas the resident can live in for safety / fear of violence or abuse?',
+                            'Is the resident able to live in shared accommodation, are there any factors that need to be taken into consideration, are they vulnerable?',
+                        ],
+                    ],
+                    'self_neglect' => [
+                        'title' => '3. Risk of self-neglect or self-harm',
+                        'questions' => [
+                            'Does the resident have a history of self-harm?',
+                            'Is the resident likely to self-harm in the future?',
+                            'Are there any issues with personal hygiene?',
+                            'Does the resident look after their welfare?',
+                        ],
+                    ],
+                    'mental' => [
+                        'title' => '4. Risk of deterioration in mental and emotional health',
+                        'questions' => [
+                            'Does the resident have any mental health issues?',
+                            'Is the resident engaging with mental health services?',
+                            'Is the resident taking any medication to help with mental health?',
+                            'Is the resident likely to forget to take their medication?',
+                            'Is the resident likely to get regular repeat prescriptions?',
+                            'Is the resident able to manage their mental health effectively?',
+                        ],
+                    ],
+                    'physical' => [
+                        'title' => '5. Risk of deterioration in physical health',
+                        'questions' => [
+                            'Does the resident have any physical health issues?',
+                            'Is the resident taking any medication to help with physical health?',
+                            'Is the resident likely to forget to take their medication?',
+                            'Is the resident likely to get regular repeat prescriptions?',
+                            'Is the resident\'s physical health likely to worsen?',
+                        ],
+                    ],
+                    'substance' => [
+                        'title' => '6. Risk associated with substance misuse or other addiction',
+                        'questions' => [
+                            'Would the resident advise they have any addictions?',
+                            'Is the resident using any drugs or alcohol excessively?',
+                            'Is the resident engaging with any relevant support services?',
+                            'Is the resident likely to maintain ongoing engagement?',
+                            'Is the resident\'s safety compromised when under the influence?',
+                            'Does substance misuse influence the resident\'s mental health?',
+                            'Does the substance misuse influence the resident\'s physical health?',
+                            'Does the addiction lead to financial hardship?',
+                            'Does the addiction lead to criminal acts?',
+                        ],
+                    ],
+                    'financial' => [
+                        'title' => '7. Risk of financial hardship or difficulties managing finances',
+                        'questions' => [
+                            'Does the resident feel they are in receipt of the correct benefits?',
+                            'Does the resident have a substance misuse issue or other addiction? Is the resident able to manage their finances effectively?',
+                            'Does the resident have any debts?',
+                            'Are these debts being repaid, if so, is it manageable?',
+                            'Does the resident often rely on foodbanks?',
+                            'Is the resident at risk of financial abuse?',
+                        ],
+                    ],
+                    'offending' => [
+                        'title' => '8. Risk of offending and /or Anti-Social Behaviour',
+                        'questions' => [
+                            'Does the resident have a history of offending behaviour? Is the resident engaging with probation services?',
+                            'Is the resident likely to maintain engagement?',
+                            'Is the resident associating with any known criminals?',
+                            'Does the client have any substance misuse issues increasing the likelihood of criminal activity?',
+                        ],
+                    ],
+                    'learning' => [
+                        'title' => '9. Risk associated with learning, understanding or communication difficulties',
+                        'questions' => [
+                            'Is English the resident\'s second language?',
+                            'Can the resident understand and communicate effectively in English?',
+                            'Does the resident have a learning difficulty?',
+                            'Is the resident able to communicate effectively?',
+                            'Does the resident have a physical disability which impacts their communication?',
+                            'Is the resident deaf or blind?',
+                            'Can the resident read & write and understand correspondence?',
+                        ],
+                    ],
+                ];
+
+                $fields = [
+                    'resident_name' => [
+                        'label' => 'Name of resident',
+                        'type' => 'text',
+                        'source' => 'tenant.full_name',
+                        'required' => true,
+                    ],
+                    'address' => [
+                        'label' => 'Address',
+                        'type' => 'textarea',
+                        'source' => 'property.formatted_address',
+                        'required' => true,
+                    ],
+                    'support_worker' => [
+                        'label' => 'Name of support worker',
+                        'type' => 'text',
+                        'source' => null,
+                        'required' => true,
+                    ],
+                    'assessment_date' => [
+                        'label' => 'Date',
+                        'type' => 'date',
+                        'source' => 'today',
+                        'required' => true,
+                    ],
+                ];
+
+                foreach ($sections as $key => $section) {
+                    foreach ($section['questions'] as $index => $question) {
+                        $type = 'radio';
+                        if (is_array($question)) {
+                            [$question, $type] = $question;
+                        }
+                        $field = [
+                            'label' => $question,
+                            'type' => $type,
+                            'source' => null,
+                            'required' => false,
+                            'section' => $section['title'],
+                            'role' => 'answer',
+                        ];
+                        if ($type === 'radio') {
+                            $field['options'] = $yesNo;
+                        }
+                        $fields[$key.'_q'.($index + 1)] = $field;
+                    }
+
+                    $fields[$key.'_score'] = [
+                        'label' => $section['title'].' score',
+                        'type' => 'text',
+                        'source' => null,
+                        'required' => false,
+                        'section' => $section['title'],
+                        'role' => 'score',
+                    ];
+                    $fields[$key.'_plan'] = [
+                        'label' => $section['title'].' risk management plan (complete when the score is over 5)',
+                        'type' => 'textarea',
+                        'source' => null,
+                        'required' => false,
+                        'section' => $section['title'],
+                        'role' => 'plan',
+                    ];
+                }
+
+                return $fields;
+            })(),
         ],
 
         DocumentTemplateKey::RiskAssessment->value => [

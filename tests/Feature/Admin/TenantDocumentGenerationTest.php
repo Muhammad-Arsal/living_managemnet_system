@@ -261,6 +261,10 @@ class TenantDocumentGenerationTest extends TestCase
             $response->assertSee('Risk Assessment Matrix', false);
             $response->assertSee('For every risk with a score over 5, a risk management plan should be completed with the resident.', false);
             $response->assertSee('Extremely High Risk / Critical', false);
+            $response->assertSee('Jane Resident', false);
+            $response->assertSee('☑ Yes', false);
+            $response->assertSee('Shouting, no injury', false);
+            $response->assertSee('Staff present during mediation', false);
         } elseif ($template === DocumentTemplateKey::FireSafetyInduction) {
             $response->assertSee('Fire Safety Induction (RH 3)', false);
             $response->assertSee('Jane Resident', false);
@@ -871,7 +875,16 @@ class TenantDocumentGenerationTest extends TestCase
             ],
             DocumentTemplateKey::SupportPlan => $this->supportPlanPayload(),
             DocumentTemplateKey::SupportPlanSchedule => [],
-            DocumentTemplateKey::RiskAssessmentGuidance => [],
+            DocumentTemplateKey::RiskAssessmentGuidance => [
+                'resident_name' => 'Jane Resident',
+                'address' => '12 High Street, Coventry, CV1 1AA, United Kingdom',
+                'support_worker' => 'Sam Support',
+                'assessment_date' => now()->toDateString(),
+                'violence_q1' => 'Yes',
+                'violence_q3' => 'Shouting, no injury',
+                'violence_score' => '12',
+                'violence_plan' => 'Staff present during mediation',
+            ],
             DocumentTemplateKey::FireSafetyInduction => [
                 'resident_name' => 'Jane Resident',
                 'address' => '12 High Street, Coventry, CV1 1AA, United Kingdom',

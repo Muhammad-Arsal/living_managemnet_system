@@ -71,7 +71,7 @@ enum DocumentTemplateKey: string
             self::HousingBenefitAuthorisation => 'Authorisation for Coventry City Council to discuss Housing Benefit with the provider.',
             self::MissingPersonForm => 'Personal details stored so the provider can act if contact cannot be established.',
             self::NilIncomeForm => 'Nil income declaration with support methods and savings confirmation.',
-            self::RiskAssessmentGuidance => 'Guidance questions and risk matrix used when completing the resident risk assessment. No fields to fill.',
+            self::RiskAssessmentGuidance => 'Answer each guidance question, score the risk with the matrix, and write a management plan when the score is over 5.',
             self::RiskAssessment => 'Resident risk assessment and support-plan scores across key risk areas.',
             self::StaffRiskAssessment => 'Staff-only risk management plans where resident scores are disputed or sensitive.',
             self::SupportPlan => 'Resident support plan with goals, review dates, and engagement commitments.',
@@ -135,7 +135,7 @@ enum DocumentTemplateKey: string
     public function isStatic(): bool
     {
         return match ($this) {
-            self::SupportPlanSchedule, self::RiskAssessmentGuidance => true,
+            self::SupportPlanSchedule => true,
             default => false,
         };
     }

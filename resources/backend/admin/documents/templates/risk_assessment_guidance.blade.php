@@ -29,101 +29,50 @@
         table.bands td { border: 1px solid #333; text-align: center; padding: 6px 4px; font-size: 9pt; color: #fff; font-weight: bold; }
     </style>
 
+    @php
+        $f = $fields;
+        $sections = [];
+        foreach ($definitions ?? [] as $key => $definition) {
+            $section = $definition['section'] ?? null;
+            if (! is_string($section) || $section === '') {
+                continue;
+            }
+            $sections[$section][$key] = $definition;
+        }
+    @endphp
+
     <h1 class="guide-title">RISK ASSESSMENT GUIDANCE (RH - 8)</h1>
+
+    <div class="meta">
+        <p class="meta-row"><span class="label">Name of resident:</span> {{ $f['resident_name'] ?? '' }}</p>
+        <p class="meta-row"><span class="label">Address:</span> {{ $f['address'] ?? '' }}</p>
+        <p class="meta-row"><span class="label">Name of support worker:</span> {{ $f['support_worker'] ?? '' }}</p>
+        <p class="meta-row"><span class="label">Date:</span> {{ $f['assessment_date'] ?? '' }}</p>
+    </div>
 
     <p class="guide-lead">You will need this document to help the resident complete their risk assessment.</p>
     <p>For each of the risk areas please discuss the below points with the resident.</p>
     <p>Use the Risk Assessment Matrix to help the resident score each risk dependent on the likelihood of the risk happening and the severity of the possible outcome. For every risk with a score over 5, a risk management plan should be completed with the resident.</p>
 
-    <h2 class="guide-area">1. Risk of violence &amp; aggression</h2>
-    <ul>
-        <li>Have there been any recent incidents of violence or aggression? Does the resident lose their temper easily?</li>
-        <li>Are there likely to be any incidents of violence or aggression?</li>
-        <li>If yes, how severe are the consequences?</li>
-        <li>Is the resident likely to cause a disturbance to others (verbally)?</li>
-        <li>Is the resident likely to throw or smash up objects?</li>
-        <li>Is the resident likely to be verbally abusive to others?</li>
-        <li>Is the resident likely to be physically aggressive?</li>
-    </ul>
-
-    <h2 class="guide-area">2. Risk to harm to others / from other</h2>
-    <ul>
-        <li>Has the resident ever been a victim of domestic abuse?</li>
-        <li>Is there an ongoing risk?</li>
-        <li>Has the resident ever been a perpetrator of domestic abuse?</li>
-        <li>Has the resident been involved in any gang related activity?</li>
-        <li>Are there only certain areas the resident can live in for safety / fear of violence or abuse?</li>
-        <li>Is the resident able to live in shared accommodation, are there any factors that need to be taken into consideration, are they vulnerable?</li>
-    </ul>
-
-    <h2 class="guide-area">3. Risk of self-neglect or self-harm</h2>
-    <ul>
-        <li>Does the resident have a history of self-harm?</li>
-        <li>Is the resident likely to self-harm in the future?</li>
-        <li>Are there any issues with personal hygiene?</li>
-        <li>Does the resident look after their welfare?</li>
-    </ul>
-
-    <h2 class="guide-area">4. Risk of deterioration in mental and emotional health</h2>
-    <ul>
-        <li>Does the resident have any mental health issues?</li>
-        <li>Is the resident engaging with mental health services?</li>
-        <li>Is the resident taking any medication to help with mental health?</li>
-        <li>Is the resident likely to forget to take their medication?</li>
-        <li>Is the resident likely to get regular repeat prescriptions?</li>
-        <li>Is the resident able to manage their mental health effectively?</li>
-    </ul>
-
-    <h2 class="guide-area">5. Risk of deterioration in physical health</h2>
-    <ul>
-        <li>Does the resident have any physical health issues?</li>
-        <li>Is the resident taking any medication to help with physical health?</li>
-        <li>Is the resident likely to forget to take their medication?</li>
-        <li>Is the resident likely to get regular repeat prescriptions?</li>
-        <li>Is the resident’s physical health likely to worsen?</li>
-    </ul>
-
-    <h2 class="guide-area">6. Risk associated with substance misuse or other addiction</h2>
-    <ul>
-        <li>Would the resident advise they have any addictions?</li>
-        <li>Is the resident using any drugs or alcohol excessively?</li>
-        <li>Is the resident engaging with any relevant support services?</li>
-        <li>Is the resident likely to maintain ongoing engagement?</li>
-        <li>Is the resident’s safety compromised when under the influence?</li>
-        <li>Does substance misuse influence the resident’s mental health?</li>
-        <li>Does the substance misuse influence the resident’s physical health?</li>
-        <li>Does the addiction lead to financial hardship?</li>
-        <li>Does the addiction lead to criminal acts?</li>
-    </ul>
-
-    <h2 class="guide-area">7. Risk of financial hardship or difficulties managing finances</h2>
-    <ul>
-        <li>Does the resident feel they are in receipt of the correct benefits?</li>
-        <li>Does the resident have a substance misuse issue or other addiction? Is the resident able to manage their finances effectively?</li>
-        <li>Does the resident have any debts?</li>
-        <li>Are these debts being repaid, if so, is it manageable?</li>
-        <li>Does the resident often rely on foodbanks?</li>
-        <li>Is the resident at risk of financial abuse?</li>
-    </ul>
-
-    <h2 class="guide-area">8. Risk of offending and /or Anti-Social Behaviour</h2>
-    <ul>
-        <li>Does the resident have a history of offending behaviour? Is the resident engaging with probation services?</li>
-        <li>Is the resident likely to maintain engagement?</li>
-        <li>Is the resident associating with any known criminals?</li>
-        <li>Does the client have any substance misuse issues increasing the likelihood of criminal activity?</li>
-    </ul>
-
-    <h2 class="guide-area">9. Risk associated with learning, understanding or communication difficulties</h2>
-    <ul>
-        <li>Is English the resident’s second language?</li>
-        <li>Can the resident understand and communicate effectively in English?</li>
-        <li>Does the resident have a learning difficulty?</li>
-        <li>Is the resident able to communicate effectively?</li>
-        <li>Does the resident have a physical disability which impacts their communication?</li>
-        <li>Is the resident deaf or blind?</li>
-        <li>Can the resident read &amp; write and understand correspondence?</li>
-    </ul>
+    @foreach ($sections as $title => $items)
+        <h2 class="guide-area">{{ $title }}</h2>
+        @foreach ($items as $key => $definition)
+            @if (($definition['role'] ?? '') === 'score')
+                <p class="meta-row"><span class="label">Score:</span> {{ $f[$key] ?? '' }}</p>
+            @elseif (($definition['role'] ?? '') === 'plan')
+                <p class="label">Risk management plan (complete when the score is over 5):</p>
+                <div class="box">{{ $f[$key] ?? '' }}</div>
+            @elseif (($definition['type'] ?? '') === 'textarea')
+                <p>{{ $definition['label'] }}</p>
+                <div class="box">{{ $f[$key] ?? '' }}</div>
+            @else
+                <p>
+                    {{ $definition['label'] }}
+                    @include('backend::admin.documents.templates.partials.yes-no', ['value' => $f[$key] ?? null])
+                </p>
+            @endif
+        @endforeach
+    @endforeach
 
     <h2 class="guide-area">Risk Assessment Matrix</h2>
 
