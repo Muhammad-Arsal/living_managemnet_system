@@ -7,14 +7,19 @@ enum DocumentTemplateKey: string
     // RH-numbered templates first (ascending), then unnumbered forms.
     case InitialNeedsAssessment = 'initial_needs_assessment';
     case ExcludedLicenseAgreement = 'excluded_license_agreement';
+    case FireSafetyInduction = 'fire_safety_induction';
     case HousingBenefitAuthorisation = 'housing_benefit_authorisation';
+    case MissingPersonForm = 'missing_person_form';
     case NilIncomeForm = 'nil_income_form';
     case ServiceChargeNotice = 'service_charge_notice';
+    case RiskAssessmentGuidance = 'risk_assessment_guidance';
     case RiskAssessment = 'risk_assessment';
     case StaffRiskAssessment = 'staff_risk_assessment';
     case SupportPlan = 'support_plan';
     case SupportPlanSchedule = 'support_plan_schedule';
     case ResidentReviewForm = 'resident_review_form';
+    case SupportSessionRecord = 'support_session_record';
+    case SupportContactLog = 'support_contact_log';
     case IncidentReport = 'incident_report';
     case MissedMeetingLetter = 'missed_meeting_letter';
     case WarningLetter = 'warning_letter';
@@ -31,14 +36,19 @@ enum DocumentTemplateKey: string
         return match ($this) {
             self::InitialNeedsAssessment => 'Initial Needs Assessment (RH-1)',
             self::ExcludedLicenseAgreement => 'Excluded License Agreement (RH-2)',
+            self::FireSafetyInduction => 'Fire Safety Induction (RH-3)',
             self::HousingBenefitAuthorisation => 'Housing Benefit Authorisation Form (RH-4)',
+            self::MissingPersonForm => 'Missing Person Form (RH-5)',
             self::NilIncomeForm => 'Nil Income Form (RH-6)',
             self::ServiceChargeNotice => 'Weekly Service Charge Notice (RH-7)',
+            self::RiskAssessmentGuidance => 'Risk Assessment Guidance (RH-8)',
             self::RiskAssessment => 'Your Risk Assessment (RH-9)',
             self::StaffRiskAssessment => 'Risk Assessment for Staff Eyes Only (RH-10)',
             self::SupportPlan => 'Your Support Plan (RH-11)',
             self::SupportPlanSchedule => 'Support Plan Schedule',
             self::ResidentReviewForm => 'Resident Review Form (RH-12)',
+            self::SupportSessionRecord => 'Support Session Record (RH-13)',
+            self::SupportContactLog => 'Support / Contact Log (RH-14)',
             self::IncidentReport => 'Incident Form (RH-15)',
             self::MissedMeetingLetter => 'Missed Meeting Letter (RH-16)',
             self::WarningLetter => 'Warning Letter (RH-17)',
@@ -57,13 +67,18 @@ enum DocumentTemplateKey: string
         return match ($this) {
             self::InitialNeedsAssessment => 'Full initial needs assessment covering health, risk, finances, skills, and equality data.',
             self::ExcludedLicenseAgreement => 'Excluded license agreement with charges, property rules, and signatures.',
+            self::FireSafetyInduction => 'Fire safety induction completed with the resident on move-in day.',
             self::HousingBenefitAuthorisation => 'Authorisation for Coventry City Council to discuss Housing Benefit with the provider.',
+            self::MissingPersonForm => 'Personal details stored so the provider can act if contact cannot be established.',
             self::NilIncomeForm => 'Nil income declaration with support methods and savings confirmation.',
+            self::RiskAssessmentGuidance => 'Guidance questions and risk matrix used when completing the resident risk assessment. No fields to fill.',
             self::RiskAssessment => 'Resident risk assessment and support-plan scores across key risk areas.',
             self::StaffRiskAssessment => 'Staff-only risk management plans where resident scores are disputed or sensitive.',
             self::SupportPlan => 'Resident support plan with goals, review dates, and engagement commitments.',
             self::SupportPlanSchedule => 'Fixed support plan and schedule PDF with no fields to fill. Download as-is.',
             self::ResidentReviewForm => 'Resident support review covering goals, contact frequency, and next steps.',
+            self::SupportSessionRecord => 'Record of a support session, the goal it relates to, and any follow-up.',
+            self::SupportContactLog => 'Log of support contacts and welfare checks.',
             self::IncidentReport => 'Incident report with details, witnesses, emergency services, and follow-up.',
             self::MissedMeetingLetter => 'Letter confirming a missed support session and rearranged appointment.',
             self::WarningLetter => 'Written warning for licence agreement breach with meeting details.',
@@ -83,13 +98,18 @@ enum DocumentTemplateKey: string
         return match ($this) {
             self::InitialNeedsAssessment => 'bx:bx-user-check',
             self::ExcludedLicenseAgreement => 'bx:bx-file',
+            self::FireSafetyInduction => 'bx:bx-check-square',
             self::HousingBenefitAuthorisation => 'bx:bx-home-alt',
+            self::MissingPersonForm => 'bx:bx-search-alt',
             self::NilIncomeForm => 'bx:bx-wallet',
+            self::RiskAssessmentGuidance => 'bx:bx-info-circle',
             self::RiskAssessment => 'bx:bx-shield-quarter',
             self::StaffRiskAssessment => 'bx:bx-show-alt',
             self::SupportPlan => 'bx:bx-target-lock',
             self::SupportPlanSchedule => 'bx:bx-download',
             self::ResidentReviewForm => 'bx:bx-revision',
+            self::SupportSessionRecord => 'bx:bx-conversation',
+            self::SupportContactLog => 'bx:bx-phone',
             self::IncidentReport => 'bx:bx-first-aid',
             self::MissedMeetingLetter => 'bx:bx-calendar-x',
             self::WarningLetter => 'bx:bx-error',
@@ -115,7 +135,7 @@ enum DocumentTemplateKey: string
     public function isStatic(): bool
     {
         return match ($this) {
-            self::SupportPlanSchedule => true,
+            self::SupportPlanSchedule, self::RiskAssessmentGuidance => true,
             default => false,
         };
     }
@@ -142,14 +162,20 @@ enum DocumentTemplateKey: string
             $item(self::IdChecklist, 'RH22 - ID Documents', 'id_checklist'),
             $item(self::HousingBenefitAuthorisation, 'RH4 - Housing Benefit Info', 'housing_benefit_authorisation'),
             $item(self::InitialNeedsAssessment, 'RH1 - Resident Need Assessment', 'initial_needs_assessment'),
+            $item(self::RiskAssessmentGuidance, 'RH8 - Risk Assessment (Guidance Chart)', 'risk_assessment_guidance'),
             $item(self::RiskAssessment, 'RH9 - Risk Assessment', 'risk_assessment'),
             $item(self::StaffRiskAssessment, 'RH10 - Risk Assessment (Override / Staff Assessment)', 'staff_risk_assessment'),
             $item(self::ExcludedLicenseAgreement, 'RH2 - License Agreement', 'excluded_license_agreement'),
             $item(self::ListOfInventory, 'RH21 - Inventory Form', 'list_of_inventory'),
+            $item(self::FireSafetyInduction, 'RH3 - Fire Safety Induction', 'fire_safety_induction'),
             $item(self::ServiceChargeNotice, 'RH7 - Weekly Service Charge', 'service_charge_notice'),
             $item(self::NilIncomeForm, 'RH6 - Income Form', 'nil_income_form'),
+            $item(self::MissingPersonForm, 'RH5 - Missing Person Form', 'missing_person_form'),
             $item(self::KnowingYourRights, 'RH19 - Know Your Rights Document', 'knowing_your_rights'),
             $item(self::SupportPlan, 'RH11 - Support Plan', 'support_plan'),
+            ['type' => 'divider'],
+            $item(self::SupportSessionRecord, 'RH13 - Weekly Support Session (2–3 hours/week)', 'support_session_record'),
+            $item(self::SupportContactLog, 'RH14 - Contact Support Log (Welfare Checks) (2 times/week)', 'support_contact_log'),
             ['type' => 'divider'],
             $item(
                 self::SupportPlan,
@@ -193,14 +219,19 @@ enum DocumentTemplateKey: string
         return match ($this) {
             self::InitialNeedsAssessment => 'Initial-Needs-Assessment-RH-1',
             self::ExcludedLicenseAgreement => 'Excluded-License-Agreement-RH-2',
+            self::FireSafetyInduction => 'Fire-Safety-Induction-RH-3',
             self::HousingBenefitAuthorisation => 'Housing-Benefit-Authorisation-RH-4',
+            self::MissingPersonForm => 'Missing-Person-Form-RH-5',
             self::NilIncomeForm => 'Nil-Income-Form-RH-6',
             self::ServiceChargeNotice => 'Weekly-Service-Charge-Notice-RH-7',
+            self::RiskAssessmentGuidance => 'Risk-Assessment-Guidance-RH-8',
             self::RiskAssessment => 'Risk-Assessment-RH-9',
             self::StaffRiskAssessment => 'Staff-Risk-Assessment-RH-10',
             self::SupportPlan => 'Support-Plan-RH-11',
             self::SupportPlanSchedule => 'Support-Plan-Schedule',
             self::ResidentReviewForm => 'Resident-Review-Form-RH-12',
+            self::SupportSessionRecord => 'Support-Session-Record-RH-13',
+            self::SupportContactLog => 'Support-Contact-Log-RH-14',
             self::IncidentReport => 'Incident-Report-RH-15',
             self::MissedMeetingLetter => 'Missed-Meeting-Letter-RH-16',
             self::WarningLetter => 'Warning-Letter-RH-17',

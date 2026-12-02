@@ -1180,6 +1180,107 @@ return [
             ],
         ],
 
+        DocumentTemplateKey::FireSafetyInduction->value => [
+            'fields' => [
+                'resident_name' => [
+                    'label' => 'Resident Name',
+                    'type' => 'text',
+                    'source' => 'tenant.full_name',
+                    'required' => true,
+                ],
+                'address' => [
+                    'label' => 'Address',
+                    'type' => 'textarea',
+                    'source' => 'property.formatted_address',
+                    'required' => true,
+                ],
+                'nearest_exit_signature' => [
+                    'label' => 'I have been shown the location of the nearest emergency exit to my room — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'alternative_exits_signature' => [
+                    'label' => 'I have been shown the location of all alternative emergency exits — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'path_to_assembly_signature' => [
+                    'label' => 'I have been shown the path to the assembly area — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'assembly_location_signature' => [
+                    'label' => 'I know where the assembly area is located — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'alarm_point_signature' => [
+                    'label' => 'I have been shown the nearest fire alarm point and how to operate it — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'when_to_use_alarm_signature' => [
+                    'label' => 'It has been explained when to use the fire alarm point and how to operate it — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'fire_blanket_signature' => [
+                    'label' => 'I have been shown the location of the fire blanket and how and when to use it — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'smoke_detectors_signature' => [
+                    'label' => 'I have been shown the location of the smoke detectors and how to avoid accidental activation — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'reset_alarm_signature' => [
+                    'label' => 'I have been shown how to reset the alarm in the event of an accidental activation — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'record_activation_signature' => [
+                    'label' => 'I have been shown how to record and report an accidental activation — Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'resident_signature' => [
+                    'label' => 'I the Resident have received Fire Safety Induction Training and understand my duties: Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'support_worker_name' => [
+                    'label' => 'Name of support worker completing Fire Safety Check',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'dated' => [
+                    'label' => 'Dated',
+                    'type' => 'date',
+                    'source' => 'today',
+                    'required' => false,
+                ],
+            ],
+        ],
+
         DocumentTemplateKey::HousingBenefitAuthorisation->value => [
             'fields' => [
                 'provider_name' => [
@@ -1217,6 +1318,131 @@ return [
                     'type' => 'date',
                     'source' => 'today',
                     'required' => true,
+                ],
+            ],
+        ],
+
+        DocumentTemplateKey::MissingPersonForm->value => [
+            'fields' => [
+                'resident_name' => [
+                    'label' => 'Resident Name',
+                    'type' => 'text',
+                    'source' => 'tenant.full_name',
+                    'required' => true,
+                ],
+                'resident_photo' => [
+                    'label' => 'Photo of Resident: (Please ensure this is a Passport style Photo)',
+                    'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'address' => [
+                    'label' => 'Resident’s Address',
+                    'type' => 'textarea',
+                    'source' => 'property.formatted_address',
+                    'required' => true,
+                ],
+                'gender' => [
+                    'label' => 'Gender',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'ni_number' => [
+                    'label' => 'NI Number',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'date_of_birth' => [
+                    'label' => 'Date of Birth',
+                    'type' => 'date',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'contact_number' => [
+                    'label' => 'Contact Number',
+                    'type' => 'text',
+                    'source' => 'tenant.mobile_number',
+                    'required' => false,
+                ],
+                'email' => [
+                    'label' => 'Email Address',
+                    'type' => 'text',
+                    'source' => 'tenant.email',
+                    'required' => false,
+                ],
+                'height' => [
+                    'label' => 'Height',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'shoe_size' => [
+                    'label' => 'Shoe Size',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'eye_colour' => [
+                    'label' => 'Eye Colour',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'clothing_size' => [
+                    'label' => 'Clothing Size',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'ethnicity' => [
+                    'label' => 'Ethnicity',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'build' => [
+                    'label' => 'Build (small, medium or large)',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'distinguishing_marks' => [
+                    'label' => 'Details of any distinguishing marks such as tattoos, birthmarks, piercings etc',
+                    'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'likely_destinations' => [
+                    'label' => 'Details of any areas / destinations likely to visit',
+                    'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'date_completed' => [
+                    'label' => 'Date Completed',
+                    'type' => 'date',
+                    'source' => 'today',
+                    'required' => false,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'support_worker_name' => [
+                    'label' => 'Support Worker Name',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
                 ],
             ],
         ],
@@ -1309,6 +1535,10 @@ return [
                     'required' => false,
                 ],
             ],
+        ],
+
+        DocumentTemplateKey::RiskAssessmentGuidance->value => [
+            'fields' => [],
         ],
 
         DocumentTemplateKey::RiskAssessment->value => [
@@ -2389,6 +2619,158 @@ return [
                     'required' => true,
                 ],
             ],
+        ],
+
+        DocumentTemplateKey::SupportSessionRecord->value => [
+            'fields' => [
+                'resident_name' => [
+                    'label' => 'Name of Resident',
+                    'type' => 'text',
+                    'source' => 'tenant.full_name',
+                    'required' => true,
+                ],
+                'address' => [
+                    'label' => 'Address',
+                    'type' => 'textarea',
+                    'source' => 'property.formatted_address',
+                    'required' => true,
+                ],
+                'session_date' => [
+                    'label' => 'Date of Support Session',
+                    'type' => 'date',
+                    'source' => 'today',
+                    'required' => true,
+                ],
+                'support_worker_name' => [
+                    'label' => 'Name of Support Worker',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'support_delivered' => [
+                    'label' => 'Support Delivered',
+                    'type' => 'checkboxes',
+                    'source' => null,
+                    'required' => false,
+                    'options' => [
+                        'In person' => 'In person',
+                        'By phone' => 'By phone',
+                        'Text / Email' => 'Text / Email',
+                    ],
+                ],
+                'previous_follow_up' => [
+                    'label' => 'Is there any follow up action from the previous meeting?',
+                    'type' => 'radio',
+                    'source' => null,
+                    'required' => true,
+                    'options' => [
+                        'Yes' => 'Yes',
+                        'No' => 'No',
+                    ],
+                ],
+                'previous_follow_up_details' => [
+                    'label' => 'If yes, please give details',
+                    'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'support_goal' => [
+                    'label' => 'What support goal is today’s support session relevant to?',
+                    'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'goal_not_relevant_reason' => [
+                    'label' => 'If support is not relevant to the residents current goals, please explain why?',
+                    'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'support_summary' => [
+                    'label' => 'Please give a summary of the support provided',
+                    'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'resident_happy' => [
+                    'label' => 'Is the resident happy with the support provided?',
+                    'type' => 'radio',
+                    'source' => null,
+                    'required' => true,
+                    'options' => [
+                        'Yes' => 'Yes',
+                        'No' => 'No',
+                    ],
+                ],
+                'resident_happy_reason' => [
+                    'label' => 'Please explain why?',
+                    'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'can_be_evidenced' => [
+                    'label' => 'Can the support delivered be evidenced?',
+                    'type' => 'radio',
+                    'source' => null,
+                    'required' => true,
+                    'options' => [
+                        'Yes' => 'Yes',
+                        'No' => 'No',
+                    ],
+                ],
+                'session_duration' => [
+                    'label' => 'How long did the support session take to complete?',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
+            ],
+        ],
+
+        DocumentTemplateKey::SupportContactLog->value => [
+            'fields' => array_merge([
+                'resident_name' => [
+                    'label' => 'Name of Resident',
+                    'type' => 'text',
+                    'source' => 'tenant.full_name',
+                    'required' => true,
+                ],
+                'address' => [
+                    'label' => 'Address',
+                    'type' => 'textarea',
+                    'source' => 'property.formatted_address',
+                    'required' => true,
+                ],
+            ], (function () {
+                $rows = [];
+                for ($i = 1; $i <= 28; $i++) {
+                    $rows['log_'.$i] = [
+                        'label' => 'Log line '.$i,
+                        'type' => 'score_row',
+                        'source' => null,
+                        'required' => false,
+                        'columns' => [
+                            'date' => 'Date',
+                            'action' => 'Action',
+                            'support_worker_name' => 'Support Worker Name',
+                        ],
+                    ];
+                }
+
+                return $rows;
+            })()),
         ],
 
         DocumentTemplateKey::IncidentReport->value => [

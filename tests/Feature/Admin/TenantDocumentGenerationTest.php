@@ -256,6 +256,29 @@ class TenantDocumentGenerationTest extends TestCase
             $response->assertSee('A. SUPPORT PLAN', false);
             $response->assertSee('B. SUPPORT SCHEDULE', false);
             $response->assertSee('Keywork sessions', false);
+        } elseif ($template === DocumentTemplateKey::RiskAssessmentGuidance) {
+            $response->assertSee('RISK ASSESSMENT GUIDANCE (RH - 8)', false);
+            $response->assertSee('Risk Assessment Matrix', false);
+            $response->assertSee('For every risk with a score over 5, a risk management plan should be completed with the resident.', false);
+            $response->assertSee('Extremely High Risk / Critical', false);
+        } elseif ($template === DocumentTemplateKey::FireSafetyInduction) {
+            $response->assertSee('Fire Safety Induction (RH 3)', false);
+            $response->assertSee('Jane Resident', false);
+            $response->assertSee('nearest emergency exit to my room', false);
+        } elseif ($template === DocumentTemplateKey::MissingPersonForm) {
+            $response->assertSee('Missing Person Form (RH-5)', false);
+            $response->assertSee('Jane Resident', false);
+            $response->assertSee('Passport style Photo', false);
+            $response->assertSee('missing person’s report', false);
+        } elseif ($template === DocumentTemplateKey::SupportSessionRecord) {
+            $response->assertSee('Support Session Record (RH-13)', false);
+            $response->assertSee('Jane Resident', false);
+            $response->assertSee('☑ In person', false);
+            $response->assertSee('☐ By phone', false);
+        } elseif ($template === DocumentTemplateKey::SupportContactLog) {
+            $response->assertSee('Support / Contact Log (RH-14)', false);
+            $response->assertSee('Jane Resident', false);
+            $response->assertSee('Welfare check completed', false);
         } else {
             $response->assertSee('Jane Resident', false);
             $response->assertSee('12 High Street', false);
@@ -272,14 +295,19 @@ class TenantDocumentGenerationTest extends TestCase
         $this->assertSame([
             'Initial Needs Assessment (RH-1)',
             'Excluded License Agreement (RH-2)',
+            'Fire Safety Induction (RH-3)',
             'Housing Benefit Authorisation Form (RH-4)',
+            'Missing Person Form (RH-5)',
             'Nil Income Form (RH-6)',
             'Weekly Service Charge Notice (RH-7)',
+            'Risk Assessment Guidance (RH-8)',
             'Your Risk Assessment (RH-9)',
             'Risk Assessment for Staff Eyes Only (RH-10)',
             'Your Support Plan (RH-11)',
             'Support Plan Schedule',
             'Resident Review Form (RH-12)',
+            'Support Session Record (RH-13)',
+            'Support / Contact Log (RH-14)',
             'Incident Form (RH-15)',
             'Missed Meeting Letter (RH-16)',
             'Warning Letter (RH-17)',
@@ -303,14 +331,20 @@ class TenantDocumentGenerationTest extends TestCase
             'RH22 - ID Documents',
             'RH4 - Housing Benefit Info',
             'RH1 - Resident Need Assessment',
+            'RH8 - Risk Assessment (Guidance Chart)',
             'RH9 - Risk Assessment',
             'RH10 - Risk Assessment (Override / Staff Assessment)',
             'RH2 - License Agreement',
             'RH21 - Inventory Form',
+            'RH3 - Fire Safety Induction',
             'RH7 - Weekly Service Charge',
             'RH6 - Income Form',
+            'RH5 - Missing Person Form',
             'RH19 - Know Your Rights Document',
             'RH11 - Support Plan',
+            'lms-docgen-group',
+            'RH13 - Weekly Support Session (2–3 hours/week)',
+            'RH14 - Contact Support Log (Welfare Checks) (2 times/week)',
             'lms-docgen-group',
             'RH11 - Support Plan (3-Month Review)',
             'RH9 - Risk Assessment (3-Month Review)',
@@ -332,11 +366,6 @@ class TenantDocumentGenerationTest extends TestCase
         $response->assertDontSee('Weekly Support Documents', false);
         $response->assertDontSee('3-Month Review Documents', false);
         $response->assertDontSee('Ad-Hoc', false);
-        $response->assertDontSee('RH8 - Risk Assessment (Guidance Chart)', false);
-        $response->assertDontSee('Fire Safety Induction', false);
-        $response->assertDontSee('Missing Person Form', false);
-        $response->assertDontSee('RH13 - Weekly Support Session', false);
-        $response->assertDontSee('RH14 - Contact Support Log', false);
         $response->assertDontSee('Termination Letter', false);
 
         $review = $this->actingAs($this->admin, 'admin')
@@ -842,6 +871,63 @@ class TenantDocumentGenerationTest extends TestCase
             ],
             DocumentTemplateKey::SupportPlan => $this->supportPlanPayload(),
             DocumentTemplateKey::SupportPlanSchedule => [],
+            DocumentTemplateKey::RiskAssessmentGuidance => [],
+            DocumentTemplateKey::FireSafetyInduction => [
+                'resident_name' => 'Jane Resident',
+                'address' => '12 High Street, Coventry, CV1 1AA, United Kingdom',
+                'nearest_exit_signature' => 'Jane Resident',
+                'support_worker_name' => 'Sam Support',
+                'dated' => now()->toDateString(),
+            ],
+            DocumentTemplateKey::MissingPersonForm => [
+                'resident_name' => 'Jane Resident',
+                'resident_photo' => 'Passport photo on file',
+                'address' => '12 High Street, Coventry, CV1 1AA, United Kingdom',
+                'gender' => 'Female',
+                'ni_number' => 'AB123456C',
+                'date_of_birth' => '1990-01-01',
+                'contact_number' => '07123456789',
+                'email' => 'jane@example.com',
+                'height' => '165cm',
+                'shoe_size' => '6',
+                'eye_colour' => 'Brown',
+                'clothing_size' => '12',
+                'ethnicity' => 'White British',
+                'build' => 'medium',
+                'distinguishing_marks' => 'Small scar on left hand',
+                'likely_destinations' => 'City centre',
+                'resident_signature' => 'Jane Resident',
+                'date_completed' => now()->toDateString(),
+                'support_worker_signature' => 'Sam Support',
+                'support_worker_name' => 'Sam Support',
+            ],
+            DocumentTemplateKey::SupportSessionRecord => [
+                'resident_name' => 'Jane Resident',
+                'address' => '12 High Street, Coventry, CV1 1AA, United Kingdom',
+                'session_date' => now()->toDateString(),
+                'support_worker_name' => 'Sam Support',
+                'support_delivered' => ['In person'],
+                'previous_follow_up' => 'Yes',
+                'previous_follow_up_details' => 'Called the GP',
+                'support_goal' => 'Maintain tenancy',
+                'goal_not_relevant_reason' => '',
+                'support_summary' => 'Budgeting support',
+                'resident_happy' => 'Yes',
+                'resident_happy_reason' => 'Helpful session',
+                'can_be_evidenced' => 'Yes',
+                'session_duration' => '2 hours',
+                'resident_signature' => 'Jane Resident',
+                'support_worker_signature' => 'Sam Support',
+            ],
+            DocumentTemplateKey::SupportContactLog => [
+                'resident_name' => 'Jane Resident',
+                'address' => '12 High Street, Coventry, CV1 1AA, United Kingdom',
+                'log_1' => [
+                    'date' => '01 Dec 2026',
+                    'action' => 'Welfare check completed',
+                    'support_worker_name' => 'Sam Support',
+                ],
+            ],
         };
 
         return [
