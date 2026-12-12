@@ -21,6 +21,8 @@ require __DIR__.'/backend/admin/tickets.php';
 require __DIR__.'/backend/admin/tenants.php';
 require __DIR__.'/backend/admin/properties.php';
 require __DIR__.'/backend/admin/property-types.php';
+require __DIR__.'/backend/admin/event-types.php';
+require __DIR__.'/backend/admin/diary.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -35,6 +37,7 @@ require __DIR__.'/backend/staff/council.php';
 require __DIR__.'/backend/staff/tenants.php';
 require __DIR__.'/backend/staff/properties.php';
 require __DIR__.'/backend/staff/tickets.php';
+require __DIR__.'/backend/staff/diary.php';
 require __DIR__.'/backend/staff/settings.php';
 
 /*

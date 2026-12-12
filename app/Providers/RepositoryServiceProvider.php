@@ -7,8 +7,10 @@ use App\Repositories\AuditRepository;
 use App\Repositories\Contracts\AdminRepositoryInterface;
 use App\Repositories\Contracts\AuditRepositoryInterface;
 use App\Repositories\Contracts\CouncilRepositoryInterface;
+use App\Repositories\Contracts\DiaryEntryRepositoryInterface;
 use App\Repositories\Contracts\DocumentRepositoryInterface;
 use App\Repositories\Contracts\EmailTemplateRepositoryInterface;
+use App\Repositories\Contracts\EventTypeRepositoryInterface;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
 use App\Repositories\Contracts\PropertyTypeRepositoryInterface;
 use App\Repositories\Contracts\RoomRepositoryInterface;
@@ -20,8 +22,10 @@ use App\Repositories\Contracts\TicketPriorityRepositoryInterface;
 use App\Repositories\Contracts\TicketRepositoryInterface;
 use App\Repositories\Contracts\TicketTypeRepositoryInterface;
 use App\Repositories\CouncilRepository;
+use App\Repositories\DiaryEntryRepository;
 use App\Repositories\DocumentRepository;
 use App\Repositories\EmailTemplateRepository;
+use App\Repositories\EventTypeRepository;
 use App\Repositories\PropertyRepository;
 use App\Repositories\PropertyTypeRepository;
 use App\Repositories\RoomRepository;
@@ -52,5 +56,7 @@ class RepositoryServiceProvider extends ServiceProvider
         PropertyRepositoryInterface::class => PropertyRepository::class,
         RoomRepositoryInterface::class => RoomRepository::class,
         TenancyRepositoryInterface::class => TenancyRepository::class,
+        EventTypeRepositoryInterface::class => EventTypeRepository::class,
+        DiaryEntryRepositoryInterface::class => DiaryEntryRepository::class,
     ];
 }

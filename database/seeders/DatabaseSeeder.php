@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             EmailTemplateSeeder::class,
             TicketCatalogSeeder::class,
             PropertyTypeSeeder::class,
+            EventTypeSeeder::class,
         ]);
 
         $admins = app(AdminRepositoryInterface::class);

@@ -289,7 +289,8 @@ body.layout-navbar-fixed .layout-wrapper:not(.layout-horizontal) .layout-page::b
   inset-block-start: auto !important;
   inset-inline: auto !important;
   inset-inline-start: auto !important;
-  z-index: 1 !important;
+  /* Above page content (FullCalendar sticky headers/buttons), below Bootstrap modals */
+  z-index: 1030 !important;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
   border: 1px solid rgba(15, 23, 42, 0.06) !important;
   border-radius: 0.5rem !important;
@@ -311,6 +312,14 @@ body.layout-navbar-fixed .layout-wrapper:not(.layout-horizontal) .layout-page::b
 
 .layout-menu .menu-inner {
   margin-top: 0.35rem;
+}
+
+/* Sneat shows a scroll fade over the menu; on dark sidebars it reads as a white fog. */
+.layout-menu .menu-inner-shadow {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 .avatar {
@@ -2622,8 +2631,11 @@ body {
 }
 
 .lms-notify-menu {
+  z-index: 1080;
   min-width: min(22rem, calc(100vw - 2rem));
   max-width: 22rem;
+  background-color: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
 }
 
 .lms-notify-menu__header {

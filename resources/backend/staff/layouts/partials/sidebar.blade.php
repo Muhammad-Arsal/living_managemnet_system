@@ -59,6 +59,13 @@
             </a>
         </li>
 
+        <li class="menu-item {{ request()->routeIs('staff.diary.*') ? 'active' : '' }}">
+            <a href="{{ route('staff.diary.index') }}" class="menu-link">
+                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-calendar"></i>
+                <div>Diary</div>
+            </a>
+        </li>
+
         <li class="menu-item {{ request()->routeIs('staff.profile.*') ? 'active' : '' }}">
             <a href="{{ route('staff.profile.edit') }}" class="menu-link">
                 <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-id-card"></i>

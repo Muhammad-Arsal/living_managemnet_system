@@ -19,6 +19,7 @@ class EmailTemplateSeeder extends Seeder
         }
 
         $this->seedTicketTemplates();
+        $this->seedDiaryTemplates();
     }
 
     /**
@@ -102,5 +103,46 @@ class EmailTemplateSeeder extends Seeder
                 $data
             );
         }
+    }
+
+    protected function seedDiaryTemplates(): void
+    {
+        $eventCard = '<div class="event-card">'
+            .'<p class="event-card__type">{{event_type}}</p>'
+            .'<table role="presentation" class="event-meta" cellpadding="0" cellspacing="0" border="0">'
+            .'<tr><td class="event-meta__label">Starts</td><td>{{start_at}}</td></tr>'
+            .'<tr><td class="event-meta__label">Ends</td><td>{{end_at}}</td></tr>'
+            .'<tr><td class="event-meta__label">From</td><td>{{creator_name}}</td></tr>'
+            .'</table>'
+            .'{{note_block}}'
+            .'</div>';
+
+        EmailTemplate::query()->updateOrCreate(
+            ['email_type' => config('diary.email_types.assigned')],
+            [
+                'email_type' => config('diary.email_types.assigned'),
+                'subject' => 'Diary: {{event_type}} on {{start_at}}',
+                'status' => true,
+                'html_content' => '<p class="email-kicker">Diary assignment</p>'
+                    .'<p class="email-title">You\'re on the diary</p>'
+                    .'<p class="email-lead">Hello {{name}}, {{creator_name}} added you to this event.</p>'
+                    .$eventCard
+                    .'<p><a class="btn" href="{{diary_url}}">Open in diary</a></p>',
+            ]
+        );
+
+        EmailTemplate::query()->updateOrCreate(
+            ['email_type' => config('diary.email_types.reminder')],
+            [
+                'email_type' => config('diary.email_types.reminder'),
+                'subject' => 'Reminder: {{event_type}} at {{start_at}}',
+                'status' => true,
+                'html_content' => '<p class="email-kicker">Diary reminder</p>'
+                    .'<p class="email-title">Upcoming event</p>'
+                    .'<p class="email-lead">Hello {{name}}, this is your reminder for the event below.</p>'
+                    .$eventCard
+                    .'<p><a class="btn" href="{{diary_url}}">Open in diary</a></p>',
+            ]
+        );
     }
 }

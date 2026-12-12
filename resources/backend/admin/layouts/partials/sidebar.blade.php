@@ -59,6 +59,13 @@
             </a>
         </li>
 
+        <li class="menu-item {{ request()->routeIs('admin.diary.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.diary.index') }}" class="menu-link">
+                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-calendar"></i>
+                <div>Diary</div>
+            </a>
+        </li>
+
         <li class="menu-item {{ request()->routeIs('admin.settings.*') ? 'active open' : '' }}">
             <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-cog"></i>
@@ -83,6 +90,11 @@
                 <li class="menu-item {{ request()->routeIs('admin.settings.property-types.*') ? 'active' : '' }}">
                     <a href="{{ route('admin.settings.property-types.index') }}" class="menu-link">
                         <div>Property Types</div>
+                    </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('admin.settings.event-types.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.settings.event-types.index') }}" class="menu-link">
+                        <div>Event Types</div>
                     </a>
                 </li>
                 <li class="menu-item {{ request()->routeIs('admin.settings.ticket-types.*') ? 'active' : '' }}">

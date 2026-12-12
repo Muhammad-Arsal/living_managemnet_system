@@ -1,0 +1,26 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('diary_entries', function (Blueprint $table) {
+            $table->dateTime('remind_at')->nullable()->after('notification');
+            $table->dateTime('reminder_sent_at')->nullable()->after('remind_at');
+
+            $table->index(['remind_at', 'reminder_sent_at']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('diary_entries', function (Blueprint $table) {
+            $table->dropIndex(['remind_at', 'reminder_sent_at']);
+            $table->dropColumn(['remind_at', 'reminder_sent_at']);
+        });
+    }
+};

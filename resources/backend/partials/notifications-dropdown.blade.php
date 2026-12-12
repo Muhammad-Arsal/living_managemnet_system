@@ -21,7 +21,7 @@
             <li>
                 <a class="dropdown-item lms-notify-item {{ $notification->read_at ? '' : 'lms-notify-item--unread' }}"
                     href="{{ route($portalKey.'.notifications.open', $notification->id) }}">
-                    <span class="lms-notify-item__title">{{ $notification->data['title'] ?? 'Ticket update' }}</span>
+                    <span class="lms-notify-item__title">{{ $notification->data['title'] ?? 'Notification' }}</span>
                     <span class="lms-notify-item__message">{{ $notification->data['message'] ?? '' }}</span>
                     <span class="lms-notify-item__time">{{ $notification->created_at?->diffForHumans() }}</span>
                 </a>
