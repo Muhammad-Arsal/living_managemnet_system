@@ -12,6 +12,8 @@ use App\Repositories\Contracts\DocumentRepositoryInterface;
 use App\Repositories\Contracts\EmailTemplateRepositoryInterface;
 use App\Repositories\Contracts\EventTypeRepositoryInterface;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
+use App\Repositories\Contracts\ReferralOrganisationRepositoryInterface;
+use App\Repositories\Contracts\ReferralPersonRepositoryInterface;
 use App\Repositories\Contracts\PropertyTypeRepositoryInterface;
 use App\Repositories\Contracts\RoomRepositoryInterface;
 use App\Repositories\Contracts\SiteSettingRepositoryInterface;
@@ -27,6 +29,8 @@ use App\Repositories\DocumentRepository;
 use App\Repositories\EmailTemplateRepository;
 use App\Repositories\EventTypeRepository;
 use App\Repositories\PropertyRepository;
+use App\Repositories\ReferralOrganisationRepository;
+use App\Repositories\ReferralPersonRepository;
 use App\Repositories\PropertyTypeRepository;
 use App\Repositories\RoomRepository;
 use App\Repositories\SiteSettingRepository;
@@ -58,5 +62,7 @@ class RepositoryServiceProvider extends ServiceProvider
         TenancyRepositoryInterface::class => TenancyRepository::class,
         EventTypeRepositoryInterface::class => EventTypeRepository::class,
         DiaryEntryRepositoryInterface::class => DiaryEntryRepository::class,
+        ReferralOrganisationRepositoryInterface::class => ReferralOrganisationRepository::class,
+        ReferralPersonRepositoryInterface::class => ReferralPersonRepository::class,
     ];
 }

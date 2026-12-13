@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Repositories\Contracts\AdminRepositoryInterface;
 use App\Repositories\Contracts\CouncilRepositoryInterface;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
+use App\Repositories\Contracts\ReferralPersonRepositoryInterface;
 use App\Repositories\Contracts\StaffRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Repositories\Contracts\TicketRepositoryInterface;
@@ -20,6 +21,7 @@ class AdminDashboardService
         private readonly CouncilRepositoryInterface $councils,
         private readonly AdminRepositoryInterface $admins,
         private readonly TicketRepositoryInterface $tickets,
+        private readonly ReferralPersonRepositoryInterface $referralPeople,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ class AdminDashboardService
             'staff' => $this->staff->countAll(),
             'councils' => $this->councils->countAll(),
             'admins' => $this->admins->countAll(),
+            'waitingReferrals' => $this->referralPeople->countAll(),
             'openTickets' => $this->tickets->countByStatus(TicketStatus::Open->value),
             'closedTickets' => $this->tickets->countByStatus(TicketStatus::Closed->value),
             'recentTenants' => $this->tenants->recent(),

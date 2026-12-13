@@ -38,6 +38,13 @@
             'meta' => 'Council accounts',
         ])
         @include('backend::partials.stat-card', [
+            'href' => route('admin.referrals.people.index'),
+            'icon' => 'bx:bx-share-alt',
+            'label' => 'Waiting referrals',
+            'value' => $summary['waitingReferrals'],
+            'meta' => 'People waiting to be housed',
+        ])
+        @include('backend::partials.stat-card', [
             'href' => route('admin.tickets.index', ['status' => 'open']),
             'icon' => 'bx:bx-headphone',
             'label' => 'Open tickets',
