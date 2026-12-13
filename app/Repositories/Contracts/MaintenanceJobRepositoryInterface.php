@@ -28,6 +28,11 @@ interface MaintenanceJobRepositoryInterface
     public function reporters(Property $property): Collection;
 
     /**
+     * @return array<string, list<array{id: int, name: string}>>
+     */
+    public function reportersByProperty(): array;
+
+    /**
      * @param  array<string, mixed>  $attributes
      */
     public function create(array $attributes): MaintenanceJob;

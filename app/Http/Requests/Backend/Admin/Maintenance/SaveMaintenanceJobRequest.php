@@ -22,17 +22,17 @@ class SaveMaintenanceJobRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var Property $property */
-        $property = $this->route('property');
+        $routed = $this->route('property');
+        $propertyId = $routed instanceof Property ? $routed->id : (int) $this->input('property_id');
 
-        return [
+        $rules = [
             'description' => ['required', 'string', 'max:5000'],
             'type' => ['required', Rule::enum(MaintenanceJobType::class)],
             'priority' => ['required', Rule::enum(MaintenancePriority::class)],
             'reported_by_tenant_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('tenancies', 'tenant_id')->where(fn ($query) => $query->where('property_id', $property->id)),
+                Rule::exists('tenancies', 'tenant_id')->where(fn ($query) => $query->where('property_id', $propertyId)),
             ],
             'reported_at' => ['nullable', 'date'],
             'office_notes' => ['nullable', 'string', 'max:5000'],
@@ -63,6 +63,12 @@ class SaveMaintenanceJobRequest extends FormRequest
             'photos.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'quote' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp', 'max:10240'],
         ];
+
+        if (! $routed instanceof Property) {
+            $rules['property_id'] = ['required', 'integer', Rule::exists('properties', 'id')];
+        }
+
+        return $rules;
     }
 
     protected function prepareForValidation(): void
@@ -90,6 +96,7 @@ class SaveMaintenanceJobRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'property_id' => 'property',
             'reported_by_tenant_id' => 'reported by',
             'reported_at' => 'when reported',
             'job_on' => 'job date',

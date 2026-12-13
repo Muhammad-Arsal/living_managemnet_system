@@ -86,6 +86,14 @@ class MaintenanceJobService
     }
 
     /**
+     * @return array<string, list<array{id: int, name: string}>>
+     */
+    public function reportersByProperty(): array
+    {
+        return $this->jobs->reportersByProperty();
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @param  array<int, mixed>  $photos
      */

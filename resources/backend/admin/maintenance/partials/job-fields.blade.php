@@ -58,7 +58,7 @@
 
 <div class="property-form-section">
     <h6 class="property-form-section__title">The job</h6>
-    <p class="text-muted small">Repairs here are covered by {{ $property->maintenance_responsibility->label() }}.</p>
+    <p class="text-muted small" id="maintenance-cover">@if ($property)Repairs here are covered by {{ $property->maintenance_responsibility->label() }}.@else Choose a property to see who covers these repairs.@endif</p>
     <div class="row">
         <div class="col-md-6 mb-3">
             <label for="job_on" class="form-label">Job date</label>
@@ -76,7 +76,7 @@
             @error('estimated_cost')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
         <div class="col-md-6 mb-3">
-            <label for="assignee" class="form-label">Staff owner</label>
+            <label for="assignee" class="form-label">Assigned to</label>
             <select name="assignee" id="assignee" class="form-select @error('assignee') is-invalid @enderror">
                 <option value="">Unassigned</option>
                 @foreach ($assignees as $group => $people)

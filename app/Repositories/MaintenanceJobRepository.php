@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\MaintenanceJob;
 use App\Models\Property;
+use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Repositories\Contracts\MaintenanceJobRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -60,7 +61,52 @@ class MaintenanceJobRepository implements MaintenanceJobRepositoryInterface
 
     public function propertyOptions(): Collection
     {
-        return Property::query()->orderBy('name')->get(['id', 'name']);
+        return Property::query()->orderBy('name')->get([
+            'id',
+            'name',
+            'maintenance_responsibility',
+            'address_line_1',
+            'address_line_2',
+            'address_line_3',
+            'city',
+            'county',
+            'postcode',
+            'country',
+        ]);
+    }
+
+    public function reportersByProperty(): array
+    {
+        $grouped = [];
+
+        $rows = Tenancy::query()
+            ->join('tenants', 'tenants.id', '=', 'tenancies.tenant_id')
+            ->orderBy('tenants.last_name')
+            ->orderBy('tenants.first_name')
+            ->get([
+                'tenancies.property_id as property_id',
+                'tenants.id as tenant_id',
+                'tenants.first_name',
+                'tenants.last_name',
+            ]);
+
+        foreach ($rows as $row) {
+            $grouped[(string) $row->property_id][(int) $row->tenant_id] = trim($row->first_name.' '.$row->last_name);
+        }
+
+        $result = [];
+
+        foreach ($grouped as $propertyId => $tenants) {
+            $people = [];
+
+            foreach ($tenants as $id => $name) {
+                $people[] = ['id' => $id, 'name' => $name];
+            }
+
+            $result[$propertyId] = $people;
+        }
+
+        return $result;
     }
 
     public function reporters(Property $property): Collection

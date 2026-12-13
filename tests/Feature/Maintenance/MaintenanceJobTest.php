@@ -188,25 +188,47 @@ class MaintenanceJobTest extends TestCase
         $this->assertFalse(app('router')->has('council.maintenance.index'));
     }
 
-    public function test_admin_starts_a_job_by_choosing_a_property(): void
+    public function test_admin_records_a_job_from_the_list_on_one_page(): void
     {
         $admin = $this->makeAdmin();
         $property = $this->createProperty('11 Alexander Terrace');
 
         $this->actingAs($admin, 'admin')
+            ->get(route('admin.maintenance.index'))
+            ->assertOk()
+            ->assertSee('data-search-select', false)
+            ->assertSee('Search properties', false);
+
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.maintenance.start'))
             ->assertOk()
-            ->assertSee('Choose the property this repair belongs to.')
-            ->assertSee('11 Alexander Terrace');
+            ->assertSee('Save job')
+            ->assertSee('What needs doing')
+            ->assertSee('11 Alexander Terrace')
+            ->assertSee('12 High Street, Manchester, M1 1AE, United Kingdom', false)
+            ->assertSee('Search properties', false)
+            ->assertDontSee('Choose the property this repair belongs to.');
 
         $this->actingAs($admin, 'admin')
-            ->get(route('admin.maintenance.start', ['property' => $property->id]))
-            ->assertRedirect(route('admin.maintenance.create', $property));
+            ->post(route('admin.maintenance.record'), [
+                'property_id' => $property->id,
+                'description' => 'Boiler is not firing.',
+                'type' => 'reported_issue',
+                'priority' => 'high',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame($property->id, MaintenanceJob::query()->firstOrFail()->property_id);
 
         $this->actingAs($admin, 'admin')
-            ->get(route('admin.maintenance.create', $property))
-            ->assertOk()
-            ->assertSee('Save job');
+            ->from(route('admin.maintenance.start'))
+            ->post(route('admin.maintenance.record'), [
+                'description' => 'Boiler is not firing.',
+                'type' => 'reported_issue',
+                'priority' => 'high',
+            ])
+            ->assertRedirect(route('admin.maintenance.start'))
+            ->assertSessionHasErrors('property_id');
     }
 
     public function test_estimated_cost_rejects_text_that_is_not_money(): void

@@ -12,7 +12,7 @@
                         <h5 class="lms-page-header__title">Outstanding jobs</h5>
                         <p class="lms-page-header__subtitle">{{ $outstandingCount }} {{ $outstandingCount === 1 ? 'job is' : 'jobs are' }} not finished yet. A job leaves this list when it is ticked complete.</p>
                     </div>
-                    <a href="{{ request('property') ? panel_route('maintenance.create', request('property')) : panel_route('maintenance.start') }}" class="btn btn-primary lms-btn-add">
+                    <a href="{{ panel_route('maintenance.start', array_filter(['property' => request('property')])) }}" class="btn btn-primary lms-btn-add">
                         <i class="iconify" data-icon="bx:bx-plus"></i>
                         Add job
                     </a>
@@ -28,10 +28,10 @@
                         </div>
                         <div>
                             <label for="property" class="form-label">Property</label>
-                            <select name="property" id="property" class="form-select">
+                            <select name="property" id="property" class="form-select" data-search-select data-search-placeholder="Search properties">
                                 <option value="">All properties</option>
                                 @foreach ($properties as $property)
-                                    <option value="{{ $property->id }}" @selected((string) request('property') === (string) $property->id)>{{ $property->name }}</option>
+                                    <option value="{{ $property->id }}" data-detail="{{ $property->formattedAddress() }}" @selected((string) request('property') === (string) $property->id)>{{ $property->name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -120,4 +120,8 @@
             </div>
         </div>
     </div>
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/backend/search-select.js') }}?v={{ filemtime(public_path('js/backend/search-select.js')) }}"></script>
 @endsection

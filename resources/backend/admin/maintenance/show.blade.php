@@ -77,7 +77,7 @@
                                 <p class="mb-0">{{ $job->costLabel() }}</p>
                             </div>
                             <div class="col-md-6">
-                                <p class="text-muted small mb-1">Staff owner</p>
+                                <p class="text-muted small mb-1">Assigned to</p>
                                 <p class="mb-0">{{ $job->assigneeName() }}</p>
                             </div>
                             <div class="col-md-6">

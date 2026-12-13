@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function () {
     Route::get('maintenance', [MaintenanceJobController::class, 'index'])->name('maintenance.index');
     Route::get('maintenance/create', [MaintenanceJobController::class, 'start'])->name('maintenance.start');
+    Route::post('maintenance', [MaintenanceJobController::class, 'record'])->name('maintenance.record');
 
     Route::get('properties/{property}/maintenance/create', [MaintenanceJobController::class, 'create'])->name('maintenance.create');
     Route::post('properties/{property}/maintenance', [MaintenanceJobController::class, 'store'])->name('maintenance.store');

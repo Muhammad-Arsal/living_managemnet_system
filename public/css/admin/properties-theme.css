@@ -758,6 +758,88 @@ a:hover {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
+.lms-combo {
+  position: relative;
+}
+
+.lms-combo__native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lms-combo__toggle {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  background-color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lms-combo__panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  padding: 0.55rem;
+  background: #fff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 0.75rem;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+}
+
+.lms-combo__list {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.lms-combo__option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  border-radius: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.9rem;
+  color: #0f172a;
+  cursor: pointer;
+  white-space: normal;
+}
+
+.lms-combo__option-meta {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #64748b;
+}
+
+.lms-combo__option.is-active,
+.lms-combo__option:hover {
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.lms-combo__empty {
+  margin: 0.45rem 0 0;
+  padding: 0.45rem 0.65rem;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
 @media (max-width: 991.98px) {
   /* Kept for backward compatibility; main rules live in Dashboard responsiveness */
   .lms-filter-bar {

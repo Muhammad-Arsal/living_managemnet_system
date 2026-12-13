@@ -44,17 +44,23 @@ class MaintenanceJobController extends Controller
         ]);
     }
 
-    public function start(Request $request): View|RedirectResponse
+    public function start(Request $request): View
     {
-        $propertyId = $request->integer('property');
+        $propertyId = $request->integer('property') ?: (int) old('property_id');
+        $property = $propertyId > 0 ? Property::query()->find($propertyId) : null;
 
-        if ($propertyId > 0 && Property::query()->whereKey($propertyId)->exists()) {
-            return redirect()->route($this->panelRouteName('maintenance.create'), $propertyId);
-        }
-
-        return view('backend::admin.maintenance.start', [
+        return view('backend::admin.maintenance.create', array_merge($this->formData($property, null), [
             'properties' => $this->jobs->propertyOptions(),
-        ]);
+            'reportersByProperty' => $this->jobs->reportersByProperty(),
+            'chooseProperty' => true,
+        ]));
+    }
+
+    public function record(SaveMaintenanceJobRequest $request): RedirectResponse
+    {
+        $property = Property::query()->findOrFail($request->integer('property_id'));
+
+        return $this->store($request, $property);
     }
 
     public function create(Property $property): View
@@ -148,15 +154,16 @@ class MaintenanceJobController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function formData(Property $property, ?MaintenanceJob $job): array
+    private function formData(?Property $property, ?MaintenanceJob $job): array
     {
         return [
             'property' => $property,
             'job' => $job,
-            'tenants' => $this->jobs->reporters($property),
+            'tenants' => $property ? $this->jobs->reporters($property) : collect(),
             'assignees' => $this->jobs->assigneeOptions(),
             'types' => MaintenanceJobType::cases(),
             'priorities' => MaintenancePriority::cases(),
+            'chooseProperty' => false,
         ];
     }
 
