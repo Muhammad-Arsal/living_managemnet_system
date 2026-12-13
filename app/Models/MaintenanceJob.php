@@ -102,7 +102,7 @@ class MaintenanceJob extends Model implements Auditable
             return null;
         }
 
-        $prefix = $this->assignee_type === Staff::class ? 'staff' : 'admin';
+        $prefix = in_array($this->assignee_type, [Staff::class, 'staff'], true) ? 'staff' : 'admin';
 
         return $prefix.':'.$this->assignee_id;
     }

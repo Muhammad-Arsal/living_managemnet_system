@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Maintenance;
 
+use App\Mail\TemplateMailable;
 use App\Models\Admin;
 use App\Models\Council;
 use App\Models\MaintenanceJob;
@@ -10,6 +11,7 @@ use App\Models\PropertyType;
 use App\Models\Staff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -231,6 +233,69 @@ class MaintenanceJobTest extends TestCase
             ->assertSessionHasErrors('property_id');
     }
 
+    public function test_assigning_a_job_emails_that_person_and_not_the_same_person_again(): void
+    {
+        Mail::fake();
+        $admin = $this->makeAdmin();
+        $staff = $this->makeStaff();
+        $other = $this->makeStaff('other-maintenance@example.com', 'Other Staff');
+        $property = $this->createProperty('Ash Lodge');
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.maintenance.store', $property), [
+                'description' => 'Boiler is not firing.',
+                'type' => 'reported_issue',
+                'priority' => 'high',
+                'assignee' => 'staff:'.$staff->id,
+            ])
+            ->assertRedirect();
+
+        $job = MaintenanceJob::query()->firstOrFail();
+
+        Mail::assertSent(TemplateMailable::class, function (TemplateMailable $mail) use ($staff, $job) {
+            return $mail->hasTo($staff->email)
+                && str_contains($mail->subject, $job->reference)
+                && str_contains($mail->emailContent, 'Ash Lodge');
+        });
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.maintenance.update', [$property, $job]), [
+                'description' => 'Boiler is not firing.',
+                'type' => 'reported_issue',
+                'priority' => 'high',
+                'assignee' => 'staff:'.$staff->id,
+            ])
+            ->assertRedirect();
+
+        Mail::assertSent(TemplateMailable::class, 1);
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.maintenance.update', [$property, $job]), [
+                'description' => 'Boiler is not firing.',
+                'type' => 'reported_issue',
+                'priority' => 'high',
+                'assignee' => 'staff:'.$other->id,
+            ])
+            ->assertRedirect();
+
+        Mail::assertSent(TemplateMailable::class, function (TemplateMailable $mail) use ($other) {
+            return $mail->hasTo($other->email);
+        });
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.maintenance.store', $property), [
+                'description' => 'I will deal with this myself.',
+                'type' => 'routine',
+                'priority' => 'low',
+                'assignee' => 'admin:'.$admin->id,
+            ])
+            ->assertRedirect();
+
+        Mail::assertNotSent(TemplateMailable::class, function (TemplateMailable $mail) use ($admin) {
+            return $mail->hasTo($admin->email);
+        });
+    }
+
     public function test_estimated_cost_rejects_text_that_is_not_money(): void
     {
         $admin = $this->makeAdmin();
@@ -296,11 +361,11 @@ class MaintenanceJobTest extends TestCase
         return $admin;
     }
 
-    private function makeStaff(): Staff
+    private function makeStaff(string $email = 'staff-maintenance@example.com', string $name = 'Staff User'): Staff
     {
         $staff = Staff::query()->create([
-            'name' => 'Staff User',
-            'email' => 'staff-maintenance@example.com',
+            'name' => $name,
+            'email' => $email,
             'password' => 'password',
             'is_active' => true,
         ]);

@@ -108,6 +108,7 @@ class MaintenanceJobController extends Controller
             $request->validated(),
             $this->photos($request),
             $request->file('quote'),
+            $this->actor(),
         );
 
         return redirect()

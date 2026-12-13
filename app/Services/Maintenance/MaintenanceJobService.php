@@ -24,6 +24,7 @@ class MaintenanceJobService
         private readonly StaffRepositoryInterface $staff,
         private readonly AdminRepositoryInterface $admins,
         private readonly DocumentService $documents,
+        private readonly MaintenanceMailService $mail,
     ) {}
 
     public function paginate(?string $search, ?int $propertyId, ?string $priority, ?string $status): LengthAwarePaginator
@@ -101,6 +102,7 @@ class MaintenanceJobService
     {
         $job = $this->jobs->create($this->payload($property, $data, $creator, true));
         $this->storeFiles($job, $photos, $quote);
+        $this->notifyAssignee($job, $creator, null);
 
         return $job;
     }
@@ -109,11 +111,13 @@ class MaintenanceJobService
      * @param  array<string, mixed>  $data
      * @param  array<int, mixed>  $photos
      */
-    public function update(Property $property, MaintenanceJob $job, array $data, array $photos, ?UploadedFile $quote): MaintenanceJob
+    public function update(Property $property, MaintenanceJob $job, array $data, array $photos, ?UploadedFile $quote, ?Model $actor = null): MaintenanceJob
     {
         $this->ensureBelongsToProperty($property, $job);
+        $previousAssignee = $job->assigneeKey();
         $job = $this->jobs->update($job, $this->payload($property, $data, null, false, $job));
         $this->storeFiles($job, $photos, $quote);
+        $this->notifyAssignee($job, $actor, $previousAssignee);
 
         return $job;
     }
@@ -182,8 +186,10 @@ class MaintenanceJobService
             return ['type' => null, 'id' => null];
         }
 
+        $class = $matches[1] === 'staff' ? Staff::class : Admin::class;
+
         return [
-            'type' => $matches[1] === 'staff' ? Staff::class : Admin::class,
+            'type' => (new $class)->getMorphClass(),
             'id' => (int) $matches[2],
         ];
     }
@@ -211,6 +217,40 @@ class MaintenanceJobService
         if ((int) $job->property_id !== (int) $property->id) {
             throw (new ModelNotFoundException)->setModel(MaintenanceJob::class, [$job->id]);
         }
+    }
+
+    private function notifyAssignee(MaintenanceJob $job, ?Model $actor, ?string $previousAssignee): void
+    {
+        if ($job->assigneeKey() === null || $job->assigneeKey() === $previousAssignee) {
+            return;
+        }
+
+        $recipient = $job->assignee()->first();
+
+        if (! $recipient instanceof Model) {
+            return;
+        }
+
+        if ($this->isSamePerson($actor, $job->assignee_type, $job->assignee_id)) {
+            return;
+        }
+
+        try {
+            $this->mail->sendAssigned($recipient, $job, $actor);
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+    }
+
+    private function isSamePerson(?Model $actor, ?string $type, mixed $id): bool
+    {
+        if ($actor === null || $type === null || $id === null) {
+            return false;
+        }
+
+        $sameType = $type === $actor->getMorphClass() || $type === $actor::class;
+
+        return $sameType && (int) $id === (int) $actor->getKey();
     }
 
     private function blankToNull(mixed $value): ?string

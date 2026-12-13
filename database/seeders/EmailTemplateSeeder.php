@@ -20,6 +20,7 @@ class EmailTemplateSeeder extends Seeder
 
         $this->seedTicketTemplates();
         $this->seedDiaryTemplates();
+        $this->seedMaintenanceTemplates();
     }
 
     /**
@@ -103,6 +104,30 @@ class EmailTemplateSeeder extends Seeder
                 $data
             );
         }
+    }
+
+    public function seedMaintenanceTemplates(): void
+    {
+        EmailTemplate::query()->updateOrCreate(
+            ['email_type' => config('maintenance.email_types.assigned')],
+            [
+                'email_type' => config('maintenance.email_types.assigned'),
+                'subject' => 'Maintenance {{reference}} assigned to you',
+                'status' => true,
+                'html_content' => '<p class="email-kicker">Maintenance</p>'
+                    .'<p class="email-title">A job has been assigned to you</p>'
+                    .'<p class="email-lead">Hello {{name}}, {{assigner_name}} assigned you this repair.</p>'
+                    .'<div class="event-card">'
+                    .'<p class="event-card__type">{{reference}} · {{property_name}}</p>'
+                    .'<table role="presentation" class="event-meta" cellpadding="0" cellspacing="0" border="0">'
+                    .'<tr><td class="event-meta__label">Address</td><td>{{property_address}}</td></tr>'
+                    .'<tr><td class="event-meta__label">Priority</td><td>{{priority}}</td></tr>'
+                    .'<tr><td class="event-meta__label">Issue</td><td>{{description_excerpt}}</td></tr>'
+                    .'</table>'
+                    .'</div>'
+                    .'<p><a class="btn" href="{{job_url}}">Open the job</a></p>',
+            ]
+        );
     }
 
     protected function seedDiaryTemplates(): void
