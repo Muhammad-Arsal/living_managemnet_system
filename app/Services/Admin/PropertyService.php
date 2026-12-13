@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Enums\MaintenanceResponsibility;
 use App\Enums\RentalMode;
 use App\Models\Document;
 use App\Models\Property;
@@ -89,7 +90,11 @@ class PropertyService
         }
 
         DB::transaction(function () use ($property) {
-            $property->load(['images', 'documents', 'rooms']);
+            $property->load(['images', 'documents', 'rooms', 'maintenanceJobs']);
+
+            foreach ($property->maintenanceJobs as $job) {
+                $this->documentService->deleteAll($job);
+            }
 
             foreach ($property->rooms as $room) {
                 $room->delete();
@@ -192,6 +197,7 @@ class PropertyService
             'county' => $data['county'] ?? null,
             'postcode' => $data['postcode'],
             'country' => $data['country'],
+            'maintenance_responsibility' => $data['maintenance_responsibility'] ?? MaintenanceResponsibility::Us->value,
         ];
     }
 

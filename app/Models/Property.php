@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MaintenanceResponsibility;
 use App\Enums\RentalMode;
 use App\Models\Concerns\AuditsModelChanges;
 use App\Models\Concerns\HasDocuments;
@@ -28,12 +29,14 @@ class Property extends Model implements Auditable
         'county',
         'postcode',
         'country',
+        'maintenance_responsibility',
     ];
 
     protected function casts(): array
     {
         return [
             'rental_mode' => RentalMode::class,
+            'maintenance_responsibility' => MaintenanceResponsibility::class,
         ];
     }
 
@@ -60,6 +63,11 @@ class Property extends Model implements Auditable
     public function currentTenancies(): HasMany
     {
         return $this->hasMany(Tenancy::class)->whereNull('ended_on');
+    }
+
+    public function maintenanceJobs(): HasMany
+    {
+        return $this->hasMany(MaintenanceJob::class);
     }
 
     public function images(): HasMany

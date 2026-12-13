@@ -3,6 +3,7 @@
 @section('title', 'Edit Property')
 
 @php
+    use App\Enums\MaintenanceResponsibility;
     use App\Enums\RentalMode;
     $activeTab = request('tab', 'overview');
     if ($errors->has('tenant_id') || $errors->has('started_on') || $errors->has('ended_on')) {
@@ -32,7 +33,7 @@
                     <div class="lms-page-header__copy">
                         <p class="lms-page-header__eyebrow">Portfolio · {{ $property->rental_mode->label() }}</p>
                         <h5 class="lms-page-header__title">{{ $property->name }}</h5>
-                        <p class="lms-page-header__subtitle">{{ $property->formattedAddress() }}</p>
+                        <p class="lms-page-header__subtitle">{{ $property->formattedAddress() }} · Maintenance covered by {{ $property->maintenance_responsibility->label() }}</p>
                     </div>
                     @if ($property->isPartiallyOccupied())
                         <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>Partially occupied</span>
@@ -124,6 +125,13 @@
                             <i class="iconify" data-icon="bx:bx-file"></i>
                             Documents
                         </button>
+                        <button class="lms-segmented__btn @if ($activeTab === 'maintenance') active @endif" data-bs-toggle="tab" data-bs-target="#property-maintenance" type="button">
+                            <i class="iconify" data-icon="bx:bx-wrench"></i>
+                            Maintenance
+                            @if ($outstandingMaintenance > 0)
+                                <span class="lms-segmented__count">{{ $outstandingMaintenance }}</span>
+                            @endif
+                        </button>
                     </div>
 
                     <div class="tab-content">
@@ -159,6 +167,18 @@
                                             </select>
                                             <div class="form-text">Only when no open tenancies; Whole Property needs rooms with no history.</div>
                                             @error('rental_mode')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="maintenance_responsibility" class="form-label">Maintenance covered by</label>
+                                            <select name="maintenance_responsibility" id="maintenance_responsibility" class="form-select @error('maintenance_responsibility') is-invalid @enderror">
+                                                @foreach (MaintenanceResponsibility::cases() as $cover)
+                                                    <option value="{{ $cover->value }}" @selected(old('maintenance_responsibility', $property->maintenance_responsibility->value) === $cover->value)>{{ $cover->label() }}</option>
+                                                @endforeach
+                                            </select>
+                                            <div class="form-text">Who pays for repairs at this property.</div>
+                                            @error('maintenance_responsibility')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         </div>
                                     </div>
                                 </div>
@@ -519,6 +539,10 @@
                                     <button type="submit" class="btn btn-primary lms-btn-add">Upload documents</button>
                                 </div>
                             </form>
+                        </div>
+
+                        <div class="tab-pane fade @if ($activeTab === 'maintenance') show active @endif" id="property-maintenance">
+                            @include('backend::admin.maintenance.partials.property-tab')
                         </div>
                     </div>
                 </div>

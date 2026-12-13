@@ -9,6 +9,7 @@ use App\Repositories\Contracts\AuditRepositoryInterface;
 use App\Repositories\Contracts\CouncilRepositoryInterface;
 use App\Repositories\Contracts\DiaryEntryRepositoryInterface;
 use App\Repositories\Contracts\DocumentRepositoryInterface;
+use App\Repositories\Contracts\MaintenanceJobRepositoryInterface;
 use App\Repositories\Contracts\EmailTemplateRepositoryInterface;
 use App\Repositories\Contracts\EventTypeRepositoryInterface;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
@@ -26,6 +27,7 @@ use App\Repositories\Contracts\TicketTypeRepositoryInterface;
 use App\Repositories\CouncilRepository;
 use App\Repositories\DiaryEntryRepository;
 use App\Repositories\DocumentRepository;
+use App\Repositories\MaintenanceJobRepository;
 use App\Repositories\EmailTemplateRepository;
 use App\Repositories\EventTypeRepository;
 use App\Repositories\PropertyRepository;
@@ -64,5 +66,6 @@ class RepositoryServiceProvider extends ServiceProvider
         DiaryEntryRepositoryInterface::class => DiaryEntryRepository::class,
         ReferralOrganisationRepositoryInterface::class => ReferralOrganisationRepository::class,
         ReferralPersonRepositoryInterface::class => ReferralPersonRepository::class,
+        MaintenanceJobRepositoryInterface::class => MaintenanceJobRepository::class,
     ];
 }

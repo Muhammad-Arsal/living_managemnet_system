@@ -20,6 +20,7 @@ use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Services\Admin\DocumentService;
 use App\Services\Admin\PropertyService;
 use App\Services\Admin\TenancyService;
+use App\Services\Maintenance\MaintenanceJobService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -37,6 +38,7 @@ class PropertyController extends Controller
         private readonly PropertyRepositoryInterface $propertyRepository,
         private readonly PropertyTypeRepositoryInterface $propertyTypeRepository,
         private readonly TenantRepositoryInterface $tenantRepository,
+        private readonly MaintenanceJobService $maintenance,
     ) {}
 
     public function index(Request $request): View
@@ -88,8 +90,16 @@ class PropertyController extends Controller
 
         $propertyTypes = $this->propertyTypeRepository->listForPropertyForm($property->property_type_id);
         $assignableTenants = $this->tenantRepository->listAssignable();
+        $maintenanceJobs = $this->maintenance->forProperty($property);
+        $outstandingMaintenance = $this->maintenance->countOutstandingForProperty($property);
 
-        return view('backend::admin.properties.edit', compact('property', 'propertyTypes', 'assignableTenants'));
+        return view('backend::admin.properties.edit', compact(
+            'property',
+            'propertyTypes',
+            'assignableTenants',
+            'maintenanceJobs',
+            'outstandingMaintenance',
+        ));
     }
 
     public function update(UpdatePropertyRequest $request, Property $property): RedirectResponse

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Backend\Admin\Property;
 
+use App\Enums\MaintenanceResponsibility;
 use App\Enums\RentalMode;
 use App\Http\Requests\Concerns\ValidatesUkAddress;
 use App\Models\Property;
@@ -37,6 +38,7 @@ class UpdatePropertyRequest extends FormRequest
                 }),
             ],
             'rental_mode' => ['required', Rule::enum(RentalMode::class)],
+            'maintenance_responsibility' => ['nullable', Rule::enum(MaintenanceResponsibility::class)],
             'rooms' => ['nullable', 'array'],
             'rooms.*.name' => ['required_with:rooms', 'string', 'max:100'],
         ], $this->ukAddressRules());

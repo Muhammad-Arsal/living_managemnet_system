@@ -4,6 +4,7 @@ namespace App\Services\Staff;
 
 use App\Enums\TicketStatus;
 use App\Repositories\Contracts\CouncilRepositoryInterface;
+use App\Repositories\Contracts\MaintenanceJobRepositoryInterface;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
 use App\Repositories\Contracts\ReferralPersonRepositoryInterface;
 use App\Repositories\Contracts\StaffRepositoryInterface;
@@ -19,6 +20,7 @@ class StaffDashboardService
         private readonly CouncilRepositoryInterface $councils,
         private readonly TicketRepositoryInterface $tickets,
         private readonly ReferralPersonRepositoryInterface $referralPeople,
+        private readonly MaintenanceJobRepositoryInterface $maintenanceJobs,
     ) {}
 
     /**
@@ -36,6 +38,7 @@ class StaffDashboardService
             'staff' => $this->staff->countAll(),
             'councils' => $this->councils->countAll(),
             'waitingReferrals' => $this->referralPeople->countAll(),
+            'outstandingMaintenance' => $this->maintenanceJobs->countOutstanding(),
             'openTickets' => $this->tickets->countByStatus(TicketStatus::Open->value),
             'closedTickets' => $this->tickets->countByStatus(TicketStatus::Closed->value),
             'recentTenants' => $this->tenants->recent(),

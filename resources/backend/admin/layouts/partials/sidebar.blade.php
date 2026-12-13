@@ -59,6 +59,13 @@
             </a>
         </li>
 
+        <li class="menu-item {{ request()->routeIs('admin.maintenance.*') ? 'active' : '' }}">
+            <a href="{{ route('admin.maintenance.index') }}" class="menu-link">
+                <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-wrench"></i>
+                <div>Maintenance</div>
+            </a>
+        </li>
+
         <li class="menu-item {{ request()->routeIs('admin.tickets.*') ? 'active' : '' }}">
             <a href="{{ route('admin.tickets.index') }}" class="menu-link">
                 <i class="menu-icon tf-icon iconify iconify-lg" data-icon="bx:bx-headphone"></i>

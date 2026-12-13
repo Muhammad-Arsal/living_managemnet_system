@@ -62,6 +62,18 @@
                                     @error('rental_mode')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="maintenance_responsibility" class="form-label">Maintenance covered by</label>
+                                    <select name="maintenance_responsibility" id="maintenance_responsibility" class="form-select @error('maintenance_responsibility') is-invalid @enderror">
+                                        @foreach (\App\Enums\MaintenanceResponsibility::cases() as $cover)
+                                            <option value="{{ $cover->value }}" @selected(old('maintenance_responsibility', 'us') === $cover->value)>{{ $cover->label() }}</option>
+                                        @endforeach
+                                    </select>
+                                    <div class="form-text">Who pays for repairs at this property.</div>
+                                    @error('maintenance_responsibility')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
                         </div>
 
                         <div class="property-form-section" id="rooms-section" @if ($rentalMode !== RentalMode::PerRoom->value) hidden @endif>

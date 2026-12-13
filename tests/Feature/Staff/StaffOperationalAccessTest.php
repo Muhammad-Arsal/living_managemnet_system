@@ -22,6 +22,8 @@ class StaffOperationalAccessTest extends TestCase
             ->assertSee('Properties')
             ->assertSee('Referrals')
             ->assertSee(route('staff.referrals.organisations.index'), false)
+            ->assertSee('Maintenance')
+            ->assertSee(route('staff.maintenance.index'), false)
             ->assertSee('Council')
             ->assertSee('Support Tickets')
             ->assertSee(route('staff.tenants.index'), false)

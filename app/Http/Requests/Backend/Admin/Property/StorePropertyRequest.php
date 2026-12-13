@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Backend\Admin\Property;
 
+use App\Enums\MaintenanceResponsibility;
 use App\Enums\RentalMode;
 use App\Http\Requests\Concerns\ValidatesDocuments;
 use App\Http\Requests\Concerns\ValidatesUkAddress;
@@ -31,6 +32,7 @@ class StorePropertyRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'property_type_id' => ['required', 'integer', Rule::exists('property_types', 'id')->where('is_active', true)],
             'rental_mode' => ['required', Rule::enum(RentalMode::class)],
+            'maintenance_responsibility' => ['nullable', Rule::enum(MaintenanceResponsibility::class)],
             'rooms' => ['nullable', 'array'],
             'rooms.*.name' => ['required_with:rooms', 'string', 'max:100'],
             'images' => ['nullable', 'array'],

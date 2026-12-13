@@ -18,7 +18,7 @@ class DocumentService
     /**
      * @param  array<int, mixed>  $files
      */
-    public function storeMany(Model $documentable, array $files): void
+    public function storeMany(Model $documentable, array $files, ?string $category = null): void
     {
         $disk = (string) config('documents.disk', 'local');
         $directory = $this->directory($documentable);
@@ -34,13 +34,19 @@ class DocumentService
                 continue;
             }
 
-            $this->documentRepository->add($documentable, [
+            $attributes = [
                 'original_name' => $file->getClientOriginalName(),
                 'disk' => $disk,
                 'path' => $path,
                 'mime_type' => $file->getMimeType() ?: $file->getClientMimeType(),
                 'size' => $file->getSize() ?: 0,
-            ]);
+            ];
+
+            if ($category !== null && $category !== '') {
+                $attributes['category'] = $category;
+            }
+
+            $this->documentRepository->add($documentable, $attributes);
         }
     }
 

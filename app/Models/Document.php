@@ -19,6 +19,7 @@ class Document extends Model implements Auditable
         'path',
         'mime_type',
         'size',
+        'category',
     ];
 
     protected function casts(): array

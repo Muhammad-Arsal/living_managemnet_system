@@ -45,6 +45,13 @@
             'meta' => 'People waiting to be housed',
         ])
         @include('backend::partials.stat-card', [
+            'href' => route('admin.maintenance.index'),
+            'icon' => 'bx:bx-wrench',
+            'label' => 'Outstanding maintenance',
+            'value' => $summary['outstandingMaintenance'],
+            'meta' => 'Jobs not yet completed',
+        ])
+        @include('backend::partials.stat-card', [
             'href' => route('admin.tickets.index', ['status' => 'open']),
             'icon' => 'bx:bx-headphone',
             'label' => 'Open tickets',
