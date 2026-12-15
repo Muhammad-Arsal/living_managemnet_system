@@ -28,12 +28,15 @@ class SupportSessionVisitRepository implements SupportSessionVisitRepositoryInte
             ->whereNull('ended_on')
             ->where('visits_per_week', '>', 0)
             ->whereDate('started_on', '<=', now()->toDateString())
+            ->whereRaw(
+                '(select count(*) from support_session_visits where support_session_visits.tenancy_id = tenancies.id and date(support_session_visits.week_start) = ?) < tenancies.visits_per_week',
+                [$week]
+            )
             ->withCount([
                 'supportSessionVisits as visits_completed_this_week' => function ($query) use ($week) {
                     $query->whereDate('week_start', $week);
                 },
             ])
-            ->havingRaw('visits_completed_this_week < visits_per_week')
             ->orderBy('id')
             ->get();
 
