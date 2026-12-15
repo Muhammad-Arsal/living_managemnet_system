@@ -1,0 +1,152 @@
+@extends('backend::'.backend_panel().'.layouts.app')
+
+@section('title', $tenant->full_name)
+
+@php
+    $current = $tenant->currentTenancy;
+@endphp
+
+@section('content')
+    <div class="row">
+        <div class="col-12">
+            <div class="card lms-page-card lms-record">
+                <div class="card-header lms-page-header lms-record__header">
+                    <a href="{{ panel_route('tenants.index') }}" class="lms-page-header__back">
+                        <i class="iconify" data-icon="bx:bx-chevron-left"></i>
+                        Tenants
+                    </a>
+                    <div class="lms-record__identity">
+                        <div class="lms-record__person">
+                            <span class="lms-person__initials lms-record__avatar">{{ $tenant->initials }}</span>
+                            <div class="lms-record__who">
+                                <h5 class="lms-page-header__title">{{ $tenant->full_name }}</h5>
+                                <p class="lms-page-header__subtitle">{{ $tenant->mobile_number }} · {{ $tenant->email }}</p>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            @if ($tenant->isCurrent())
+                                <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Current</span>
+                            @else
+                                <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Past</span>
+                            @endif
+                            <a href="{{ panel_route('tenants.edit', $tenant) }}" class="btn btn-primary lms-btn-add">
+                                <i class="iconify" data-icon="bx:bx-edit-alt"></i>
+                                Edit
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <dl class="lms-facts mb-4">
+                        <div>
+                            <dt>First name</dt>
+                            <dd>{{ $tenant->first_name }}</dd>
+                        </div>
+                        <div>
+                            <dt>Last name</dt>
+                            <dd>{{ $tenant->last_name }}</dd>
+                        </div>
+                        <div>
+                            <dt>Mobile number</dt>
+                            <dd>{{ $tenant->mobile_number }}</dd>
+                        </div>
+                        <div>
+                            <dt>Email</dt>
+                            <dd>{{ $tenant->email }}</dd>
+                        </div>
+                        <div>
+                            <dt>Date of birth</dt>
+                            <dd>{{ $tenant->date_of_birth?->format('d M Y') ?? '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt>National Insurance number</dt>
+                            <dd>{{ $tenant->national_insurance_number ?? '—' }}</dd>
+                        </div>
+                    </dl>
+
+                    <section class="lms-record__section">
+                        <div class="lms-record__section-head">
+                            <h6>Current property</h6>
+                        </div>
+                        @if ($current?->property)
+                            <div class="lms-occupancy-strip">
+                                <div class="lms-occupancy-strip__identity">
+                                    <span class="lms-occupancy-strip__icon"><i class="iconify" data-icon="bx:bx-building-house"></i></span>
+                                    <div>
+                                        <p class="lms-occupancy-strip__label">Current property</p>
+                                        <p class="lms-occupancy-strip__title">{{ $current->property->name }}</p>
+                                        <p class="lms-occupancy-strip__meta">
+                                            {{ $current->locationLabel() }} · {{ $current->property->postcode }} · started {{ $current->started_on->format('d M Y') }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <a href="{{ panel_route('properties.show', $current->property) }}" class="lms-filter-btn lms-filter-btn--ghost">View property</a>
+                            </div>
+                            <dl class="lms-facts mt-3">
+                                <div>
+                                    <dt>Address</dt>
+                                    <dd>{{ $current->property->formattedAddress() }}</dd>
+                                </div>
+                            </dl>
+                        @else
+                            <div class="lms-record-empty">
+                                <span class="lms-record-empty__icon"><i class="iconify" data-icon="bx:bx-home-alt"></i></span>
+                                <div>
+                                    <p class="lms-record-empty__title">No current property</p>
+                                    <p class="lms-record-empty__text">This tenant has no active tenancy.</p>
+                                </div>
+                            </div>
+                        @endif
+                    </section>
+
+                    <section class="lms-record__section">
+                        <div class="lms-record__section-head">
+                            <h6>Tenancy history</h6>
+                            <span>{{ $tenant->tenancies->count() }}</span>
+                        </div>
+                        @if ($tenant->tenancies->isNotEmpty())
+                            <ol class="lms-stays">
+                                @foreach ($tenant->tenancies as $tenancy)
+                                    <li class="lms-stay @if ($tenancy->isCurrent()) lms-stay--current @endif">
+                                        <span class="lms-stay__mark" aria-hidden="true"></span>
+                                        <div class="lms-stay__place">
+                                            <p class="lms-stay__name">{{ $tenancy->property?->name ?? 'Property removed' }}</p>
+                                            <p class="lms-stay__meta">{{ $tenancy->locationLabel() }}@if ($tenancy->property) · {{ $tenancy->property->postcode }}@endif</p>
+                                        </div>
+                                        <div class="lms-stay__when">
+                                            <p>{{ $tenancy->started_on->format('d M Y') }} — {{ $tenancy->ended_on?->format('d M Y') ?? 'Present' }}</p>
+                                            <span class="lms-badge {{ $tenancy->isCurrent() ? 'lms-badge--success' : 'lms-badge--muted' }}">
+                                                <span class="lms-badge__dot"></span>{{ $tenancy->statusLabel() }}
+                                            </span>
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ol>
+                        @else
+                            <div class="lms-record-empty">
+                                <span class="lms-record-empty__icon"><i class="iconify" data-icon="bx:bx-time-five"></i></span>
+                                <div>
+                                    <p class="lms-record-empty__title">No tenancy records</p>
+                                    <p class="lms-record-empty__text">Nothing has been recorded for this tenant.</p>
+                                </div>
+                            </div>
+                        @endif
+                    </section>
+
+                    <section class="lms-record__section">
+                        <div class="lms-record__section-head">
+                            <h6>Documents</h6>
+                            <span>{{ $tenant->documents->count() }}</span>
+                        </div>
+                        @include('backend::admin.partials.documents-list-readonly', [
+                            'documents' => $tenant->documents,
+                            'viewRouteName' => backend_panel().'.tenants.documents.view',
+                            'downloadRouteName' => backend_panel().'.tenants.documents.download',
+                            'parent' => $tenant,
+                        ])
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection

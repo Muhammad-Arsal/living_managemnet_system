@@ -45,7 +45,7 @@
                                 </div>
                             </div>
                             <div class="d-flex flex-wrap gap-2">
-                                <a href="{{ panel_route('properties.edit', $current->property) }}" class="lms-filter-btn lms-filter-btn--ghost">View property</a>
+                                <a href="{{ panel_route('properties.show', $current->property) }}" class="lms-filter-btn lms-filter-btn--ghost">View property</a>
                                 <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">Manage occupancy</a>
                             </div>
                         </div>

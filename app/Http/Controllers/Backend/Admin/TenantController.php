@@ -68,6 +68,19 @@ class TenantController extends Controller
             ->with('success', 'Tenant created successfully.');
     }
 
+    public function show(Tenant $tenant): View
+    {
+        $tenant->load([
+            'tenancies.property.propertyType',
+            'tenancies.room',
+            'currentTenancy.property',
+            'currentTenancy.room',
+            'documents',
+        ]);
+
+        return view('backend::admin.tenants.show', compact('tenant'));
+    }
+
     public function edit(Tenant $tenant): View
     {
         $tenant->load([

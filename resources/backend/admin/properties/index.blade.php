@@ -110,7 +110,7 @@
                                                                 'email' => $tenancy->tenant->email,
                                                                 'location' => $room->name,
                                                                 'started' => $tenancy->started_on?->format('d M Y'),
-                                                                'url' => panel_route('tenants.edit', $tenancy->tenant),
+                                                                'url' => panel_route('tenants.show', $tenancy->tenant),
                                                             ];
                                                         }
                                                     } elseif ($property->currentTenancy?->tenant) {
@@ -120,7 +120,7 @@
                                                             'email' => $tenancy->tenant->email,
                                                             'location' => 'Whole property',
                                                             'started' => $tenancy->started_on?->format('d M Y'),
-                                                            'url' => panel_route('tenants.edit', $tenancy->tenant),
+                                                            'url' => panel_route('tenants.show', $tenancy->tenant),
                                                         ];
                                                     }
                                                 @endphp
@@ -170,7 +170,7 @@
                                             </td>
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end">
-                                                    <a href="{{ panel_route('properties.edit', $property) }}" class="lms-action-btn lms-action-btn--view">
+                                                    <a href="{{ panel_route('properties.show', $property) }}" class="lms-action-btn lms-action-btn--view">
                                                         <i class="iconify" data-icon="bx:bx-show"></i>
                                                         <span>View</span>
                                                     </a>

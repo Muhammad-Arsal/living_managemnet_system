@@ -42,6 +42,7 @@ Route::prefix('staff')->name('staff.')->middleware('auth:staff')->group(function
         ->whereUuid('id')
         ->name('properties.drafts.show');
 
-    Route::resource('properties', PropertyController::class)->except(['show']);
+    Route::resource('properties', PropertyController::class);
 });
+
 

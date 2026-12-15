@@ -82,6 +82,22 @@ class PropertyController extends Controller
         ));
     }
 
+    public function show(Property $property): View
+    {
+        $property->load([
+            'propertyType',
+            'coverImage',
+            'images',
+            'documents',
+            'rooms.currentTenancy.tenant',
+            'currentTenancy.tenant',
+            'tenancies.tenant',
+            'tenancies.room',
+        ]);
+
+        return view('backend::admin.properties.show', compact('property'));
+    }
+
     public function store(StorePropertyRequest $request): RedirectResponse
     {
         $formToken = (string) $request->validated('form_token');

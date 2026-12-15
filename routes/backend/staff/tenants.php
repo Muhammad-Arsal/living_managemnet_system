@@ -28,5 +28,6 @@ Route::prefix('staff')->name('staff.')->middleware('auth:staff')->group(function
     Route::delete('tenants/{tenant}/documents/{document}', [TenantController::class, 'destroyDocument'])
         ->name('tenants.documents.destroy');
 
-    Route::resource('tenants', TenantController::class)->except(['show']);
+    Route::resource('tenants', TenantController::class);
 });
+

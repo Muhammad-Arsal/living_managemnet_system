@@ -318,7 +318,36 @@ class PropertyPortfolioTest extends TestCase
             ->get(route('admin.properties.index'))
             ->assertOk()
             ->assertSee('lms-action-btn--view', false)
-            ->assertSee('>View</span>', false);
+            ->assertSee(route('admin.properties.show', $property), false);
+    }
+
+    public function test_admin_can_view_property_and_tenant_show_pages(): void
+    {
+        $property = $this->createProperty();
+        $tenant = $this->createTenant();
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.properties.tenancies.store', $property), [
+                'tenant_id' => $tenant->id,
+                'started_on' => '2026-01-01',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.properties.show', $property))
+            ->assertOk()
+            ->assertSee($property->name)
+            ->assertSee($tenant->full_name)
+            ->assertSee(route('admin.properties.edit', $property), false)
+            ->assertDontSee('name="name"', false);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.show', $tenant))
+            ->assertOk()
+            ->assertSee($tenant->full_name)
+            ->assertSee($property->name)
+            ->assertSee(route('admin.tenants.edit', $tenant), false)
+            ->assertDontSee('name="first_name"', false);
     }
 
     public function test_admin_can_create_property_with_documents(): void
