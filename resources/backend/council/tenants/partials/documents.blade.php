@@ -6,7 +6,7 @@
                     <i class="iconify" data-icon="bx:bx-file"></i>
                 </span>
                 <div class="lms-docs__copy">
-                    <p class="lms-docs__name" title="{{ $document->original_name }}">{{ $document->original_name }}</p>
+                    <p class="lms-docs__name" title="{{ $document->displayName() }}">{{ $document->displayName() }}</p>
                     <p class="lms-docs__meta">{{ $document->extensionLabel() }} · {{ $document->formattedSize() }}@if ($document->created_at) · {{ $document->created_at->format('d M Y') }}@endif</p>
                 </div>
                 <div class="lms-docs__actions">

@@ -16,6 +16,13 @@ class DocumentRepository implements DocumentRepositoryInterface
         return $documentable->documents()->create($data);
     }
 
+    public function update(Document $document, array $data): Document
+    {
+        $document->update($data);
+
+        return $document->refresh();
+    }
+
     public function delete(Document $document): void
     {
         $document->delete();

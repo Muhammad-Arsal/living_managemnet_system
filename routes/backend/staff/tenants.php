@@ -19,8 +19,12 @@ Route::prefix('staff')->name('staff.')->middleware('auth:staff')->group(function
 
     Route::post('tenants/{tenant}/documents', [TenantController::class, 'storeDocuments'])
         ->name('tenants.documents.store');
+    Route::get('tenants/{tenant}/documents/{document}/view', [TenantController::class, 'viewDocument'])
+        ->name('tenants.documents.view');
     Route::get('tenants/{tenant}/documents/{document}/download', [TenantController::class, 'downloadDocument'])
         ->name('tenants.documents.download');
+    Route::put('tenants/{tenant}/documents/{document}', [TenantController::class, 'updateDocument'])
+        ->name('tenants.documents.update');
     Route::delete('tenants/{tenant}/documents/{document}', [TenantController::class, 'destroyDocument'])
         ->name('tenants.documents.destroy');
 

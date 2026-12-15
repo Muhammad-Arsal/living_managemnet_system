@@ -272,7 +272,53 @@ class PropertyPortfolioTest extends TestCase
             ->assertOk()
             ->assertSee('propertyOccupancyModal', false)
             ->assertSee('lms-occupancy-trigger', false)
+            ->assertSee('lms-action-btn--view', false)
             ->assertSee($tenant->full_name);
+    }
+
+    public function test_property_documents_can_be_named_viewed_and_downloaded(): void
+    {
+        Storage::fake('local');
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.properties.store'), $this->propertyStorePayload([
+                'documents' => [
+                    UploadedFile::fake()->create('epc.pdf', 120, 'application/pdf'),
+                ],
+                'document_names' => [
+                    'Energy Performance Certificate',
+                ],
+            ]))
+            ->assertRedirect(route('admin.properties.index'));
+
+        $property = Property::query()->first();
+        $this->assertNotNull($property);
+        $document = $property->documents->first();
+        $this->assertNotNull($document);
+        $this->assertSame('Energy Performance Certificate', $document->name);
+        $this->assertSame('epc.pdf', $document->original_name);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.properties.documents.view', [$property, $document]))
+            ->assertOk();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.properties.documents.download', [$property, $document]))
+            ->assertOk();
+
+        $this->actingAs($this->admin, 'admin')
+            ->put(route('admin.properties.documents.update', [$property, $document]), [
+                'name' => 'Updated EPC',
+            ])
+            ->assertRedirect(route('admin.properties.edit', ['property' => $property, 'tab' => 'documents']));
+
+        $this->assertSame('Updated EPC', $document->fresh()->name);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.properties.index'))
+            ->assertOk()
+            ->assertSee('lms-action-btn--view', false)
+            ->assertSee('>View</span>', false);
     }
 
     public function test_admin_can_create_property_with_documents(): void

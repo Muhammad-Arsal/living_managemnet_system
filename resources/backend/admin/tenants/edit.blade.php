@@ -299,7 +299,9 @@
                                 <h6 class="property-form-section__title">Saved documents</h6>
                                 @include('backend::admin.partials.documents-list', [
                                     'documents' => $tenant->documents,
+                                    'viewRouteName' => backend_panel().'.tenants.documents.view',
                                     'downloadRouteName' => backend_panel().'.tenants.documents.download',
+                                    'updateRouteName' => backend_panel().'.tenants.documents.update',
                                     'destroyRouteName' => backend_panel().'.tenants.documents.destroy',
                                     'parent' => $tenant,
                                 ])

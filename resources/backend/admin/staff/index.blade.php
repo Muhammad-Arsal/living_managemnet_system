@@ -112,6 +112,12 @@
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end">
                                                     <a href="{{ panel_route('staff.edit', $staff) }}"
+                                                        class="lms-action-btn lms-action-btn--view"
+                                                        title="View staff">
+                                                        <i class="iconify" data-icon="bx:bx-show"></i>
+                                                        <span>View</span>
+                                                    </a>
+                                                    <a href="{{ panel_route('staff.edit', $staff) }}"
                                                         class="lms-action-btn lms-action-btn--edit"
                                                         title="Edit staff">
                                                         <i class="iconify" data-icon="bx:bx-edit-alt"></i>

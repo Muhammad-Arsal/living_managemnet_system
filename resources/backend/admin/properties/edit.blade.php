@@ -523,7 +523,9 @@
                                 <h6 class="property-form-section__title">Uploaded documents</h6>
                                 @include('backend::admin.partials.documents-list', [
                                     'documents' => $property->documents,
+                                    'viewRouteName' => backend_panel().'.properties.documents.view',
                                     'downloadRouteName' => backend_panel().'.properties.documents.download',
+                                    'updateRouteName' => backend_panel().'.properties.documents.update',
                                     'destroyRouteName' => backend_panel().'.properties.documents.destroy',
                                     'parent' => $property,
                                 ])

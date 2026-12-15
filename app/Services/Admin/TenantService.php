@@ -21,7 +21,12 @@ class TenantService
     {
         return DB::transaction(function () use ($data) {
             $tenant = $this->tenantRepository->create($this->payload($data));
-            $this->documentService->storeMany($tenant, $data['documents'] ?? []);
+            $this->documentService->storeMany(
+                $tenant,
+                $data['documents'] ?? [],
+                null,
+                array_values($data['document_names'] ?? []),
+            );
 
             return $tenant->load('documents');
         });
@@ -34,12 +39,18 @@ class TenantService
 
     /**
      * @param  array<int, mixed>  $files
+     * @param  array<int, string|null>  $names
      */
-    public function storeDocuments(Tenant $tenant, array $files): Tenant
+    public function storeDocuments(Tenant $tenant, array $files, array $names = []): Tenant
     {
-        $this->documentService->storeMany($tenant, $files);
+        $this->documentService->storeMany($tenant, $files, null, $names);
 
         return $tenant->refresh()->load('documents');
+    }
+
+    public function renameDocument(Tenant $tenant, Document $document, string $name): Document
+    {
+        return $this->documentService->rename($tenant, $document, $name);
     }
 
     public function deleteDocument(Tenant $tenant, Document $document): void

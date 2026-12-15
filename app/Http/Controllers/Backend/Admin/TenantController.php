@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend\Admin;
 
 use App\Http\Controllers\Concerns\UsesBackendPanel;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\Admin\Document\UpdateDocumentNameRequest;
 use App\Http\Requests\Backend\Admin\Property\EndTenancyRequest;
 use App\Http\Requests\Backend\Admin\Tenant\AssignPropertyRequest;
 use App\Http\Requests\Backend\Admin\Tenant\StoreTenantDocumentsRequest;
@@ -105,16 +106,34 @@ class TenantController extends Controller
 
     public function storeDocuments(StoreTenantDocumentsRequest $request, Tenant $tenant): RedirectResponse
     {
-        $this->tenantService->storeDocuments($tenant, $request->validated('documents') ?? []);
+        $this->tenantService->storeDocuments(
+            $tenant,
+            $request->validated('documents') ?? [],
+            array_values($request->validated('document_names') ?? []),
+        );
 
         return redirect()
             ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'documents'])
             ->with('success', 'Documents uploaded successfully.');
     }
 
+    public function viewDocument(Tenant $tenant, Document $document): StreamedResponse
+    {
+        return $this->documentService->inline($tenant, $document);
+    }
+
     public function downloadDocument(Tenant $tenant, Document $document): StreamedResponse
     {
         return $this->documentService->download($tenant, $document);
+    }
+
+    public function updateDocument(UpdateDocumentNameRequest $request, Tenant $tenant, Document $document): RedirectResponse
+    {
+        $this->tenantService->renameDocument($tenant, $document, $request->validated('name'));
+
+        return redirect()
+            ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'documents'])
+            ->with('success', 'Document name updated.');
     }
 
     public function destroyDocument(Tenant $tenant, Document $document): RedirectResponse

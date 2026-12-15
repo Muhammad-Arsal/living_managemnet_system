@@ -27,8 +27,12 @@ Route::prefix('staff')->name('staff.')->middleware('auth:staff')->group(function
         ->name('properties.images.store');
     Route::post('properties/{property}/documents', [PropertyController::class, 'storeDocuments'])
         ->name('properties.documents.store');
+    Route::get('properties/{property}/documents/{document}/view', [PropertyController::class, 'viewDocument'])
+        ->name('properties.documents.view');
     Route::get('properties/{property}/documents/{document}/download', [PropertyController::class, 'downloadDocument'])
         ->name('properties.documents.download');
+    Route::put('properties/{property}/documents/{document}', [PropertyController::class, 'updateDocument'])
+        ->name('properties.documents.update');
     Route::delete('properties/{property}/documents/{document}', [PropertyController::class, 'destroyDocument'])
         ->name('properties.documents.destroy');
 

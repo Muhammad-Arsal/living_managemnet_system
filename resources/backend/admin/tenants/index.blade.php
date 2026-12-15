@@ -100,6 +100,10 @@
                                                             <span>Assign</span>
                                                         </a>
                                                     @endif
+                                                    <a href="{{ panel_route('tenants.edit', $tenant) }}" class="lms-action-btn lms-action-btn--view">
+                                                        <i class="iconify" data-icon="bx:bx-show"></i>
+                                                        <span>View</span>
+                                                    </a>
                                                     <a href="{{ panel_route('tenants.edit', $tenant) }}" class="lms-action-btn lms-action-btn--edit">
                                                         <i class="iconify" data-icon="bx:bx-edit-alt"></i>
                                                         <span>Edit</span>

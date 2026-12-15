@@ -49,7 +49,12 @@ class PropertyService
         return DB::transaction(function () use ($data, $mode, $images, $documents, $draftToken) {
             $property = $this->propertyRepository->create($this->payload($data));
             $this->storeImages($property, $images);
-            $this->documentService->storeMany($property, $documents);
+            $this->documentService->storeMany(
+                $property,
+                $documents,
+                null,
+                array_values($data['document_names'] ?? []),
+            );
 
             if ($mode === RentalMode::PerRoom) {
                 $this->roomService->createMany($property, $data['rooms'] ?? []);
@@ -81,12 +86,18 @@ class PropertyService
 
     /**
      * @param  array<int, mixed>  $files
+     * @param  array<int, string|null>  $names
      */
-    public function storeDocuments(Property $property, array $files): Property
+    public function storeDocuments(Property $property, array $files, array $names = []): Property
     {
-        $this->documentService->storeMany($property, $files);
+        $this->documentService->storeMany($property, $files, null, $names);
 
         return $property->refresh()->load('documents');
+    }
+
+    public function renameDocument(Property $property, Document $document, string $name): Document
+    {
+        return $this->documentService->rename($property, $document, $name);
     }
 
     /**

@@ -21,6 +21,8 @@ trait ValidatesDocuments
                 'max:'.$maxFiles,
             ])),
             'documents.*' => ['file', 'max:'.$maxKilobytes, 'mimes:'.$mimes],
+            'document_names' => ['nullable', 'array', 'max:'.$maxFiles],
+            'document_names.*' => ['nullable', 'string', 'max:150'],
         ];
     }
 
@@ -32,6 +34,8 @@ trait ValidatesDocuments
         return [
             'documents' => 'documents',
             'documents.*' => 'document',
+            'document_names' => 'document names',
+            'document_names.*' => 'document name',
         ];
     }
 }

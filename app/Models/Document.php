@@ -15,6 +15,7 @@ class Document extends Model implements Auditable
         'documentable_type',
         'documentable_id',
         'original_name',
+        'name',
         'disk',
         'path',
         'mime_type',
@@ -32,6 +33,30 @@ class Document extends Model implements Auditable
     public function documentable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function displayName(): string
+    {
+        $name = is_string($this->name) ? trim($this->name) : '';
+
+        return $name !== '' ? $name : (string) $this->original_name;
+    }
+
+    public function downloadName(): string
+    {
+        $display = $this->displayName();
+        $extension = pathinfo((string) $this->original_name, PATHINFO_EXTENSION);
+
+        if ($extension === '') {
+            return $display;
+        }
+
+        $suffix = '.'.$extension;
+        if (str_ends_with(mb_strtolower($display), mb_strtolower($suffix))) {
+            return $display;
+        }
+
+        return $display.$suffix;
     }
 
     public function formattedSize(): string

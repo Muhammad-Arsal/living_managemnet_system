@@ -3,7 +3,7 @@
         <table class="table table-hover lms-data-table align-middle mb-0">
             <thead>
                 <tr>
-                    <th>File</th>
+                    <th>Name</th>
                     <th class="d-none d-md-table-cell">Type</th>
                     <th>Size</th>
                     <th class="d-none d-lg-table-cell">Uploaded</th>
@@ -14,11 +14,32 @@
                 @foreach ($documents as $document)
                     <tr>
                         <td>
-                            <div class="lms-file">
+                            <div class="lms-file lms-file--named">
                                 <span class="lms-file__icon">
                                     <i class="iconify" data-icon="bx:bx-file"></i>
                                 </span>
-                                <span class="lms-file__name" title="{{ $document->original_name }}">{{ $document->original_name }}</span>
+                                <div class="lms-file__meta">
+                                    <form action="{{ route($updateRouteName, [$parent, $document]) }}" method="POST" class="lms-doc-name-form">
+                                        @csrf
+                                        @method('PUT')
+                                        <div class="input-group input-group-sm">
+                                            <input type="text"
+                                                name="name"
+                                                class="form-control @error('name') is-invalid @enderror"
+                                                value="{{ old('name', $document->displayName()) }}"
+                                                maxlength="150"
+                                                aria-label="Document name"
+                                                required>
+                                            <button type="submit" class="btn btn-outline-secondary" title="Save name">
+                                                <i class="iconify" data-icon="bx:bx-check"></i>
+                                                <span class="d-none d-xl-inline">Save</span>
+                                            </button>
+                                        </div>
+                                    </form>
+                                    @if ($document->name && $document->name !== $document->original_name)
+                                        <span class="lms-file__source" title="Original filename">{{ $document->original_name }}</span>
+                                    @endif
+                                </div>
                             </div>
                         </td>
                         <td class="d-none d-md-table-cell">
@@ -27,7 +48,14 @@
                         <td>{{ $document->formattedSize() }}</td>
                         <td class="d-none d-lg-table-cell">{{ $document->created_at?->format('d M Y') }}</td>
                         <td class="text-end">
-                            <div class="lms-actions justify-content-end">
+                            <div class="lms-actions justify-content-end flex-wrap">
+                                <a href="{{ route($viewRouteName, [$parent, $document]) }}"
+                                    class="lms-action-btn lms-action-btn--view"
+                                    target="_blank"
+                                    rel="noopener">
+                                    <i class="iconify" data-icon="bx:bx-show"></i>
+                                    <span>View</span>
+                                </a>
                                 <a href="{{ route($downloadRouteName, [$parent, $document]) }}" class="lms-action-btn lms-action-btn--edit">
                                     <i class="iconify" data-icon="bx:bx-download"></i>
                                     <span>Download</span>
@@ -36,7 +64,7 @@
                                     method="POST"
                                     class="d-inline"
                                     data-confirm-title="Remove document"
-                                    data-confirm-body="Remove {{ $document->original_name }}? This cannot be undone."
+                                    data-confirm-body="Remove {{ $document->displayName() }}? This cannot be undone."
                                     data-confirm-submit="Delete">
                                     @csrf
                                     @method('DELETE')

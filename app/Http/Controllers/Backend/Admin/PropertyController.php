@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend\Admin;
 
 use App\Http\Controllers\Concerns\UsesBackendPanel;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\Admin\Document\UpdateDocumentNameRequest;
 use App\Http\Requests\Backend\Admin\Property\AssignTenancyRequest;
 use App\Http\Requests\Backend\Admin\Property\EndTenancyRequest;
 use App\Http\Requests\Backend\Admin\Property\StorePropertyDocumentsRequest;
@@ -188,16 +189,34 @@ class PropertyController extends Controller
 
     public function storeDocuments(StorePropertyDocumentsRequest $request, Property $property): RedirectResponse
     {
-        $this->propertyService->storeDocuments($property, $request->validated('documents') ?? []);
+        $this->propertyService->storeDocuments(
+            $property,
+            $request->validated('documents') ?? [],
+            array_values($request->validated('document_names') ?? []),
+        );
 
         return redirect()
             ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'documents'])
             ->with('success', 'Documents uploaded successfully.');
     }
 
+    public function viewDocument(Property $property, Document $document): StreamedResponse
+    {
+        return $this->documentService->inline($property, $document);
+    }
+
     public function downloadDocument(Property $property, Document $document): StreamedResponse
     {
         return $this->documentService->download($property, $document);
+    }
+
+    public function updateDocument(UpdateDocumentNameRequest $request, Property $property, Document $document): RedirectResponse
+    {
+        $this->propertyService->renameDocument($property, $document, $request->validated('name'));
+
+        return redirect()
+            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'documents'])
+            ->with('success', 'Document name updated.');
     }
 
     public function destroyDocument(Property $property, Document $document): RedirectResponse

@@ -17,25 +17,32 @@ class DocumentService
 
     /**
      * @param  array<int, mixed>  $files
+     * @param  array<int, string|null>  $names
      */
-    public function storeMany(Model $documentable, array $files, ?string $category = null): void
+    public function storeMany(Model $documentable, array $files, ?string $category = null, array $names = []): void
     {
         $disk = (string) config('documents.disk', 'local');
         $directory = $this->directory($documentable);
+        $index = 0;
 
         foreach ($files as $file) {
             if (! $file instanceof UploadedFile || ! $file->isValid()) {
+                $index++;
                 continue;
             }
 
             $path = $file->store($directory, $disk);
 
             if (! is_string($path) || $path === '') {
+                $index++;
                 continue;
             }
 
+            $name = isset($names[$index]) && is_string($names[$index]) ? trim($names[$index]) : '';
+
             $attributes = [
                 'original_name' => $file->getClientOriginalName(),
+                'name' => $name !== '' ? $name : null,
                 'disk' => $disk,
                 'path' => $path,
                 'mime_type' => $file->getMimeType() ?: $file->getClientMimeType(),
@@ -47,7 +54,23 @@ class DocumentService
             }
 
             $this->documentRepository->add($documentable, $attributes);
+            $index++;
         }
+    }
+
+    public function rename(Model $documentable, Document $document, string $name): Document
+    {
+        abort_unless(
+            $document->documentable_type === $documentable->getMorphClass()
+            && (int) $document->documentable_id === (int) $documentable->getKey(),
+            404
+        );
+
+        $trimmed = trim($name);
+
+        return $this->documentRepository->update($document, [
+            'name' => $trimmed !== '' ? $trimmed : null,
+        ]);
     }
 
     public function storeGenerated(
@@ -84,7 +107,7 @@ class DocumentService
 
         abort_unless($disk->exists($document->path), 404);
 
-        return $disk->download($document->path, $document->original_name);
+        return $disk->download($document->path, $document->downloadName());
     }
 
     public function inline(Model $documentable, Document $document): StreamedResponse
@@ -101,8 +124,11 @@ class DocumentService
 
         return $disk->response(
             $document->path,
-            $document->original_name,
-            ['Content-Type' => $document->mime_type ?: 'application/octet-stream'],
+            $document->downloadName(),
+            [
+                'Content-Type' => $document->mime_type ?: 'application/octet-stream',
+                'Content-Disposition' => 'inline; filename="'.$document->downloadName().'"',
+            ],
         );
     }
 
