@@ -52,6 +52,13 @@
             'meta' => 'Jobs not yet completed',
         ])
         @include('backend::partials.stat-card', [
+            'href' => route('admin.support-visits.index'),
+            'icon' => 'bx:bx-walk',
+            'label' => 'Support visits due',
+            'value' => $summary['dueSupportVisits'],
+            'meta' => 'Tenants still needing visits this week',
+        ])
+        @include('backend::partials.stat-card', [
             'href' => route('admin.tickets.index', ['status' => 'open']),
             'icon' => 'bx:bx-headphone',
             'label' => 'Open tickets',
@@ -65,6 +72,42 @@
             'value' => $summary['admins'],
             'meta' => 'Admin accounts',
         ])
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <div class="card lms-page-card">
+                <div class="card-header lms-page-header">
+                    <div class="lms-page-header__copy">
+                        <p class="lms-page-header__eyebrow">Support sessions</p>
+                        <h5 class="lms-page-header__title">Visits due this week</h5>
+                    </div>
+                    <a href="{{ route('admin.support-visits.index') }}" class="lms-page-header__back">View all</a>
+                </div>
+                <div class="card-body">
+                    @if ($summary['dueSupportVisitTenancies']->isEmpty())
+                        <p class="text-muted mb-0">No outstanding support visits this week.</p>
+                    @else
+                        <div class="lms-dash-list">
+                            @foreach ($summary['dueSupportVisitTenancies'] as $tenancy)
+                                <div class="lms-dash-list__item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <span class="lms-dash-list__title">{{ $tenancy->tenant?->full_name }}</span>
+                                        <span class="lms-dash-list__meta">
+                                            {{ $tenancy->property?->name }} · {{ $tenancy->visits_completed_this_week }}/{{ $tenancy->visits_per_week }} this week
+                                        </span>
+                                    </div>
+                                    <form action="{{ route('admin.support-visits.store', $tenancy) }}" method="POST">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-primary">Mark visited</button>
+                                    </form>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="row g-4">

@@ -6,7 +6,7 @@
     use App\Enums\MaintenanceResponsibility;
     use App\Enums\RentalMode;
     $activeTab = request('tab', 'overview');
-    if ($errors->has('tenant_id') || $errors->has('started_on') || $errors->has('ended_on')) {
+    if ($errors->has('tenant_id') || $errors->has('started_on') || $errors->has('ended_on') || $errors->has('visits_per_week')) {
         $activeTab = $property->isPerRoom() ? 'rooms' : 'current';
     }
     if ($errors->has('rooms') || $errors->has('rooms.*') || $errors->has('name') && request('tab') === 'rooms') {
@@ -244,8 +244,38 @@
                                                 <span class="lms-meta-grid__label">Started</span>
                                                 <p class="lms-meta-grid__value">{{ $current->started_on->format('d M Y') }} · {{ $current->statusLabel() }}</p>
                                             </div>
+                                            <div>
+                                                <span class="lms-meta-grid__label">Support visits / week</span>
+                                                <p class="lms-meta-grid__value">
+                                                    @if ((int) $current->visits_per_week === 0)
+                                                        None
+                                                    @elseif ((int) $current->visits_per_week === 1)
+                                                        1 time a week
+                                                    @else
+                                                        {{ $current->visits_per_week }} times a week
+                                                    @endif
+                                                </p>
+                                            </div>
                                         </div>
                                         <a href="{{ panel_route('tenants.edit', $current->tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">Open tenant record</a>
+                                    </div>
+
+                                    <div class="lms-panel">
+                                        <h6 class="lms-panel__title">Update visit frequency</h6>
+                                        <p class="lms-panel__lede">Dashboard alerts and weekly emails use this weekly target.</p>
+                                        <form action="{{ panel_route('support-visits.frequency', $current) }}" method="POST" class="row g-3 align-items-end">
+                                            @csrf
+                                            @method('PUT')
+                                            @include('backend::partials.visits-per-week-field', [
+                                                'id' => 'current_visits_per_week',
+                                                'value' => $current->visits_per_week,
+                                                'colClass' => 'col-md-4',
+                                            ])
+                                            <div class="col-md-3">
+                                                <label class="form-label d-none d-md-block">&nbsp;</label>
+                                                <button type="submit" class="lms-filter-btn lms-filter-btn--ghost">Save frequency</button>
+                                            </div>
+                                        </form>
                                     </div>
 
                                     <div class="lms-panel lms-panel--danger">
@@ -279,15 +309,15 @@
                                 @else
                                     <div class="lms-panel">
                                         <h6 class="lms-panel__title">Assign tenant</h6>
-                                        <p class="lms-panel__lede">Choose a tenant who does not already have a current property, then set the tenancy start date.</p>
+                                        <p class="lms-panel__lede">Choose a tenant who does not already have a current property, set the start date, and how many support visits they need each week.</p>
                                         @if ($assignableTenants->isEmpty())
                                             <p class="mb-0">There are no tenants available to assign. Create a tenant first, or end another current tenancy.</p>
                                         @else
                                             <form action="{{ panel_route('properties.tenancies.store', $property) }}" method="POST" class="row g-3 align-items-end">
                                                 @csrf
-                                                <div class="col-md-6">
+                                                <div class="col-lg-5 col-md-6">
                                                     <label for="tenant_id" class="form-label">Tenant <span class="text-danger">*</span></label>
-                                                    <select name="tenant_id" id="tenant_id" class="form-select @error('tenant_id') is-invalid @enderror">
+                                                    <select name="tenant_id" id="tenant_id" class="form-select @error('tenant_id') is-invalid @enderror" data-search-select data-search-placeholder="Search tenants">
                                                         <option value="">Select tenant</option>
                                                         @foreach ($assignableTenants as $tenant)
                                                             <option value="{{ $tenant->id }}" @selected((string) old('tenant_id') === (string) $tenant->id)>
@@ -297,12 +327,14 @@
                                                     </select>
                                                     @error('tenant_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-lg-2 col-md-6">
                                                     <label for="started_on" class="form-label">Start date <span class="text-danger">*</span></label>
                                                     <input type="date" class="form-control @error('started_on') is-invalid @enderror" id="started_on" name="started_on" value="{{ old('started_on') }}">
                                                     @error('started_on')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                                 </div>
-                                                <div class="col-md-2">
+                                                @include('backend::partials.visits-per-week-field', ['id' => 'visits_per_week', 'colClass' => 'col-lg-3 col-md-6'])
+                                                <div class="col-lg-2 col-md-6">
+                                                    <label class="form-label d-none d-lg-block">&nbsp;</label>
                                                     <button type="submit" class="btn btn-primary lms-btn-add w-100">Assign</button>
                                                 </div>
                                             </form>
@@ -377,7 +409,32 @@
                                                     <span class="lms-meta-grid__label">Started</span>
                                                     <p class="lms-meta-grid__value">{{ $roomTenancy->started_on->format('d M Y') }} · {{ $roomTenancy->statusLabel() }}</p>
                                                 </div>
+                                                <div>
+                                                    <span class="lms-meta-grid__label">Support visits / week</span>
+                                                    <p class="lms-meta-grid__value">
+                                                        @if ((int) $roomTenancy->visits_per_week === 0)
+                                                            None
+                                                        @elseif ((int) $roomTenancy->visits_per_week === 1)
+                                                            1 time a week
+                                                        @else
+                                                            {{ $roomTenancy->visits_per_week }} times a week
+                                                        @endif
+                                                    </p>
+                                                </div>
                                             </div>
+                                            <form action="{{ panel_route('support-visits.frequency', $roomTenancy) }}" method="POST" class="row g-3 align-items-end mb-3">
+                                                @csrf
+                                                @method('PUT')
+                                                @include('backend::partials.visits-per-week-field', [
+                                                    'id' => 'room_visits_per_week_'.$room->id,
+                                                    'value' => $roomTenancy->visits_per_week,
+                                                    'colClass' => 'col-md-4',
+                                                ])
+                                                <div class="col-md-3">
+                                                    <label class="form-label d-none d-md-block">&nbsp;</label>
+                                                    <button type="submit" class="lms-filter-btn lms-filter-btn--ghost">Save frequency</button>
+                                                </div>
+                                            </form>
                                             <form action="{{ panel_route('properties.rooms.tenancies.end', [$property, $room]) }}"
                                                 method="POST"
                                                 class="row g-3 align-items-end"
@@ -405,20 +462,22 @@
                                             @else
                                                 <form action="{{ panel_route('properties.rooms.tenancies.store', [$property, $room]) }}" method="POST" class="row g-3 align-items-end">
                                                     @csrf
-                                                    <div class="col-md-5">
+                                                    <div class="col-lg-5 col-md-6">
                                                         <label class="form-label">Tenant <span class="text-danger">*</span></label>
-                                                        <select name="tenant_id" class="form-select">
+                                                        <select name="tenant_id" class="form-select" data-search-select data-search-placeholder="Search tenants">
                                                             <option value="">Select tenant</option>
                                                             @foreach ($assignableTenants as $tenant)
                                                                 <option value="{{ $tenant->id }}">{{ $tenant->full_name }} ({{ $tenant->email }})</option>
                                                             @endforeach
                                                         </select>
                                                     </div>
-                                                    <div class="col-md-4">
+                                                    <div class="col-lg-2 col-md-6">
                                                         <label class="form-label">Start date <span class="text-danger">*</span></label>
                                                         <input type="date" name="started_on" class="form-control">
                                                     </div>
-                                                    <div class="col-md-3">
+                                                    @include('backend::partials.visits-per-week-field', ['id' => 'visits_per_week_room_'.$room->id, 'colClass' => 'col-lg-3 col-md-6'])
+                                                    <div class="col-lg-2 col-md-6">
+                                                        <label class="form-label d-none d-lg-block">&nbsp;</label>
                                                         <button type="submit" class="btn btn-primary lms-btn-add w-100">Assign</button>
                                                     </div>
                                                 </form>
@@ -554,6 +613,7 @@
 @endsection
 
 @section('scripts')
+    <script src="{{ asset('js/backend/search-select.js') }}?v={{ filemtime(public_path('js/backend/search-select.js')) }}"></script>
     <script>
         (function () {
             var isCurrentlyPerRoom = @json($property->isPerRoom());

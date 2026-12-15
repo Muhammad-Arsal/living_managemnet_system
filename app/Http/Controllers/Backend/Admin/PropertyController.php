@@ -249,7 +249,12 @@ class PropertyController extends Controller
         $tenant = Tenant::query()->findOrFail($request->validated('tenant_id'));
 
         try {
-            $this->tenancyService->assignWhole($property, $tenant, $request->validated('started_on'));
+            $this->tenancyService->assignWhole(
+                $property,
+                $tenant,
+                $request->validated('started_on'),
+                (int) ($request->validated('visits_per_week') ?? 0),
+            );
         } catch (ValidationException $exception) {
             return back()
                 ->withInput()

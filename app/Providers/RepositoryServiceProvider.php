@@ -19,6 +19,7 @@ use App\Repositories\Contracts\PropertyTypeRepositoryInterface;
 use App\Repositories\Contracts\RoomRepositoryInterface;
 use App\Repositories\Contracts\SiteSettingRepositoryInterface;
 use App\Repositories\Contracts\StaffRepositoryInterface;
+use App\Repositories\Contracts\SupportSessionVisitRepositoryInterface;
 use App\Repositories\Contracts\TenancyRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Repositories\Contracts\TicketPriorityRepositoryInterface;
@@ -37,6 +38,7 @@ use App\Repositories\PropertyTypeRepository;
 use App\Repositories\RoomRepository;
 use App\Repositories\SiteSettingRepository;
 use App\Repositories\StaffRepository;
+use App\Repositories\SupportSessionVisitRepository;
 use App\Repositories\TenancyRepository;
 use App\Repositories\TenantRepository;
 use App\Repositories\TicketPriorityRepository;
@@ -62,6 +64,7 @@ class RepositoryServiceProvider extends ServiceProvider
         PropertyRepositoryInterface::class => PropertyRepository::class,
         RoomRepositoryInterface::class => RoomRepository::class,
         TenancyRepositoryInterface::class => TenancyRepository::class,
+        SupportSessionVisitRepositoryInterface::class => SupportSessionVisitRepository::class,
         EventTypeRepositoryInterface::class => EventTypeRepository::class,
         DiaryEntryRepositoryInterface::class => DiaryEntryRepository::class,
         ReferralOrganisationRepositoryInterface::class => ReferralOrganisationRepository::class,

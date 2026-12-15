@@ -8,6 +8,7 @@ use App\Repositories\Contracts\MaintenanceJobRepositoryInterface;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
 use App\Repositories\Contracts\ReferralPersonRepositoryInterface;
 use App\Repositories\Contracts\StaffRepositoryInterface;
+use App\Repositories\Contracts\SupportSessionVisitRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Repositories\Contracts\TicketRepositoryInterface;
 
@@ -21,6 +22,7 @@ class StaffDashboardService
         private readonly TicketRepositoryInterface $tickets,
         private readonly ReferralPersonRepositoryInterface $referralPeople,
         private readonly MaintenanceJobRepositoryInterface $maintenanceJobs,
+        private readonly SupportSessionVisitRepositoryInterface $supportVisits,
     ) {}
 
     /**
@@ -39,10 +41,12 @@ class StaffDashboardService
             'councils' => $this->councils->countAll(),
             'waitingReferrals' => $this->referralPeople->countAll(),
             'outstandingMaintenance' => $this->maintenanceJobs->countOutstanding(),
+            'dueSupportVisits' => $this->supportVisits->countDueTenancies(),
             'openTickets' => $this->tickets->countByStatus(TicketStatus::Open->value),
             'closedTickets' => $this->tickets->countByStatus(TicketStatus::Closed->value),
             'recentTenants' => $this->tenants->recent(),
             'recentTickets' => $this->tickets->latestForDashboard(),
+            'dueSupportVisitTenancies' => $this->supportVisits->dueTenancies()->take(8),
         ];
     }
 }

@@ -77,7 +77,13 @@ class RoomController extends Controller
         $tenant = Tenant::query()->findOrFail($request->validated('tenant_id'));
 
         try {
-            $this->tenancyService->assignRoom($property, $room, $tenant, $request->validated('started_on'));
+            $this->tenancyService->assignRoom(
+                $property,
+                $room,
+                $tenant,
+                $request->validated('started_on'),
+                (int) ($request->validated('visits_per_week') ?? 0),
+            );
         } catch (ValidationException $exception) {
             return back()
                 ->withInput()

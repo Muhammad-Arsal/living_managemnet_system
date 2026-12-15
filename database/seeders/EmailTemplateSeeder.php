@@ -21,6 +21,7 @@ class EmailTemplateSeeder extends Seeder
         $this->seedTicketTemplates();
         $this->seedDiaryTemplates();
         $this->seedMaintenanceTemplates();
+        $this->seedSupportVisitTemplates();
     }
 
     /**
@@ -126,6 +127,31 @@ class EmailTemplateSeeder extends Seeder
                     .'</table>'
                     .'</div>'
                     .'<p><a class="btn" href="{{job_url}}">Open the job</a></p>',
+            ]
+        );
+    }
+
+    public function seedSupportVisitTemplates(): void
+    {
+        EmailTemplate::query()->updateOrCreate(
+            ['email_type' => config('support_visits.email_types.due')],
+            [
+                'email_type' => config('support_visits.email_types.due'),
+                'subject' => 'Support visit due: {{tenant_name}}',
+                'status' => true,
+                'html_content' => '<p class="email-kicker">Support visits</p>'
+                    .'<p class="email-title">Weekly support visit due</p>'
+                    .'<p class="email-lead">Hello {{name}}, a tenant still needs support visits this week.</p>'
+                    .'<div class="event-card">'
+                    .'<p class="event-card__type">{{tenant_name}}</p>'
+                    .'<table role="presentation" class="event-meta" cellpadding="0" cellspacing="0" border="0">'
+                    .'<tr><td class="event-meta__label">Property</td><td>{{property_name}} ({{location}})</td></tr>'
+                    .'<tr><td class="event-meta__label">Required</td><td>{{visits_per_week}} time(s) this week</td></tr>'
+                    .'<tr><td class="event-meta__label">Completed</td><td>{{visits_completed}}</td></tr>'
+                    .'<tr><td class="event-meta__label">Remaining</td><td>{{visits_remaining}}</td></tr>'
+                    .'</table>'
+                    .'</div>'
+                    .'<p><a class="btn" href="{{dashboard_url}}">Open dashboard</a></p>',
             ]
         );
     }

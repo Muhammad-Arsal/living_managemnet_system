@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\AuditsModelChanges;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Tenancy extends Model implements Auditable
@@ -17,6 +18,8 @@ class Tenancy extends Model implements Auditable
         'room_id',
         'started_on',
         'ended_on',
+        'visits_per_week',
+        'support_visit_reminder_week',
         'active_tenant_id',
         'active_whole_property_id',
         'active_room_id',
@@ -27,6 +30,8 @@ class Tenancy extends Model implements Auditable
         return [
             'started_on' => 'date',
             'ended_on' => 'date',
+            'visits_per_week' => 'integer',
+            'support_visit_reminder_week' => 'date',
         ];
     }
 
@@ -64,6 +69,11 @@ class Tenancy extends Model implements Auditable
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);
+    }
+
+    public function supportSessionVisits(): HasMany
+    {
+        return $this->hasMany(SupportSessionVisit::class);
     }
 
     public function isCurrent(): bool

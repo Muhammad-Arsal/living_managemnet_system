@@ -23,6 +23,7 @@ class AssignPropertyRequest extends FormRequest
             'property_id' => ['required', 'integer', 'exists:properties,id'],
             'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
             'started_on' => ['required', 'date'],
+            'visits_per_week' => ['nullable', 'integer', 'min:0', 'max:7'],
         ];
     }
 

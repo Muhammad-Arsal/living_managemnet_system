@@ -19,6 +19,7 @@ class AssignTenancyRequest extends FormRequest
         return [
             'tenant_id' => ['required', 'integer', 'exists:tenants,id'],
             'started_on' => ['required', 'date'],
+            'visits_per_week' => ['nullable', 'integer', 'min:0', 'max:7'],
         ];
     }
 }

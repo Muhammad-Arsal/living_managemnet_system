@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('diary:send-reminders')->everyMinute();
+Schedule::command('support-visits:send-reminders')->weekdays()->at('08:00');

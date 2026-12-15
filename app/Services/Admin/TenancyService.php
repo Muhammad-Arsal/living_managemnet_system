@@ -18,7 +18,7 @@ class TenancyService
         private readonly TenancyRepositoryInterface $tenancyRepository,
     ) {}
 
-    public function assignWhole(Property $property, Tenant $tenant, string $startedOn): Tenancy
+    public function assignWhole(Property $property, Tenant $tenant, string $startedOn, int $visitsPerWeek = 0): Tenancy
     {
         if ($property->rental_mode !== RentalMode::Whole) {
             throw ValidationException::withMessages([
@@ -34,6 +34,7 @@ class TenancyService
 
         $this->assertTenantAvailable($tenant);
         $this->assertTenantDateOk($tenant, $startedOn);
+        $this->assertVisitsPerWeek($visitsPerWeek);
 
         if ($this->tenancyRepository->propertyHasOverlap($property, $startedOn)) {
             throw ValidationException::withMessages([
@@ -42,13 +43,14 @@ class TenancyService
         }
 
         try {
-            return DB::transaction(function () use ($property, $tenant, $startedOn) {
+            return DB::transaction(function () use ($property, $tenant, $startedOn, $visitsPerWeek) {
                 return $this->tenancyRepository->create([
                     'property_id' => $property->id,
                     'room_id' => null,
                     'tenant_id' => $tenant->id,
                     'started_on' => $startedOn,
                     'ended_on' => null,
+                    'visits_per_week' => $visitsPerWeek,
                 ]);
             });
         } catch (QueryException) {
@@ -58,7 +60,7 @@ class TenancyService
         }
     }
 
-    public function assignRoom(Property $property, Room $room, Tenant $tenant, string $startedOn): Tenancy
+    public function assignRoom(Property $property, Room $room, Tenant $tenant, string $startedOn, int $visitsPerWeek = 0): Tenancy
     {
         if ($property->rental_mode !== RentalMode::PerRoom) {
             throw ValidationException::withMessages([
@@ -80,6 +82,7 @@ class TenancyService
 
         $this->assertTenantAvailable($tenant);
         $this->assertTenantDateOk($tenant, $startedOn);
+        $this->assertVisitsPerWeek($visitsPerWeek);
 
         if ($this->tenancyRepository->roomHasOverlap($room, $startedOn)) {
             throw ValidationException::withMessages([
@@ -88,13 +91,14 @@ class TenancyService
         }
 
         try {
-            return DB::transaction(function () use ($property, $room, $tenant, $startedOn) {
+            return DB::transaction(function () use ($property, $room, $tenant, $startedOn, $visitsPerWeek) {
                 return $this->tenancyRepository->create([
                     'property_id' => $property->id,
                     'room_id' => $room->id,
                     'tenant_id' => $tenant->id,
                     'started_on' => $startedOn,
                     'ended_on' => null,
+                    'visits_per_week' => $visitsPerWeek,
                 ]);
             });
         } catch (QueryException) {
@@ -104,7 +108,7 @@ class TenancyService
         }
     }
 
-    public function assign(Property $property, Tenant $tenant, string $startedOn, ?Room $room = null): Tenancy
+    public function assign(Property $property, Tenant $tenant, string $startedOn, ?Room $room = null, int $visitsPerWeek = 0): Tenancy
     {
         if ($property->isPerRoom()) {
             if ($room === null) {
@@ -113,7 +117,7 @@ class TenancyService
                 ]);
             }
 
-            return $this->assignRoom($property, $room, $tenant, $startedOn);
+            return $this->assignRoom($property, $room, $tenant, $startedOn, $visitsPerWeek);
         }
 
         if ($room !== null) {
@@ -122,7 +126,33 @@ class TenancyService
             ]);
         }
 
-        return $this->assignWhole($property, $tenant, $startedOn);
+        return $this->assignWhole($property, $tenant, $startedOn, $visitsPerWeek);
+    }
+
+    public function updateVisitsPerWeek(Tenancy $tenancy, int $visitsPerWeek): Tenancy
+    {
+        if (! $tenancy->isCurrent()) {
+            throw ValidationException::withMessages([
+                'visits_per_week' => 'Only a current tenancy can change visit frequency.',
+            ]);
+        }
+
+        $this->assertVisitsPerWeek($visitsPerWeek);
+
+        $tenancy->forceFill([
+            'visits_per_week' => $visitsPerWeek,
+        ])->save();
+
+        return $tenancy->refresh();
+    }
+
+    private function assertVisitsPerWeek(int $visitsPerWeek): void
+    {
+        if ($visitsPerWeek < 0 || $visitsPerWeek > 7) {
+            throw ValidationException::withMessages([
+                'visits_per_week' => 'Support visits per week must be between 0 and 7.',
+            ]);
+        }
     }
 
     public function endCurrentWhole(Property $property, string $endedOn): Tenancy
