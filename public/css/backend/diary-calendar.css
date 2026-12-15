@@ -663,18 +663,36 @@
 }
 
 .lms-diary-modal__body {
-  padding: 1.15rem 1.35rem 1.35rem;
+  padding: 0.9rem 1.15rem 1rem;
   background: #fff;
 }
 
+.lms-diary-modal__body.is-picker-open {
+  overflow: hidden !important;
+}
+
+.lms-diary-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.lms-diary-options-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 0.9fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
 .lms-diary-section + .lms-diary-section {
-  margin-top: 1.35rem;
-  padding-top: 1.25rem;
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
   border-top: 1px solid #f1f5f9;
 }
 
 .lms-diary-section__head {
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.55rem;
 }
 
 .lms-diary-section__title {
@@ -697,10 +715,29 @@
 .lms-diary-section > .lms-diary-field + .lms-diary-field-grid,
 .lms-diary-section > .lms-diary-when + .lms-diary-field,
 .lms-diary-section > .lms-diary-field + .lms-diary-when,
+.lms-diary-section > .lms-diary-top-grid + .lms-diary-field,
 .lms-diary-section > .lms-diary-field-grid + .lms-diary-option,
 .lms-diary-section > .lms-diary-field + .lms-diary-option,
 .lms-diary-section > .lms-diary-option + .lms-diary-option {
-  margin-top: 0.9rem;
+  margin-top: 0.7rem;
+}
+
+.lms-diary-option--compact {
+  margin: 0;
+}
+
+.lms-diary-option--compact .lms-diary-option__main {
+  min-height: 2.7rem;
+  padding: 0.55rem 0.8rem;
+  gap: 0.5rem;
+}
+
+.lms-diary-option--compact .lms-diary-option__icon {
+  display: none;
+}
+
+.lms-diary-option--compact .lms-diary-option__hint {
+  display: none;
 }
 
 .lms-diary-field-grid {
@@ -835,22 +872,44 @@ span.flatpickr-weekday {
   box-shadow: 0 6px 14px rgba(16, 185, 129, 0.28);
 }
 
-/* Calendar + spinner time ticker */
-.flatpickr-calendar.lms-fp-diary.hasTime {
-  width: 320px;
+/* Calendar + spinner: side-by-side (date left, time right) */
+.flatpickr-calendar.lms-fp-diary.hasTime,
+.flatpickr-calendar.lms-fp-diary--spinner.hasTime {
+  grid-template-columns: 307px 220px;
+  grid-template-rows: auto 1fr;
+  width: 527px !important;
+  max-width: calc(100vw - 1.5rem);
 }
 
-.flatpickr-calendar.lms-fp-diary--spinner.hasTime {
-  width: 320px;
+.flatpickr-calendar.lms-fp-diary.hasTime.open,
+.flatpickr-calendar.lms-fp-diary--spinner.hasTime.open {
+  display: grid !important;
+}
+
+.flatpickr-calendar.lms-fp-diary--spinner.hasTime .flatpickr-months {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.flatpickr-calendar.lms-fp-diary--spinner.hasTime .flatpickr-innerContainer {
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .flatpickr-calendar.lms-fp-diary .flatpickr-time.lms-fp-spinner {
-  display: block !important;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
   max-height: none !important;
   height: auto !important;
+  min-height: 100%;
   margin: 0;
   padding: 0;
-  border-top: 1px solid #e2e8f0 !important;
+  border-top: 0 !important;
+  border-left: 1px solid #e2e8f0 !important;
   line-height: normal;
   overflow: visible;
 }
@@ -860,7 +919,7 @@ span.flatpickr-weekday {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.75rem 0.9rem 0.35rem;
+  padding: 0.85rem 0.85rem 0.4rem;
   font-size: 0.92rem;
   font-weight: 700;
   color: #0f172a;
@@ -890,8 +949,9 @@ span.flatpickr-weekday {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
-  padding: 0.35rem 1rem 0.75rem;
+  flex: 1 1 auto;
+  gap: 0.4rem;
+  padding: 0.45rem 0.75rem 0.65rem;
 }
 
 .lms-fp-spinner__col {
@@ -926,17 +986,46 @@ span.flatpickr-weekday {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 3.1rem;
-  min-height: 2.55rem;
-  padding: 0.35rem 0.55rem;
+  min-width: 2.65rem;
+  width: 2.65rem;
+  min-height: 2.35rem;
+  padding: 0.3rem 0.25rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.55rem;
   background: #fff;
   color: #0f172a;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
   line-height: 1;
+  text-align: center;
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.02);
+}
+
+input.lms-fp-spinner__value {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  outline: none;
+  cursor: text;
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  position: relative;
+  z-index: 2;
+}
+
+input.lms-fp-spinner__value::-webkit-outer-spin-button,
+input.lms-fp-spinner__value::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input.lms-fp-spinner__value:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 0.15rem rgba(56, 189, 248, 0.2);
+}
+
+button.lms-fp-spinner__value--meridian {
+  cursor: pointer;
 }
 
 .lms-fp-spinner__col:first-child .lms-fp-spinner__value {
@@ -955,7 +1044,8 @@ span.flatpickr-weekday {
   display: flex;
   justify-content: flex-end;
   gap: 0.45rem;
-  padding: 0.35rem 0.9rem 0.85rem;
+  padding: 0.35rem 0.75rem 0.85rem;
+  margin-top: auto;
 }
 
 .lms-fp-spinner__btn {
@@ -1023,8 +1113,12 @@ span.flatpickr-weekday {
 }
 
 .lms-diary-input--area {
-  min-height: 6rem;
+  min-height: 4.25rem;
   resize: vertical;
+}
+
+.lms-people-picker__well {
+  min-height: 2.55rem;
 }
 
 .lms-diary-input:hover,
@@ -1383,15 +1477,40 @@ span.flatpickr-weekday {
   color: #b91c1c;
 }
 
+@media (max-width: 991.98px) {
+  .lms-diary-top-grid,
+  .lms-diary-options-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 575.98px) {
   .lms-diary-field-grid,
-  .lms-diary-when {
+  .lms-diary-when,
+  .lms-diary-top-grid,
+  .lms-diary-options-row {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .flatpickr-calendar,
   .flatpickr-calendar.hasTime {
     width: min(320px, calc(100vw - 1.5rem));
+  }
+
+  .flatpickr-calendar.lms-fp-diary.hasTime,
+  .flatpickr-calendar.lms-fp-diary--spinner.hasTime {
+    grid-template-columns: none;
+    width: min(320px, calc(100vw - 1.5rem)) !important;
+  }
+
+  .flatpickr-calendar.lms-fp-diary.hasTime.open,
+  .flatpickr-calendar.lms-fp-diary--spinner.hasTime.open {
+    display: block !important;
+  }
+
+  .flatpickr-calendar.lms-fp-diary .flatpickr-time.lms-fp-spinner {
+    border-left: 0 !important;
+    border-top: 1px solid #e2e8f0 !important;
   }
 
   .lms-diary-modal__header,

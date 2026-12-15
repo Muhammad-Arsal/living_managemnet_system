@@ -42,7 +42,13 @@
     };
 
     var modalEl = document.getElementById('lmsDiaryModal');
-    var modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+    // focus:false — Flatpickr is appendTo:body (outside the modal). Bootstrap's
+    // focus trap would otherwise steal focus from the hour/minute inputs.
+    var existingModal = window.bootstrap.Modal.getInstance(modalEl);
+    if (existingModal) {
+      existingModal.dispose();
+    }
+    var modal = new window.bootstrap.Modal(modalEl, { focus: false });
     var form = document.getElementById('lmsDiaryForm');
     var fields = {
       eventType: form.querySelector('#diary_event_type_id'),
@@ -289,7 +295,7 @@
       var newButton = document.querySelector('[data-diary-new]');
       if (newButton) {
         newButton.addEventListener('click', function () {
-          var start = snapToStep(new Date(), 5);
+          var start = snapToStep(new Date(), 1);
           openCreate(start, new Date(start.getTime() + 30 * 60000), false);
         });
       }
@@ -335,7 +341,7 @@
       var shared = {
         enableTime: true,
         time_24hr: false,
-        minuteIncrement: 5,
+        minuteIncrement: 1,
         allowInput: false,
         disableMobile: true,
         animate: false,
@@ -352,12 +358,16 @@
         },
         onOpen: function (selectedDates, dateStr, instance) {
           var lock = lockScrollPosition();
+          setModalScrollLocked(true);
           enhanceFlatpickrTimeSpinner(instance);
           syncFlatpickrTimeSpinner(instance);
           if (instance.calendarContainer) {
             instance.calendarContainer.style.zIndex = '2000';
           }
           restoreScrollPosition(lock);
+        },
+        onClose: function () {
+          setModalScrollLocked(anyPickerOpen());
         },
         onValueUpdate: function (selectedDates, dateStr, instance) {
           syncFlatpickrTimeSpinner(instance);
@@ -395,12 +405,80 @@
         },
         onOpen: function (selectedDates, dateStr, instance) {
           var lock = lockScrollPosition();
+          setModalScrollLocked(true);
           if (instance.calendarContainer) {
             instance.calendarContainer.style.zIndex = '2000';
           }
           restoreScrollPosition(lock);
+        },
+        onClose: function () {
+          setModalScrollLocked(anyPickerOpen());
         }
       });
+
+      bindPickerScrollSync();
+    }
+
+    function anyPickerOpen() {
+      return [pickers.start, pickers.end, pickers.until].some(function (picker) {
+        return picker && picker.isOpen;
+      });
+    }
+
+    function setModalScrollLocked(locked) {
+      var modalBody = modalEl.querySelector('.modal-body');
+      if (!modalBody) {
+        return;
+      }
+      modalBody.classList.toggle('is-picker-open', !!locked);
+    }
+
+    function bindPickerScrollSync() {
+      var modalBody = modalEl.querySelector('.modal-body');
+      if (!modalBody || modalBody.dataset.lmsPickerScrollBound === '1') {
+        return;
+      }
+      modalBody.dataset.lmsPickerScrollBound = '1';
+
+      var ticking = false;
+      function syncOpenPickers() {
+        if (ticking) {
+          return;
+        }
+        ticking = true;
+        window.requestAnimationFrame(function () {
+          ticking = false;
+          var bodyRect = modalBody.getBoundingClientRect();
+
+          [pickers.start, pickers.end, pickers.until].forEach(function (picker) {
+            if (!picker || !picker.isOpen) {
+              return;
+            }
+
+            var anchor = picker.altInput || picker.input;
+            if (!anchor) {
+              picker.close();
+              return;
+            }
+
+            var inputRect = anchor.getBoundingClientRect();
+            var visible = inputRect.bottom > bodyRect.top + 12 && inputRect.top < bodyRect.bottom - 12;
+            if (!visible) {
+              picker.close();
+              return;
+            }
+
+            if (typeof picker._positionCalendar === 'function') {
+              picker._positionCalendar();
+            }
+          });
+        });
+      }
+
+      // Floating picker is on document.body, so modal scroll must reposition or close it.
+      modalBody.addEventListener('scroll', syncOpenPickers, { passive: true });
+      window.addEventListener('resize', syncOpenPickers);
+      modalEl.addEventListener('hide.bs.modal', hidePickers);
     }
 
     function lockScrollPosition() {
@@ -462,7 +540,7 @@
       var selected = instance.selectedDates[0] || new Date();
       var draft = {
         hours24: selected.getHours(),
-        minutes: Math.round(selected.getMinutes() / 5) * 5 % 60
+        minutes: selected.getMinutes()
       };
 
       function hour12() {
@@ -475,12 +553,48 @@
       }
 
       function paint() {
-        hourValue.textContent = String(hour12()).padStart(2, '0');
-        minuteValue.textContent = String(draft.minutes).padStart(2, '0');
+        if (document.activeElement !== hourValue) {
+          hourValue.value = String(hour12()).padStart(2, '0');
+        }
+        if (document.activeElement !== minuteValue) {
+          minuteValue.value = String(draft.minutes).padStart(2, '0');
+        }
         meridianValue.textContent = meridian();
       }
 
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function setHour12(raw) {
+        var parsed = parseInt(String(raw).replace(/\D/g, ''), 10);
+        if (!Number.isFinite(parsed)) {
+          paint();
+          return;
+        }
+        var h = clamp(parsed, 1, 12);
+        var isPm = draft.hours24 >= 12;
+        if (h === 12) {
+          draft.hours24 = isPm ? 12 : 0;
+        } else {
+          draft.hours24 = isPm ? h + 12 : h;
+        }
+        paint();
+      }
+
+      function setMinute(raw) {
+        var parsed = parseInt(String(raw).replace(/\D/g, ''), 10);
+        if (!Number.isFinite(parsed)) {
+          paint();
+          return;
+        }
+        draft.minutes = clamp(parsed, 0, 59);
+        paint();
+      }
+
       function applyDraft(closeAfter) {
+        setHour12(hourValue.value);
+        setMinute(minuteValue.value);
         var base = instance.selectedDates[0]
           ? new Date(instance.selectedDates[0].getTime())
           : new Date();
@@ -497,14 +611,14 @@
       }
 
       function stepMinute(delta) {
-        var next = draft.minutes + delta * 5;
+        var next = draft.minutes + delta;
         if (next >= 60) {
           draft.minutes = 0;
           stepHour(1);
           return;
         }
         if (next < 0) {
-          draft.minutes = 55;
+          draft.minutes = 59;
           stepHour(-1);
           return;
         }
@@ -537,12 +651,61 @@
         return button;
       }
 
+      function makeEditableValue(label, onCommit) {
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'numeric';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.maxLength = 2;
+        input.tabIndex = 0;
+        input.className = 'lms-fp-spinner__value';
+        input.setAttribute('aria-label', label);
+        input.addEventListener('mousedown', function (event) {
+          event.stopPropagation();
+          // Focus immediately so Bootstrap / Flatpickr cannot yank it away mid-click.
+          input.focus({ preventScroll: true });
+        });
+        input.addEventListener('click', function (event) {
+          event.stopPropagation();
+          input.focus({ preventScroll: true });
+          input.select();
+        });
+        input.addEventListener('focus', function (event) {
+          event.stopPropagation();
+        });
+        input.addEventListener('keydown', function (event) {
+          event.stopPropagation();
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            onCommit(input.value);
+            input.blur();
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            paint();
+            input.blur();
+          }
+        });
+        input.addEventListener('keyup', function (event) {
+          event.stopPropagation();
+        });
+        input.addEventListener('keypress', function (event) {
+          event.stopPropagation();
+        });
+        input.addEventListener('input', function () {
+          input.value = String(input.value).replace(/\D/g, '').slice(0, 2);
+        });
+        input.addEventListener('blur', function () {
+          onCommit(input.value);
+        });
+        return input;
+      }
+
       function makeColumn(label, valueEl, onUp, onDown) {
         var col = document.createElement('div');
         col.className = 'lms-fp-spinner__col';
         col.appendChild(makeChevron('up', onUp));
-        valueEl.className = 'lms-fp-spinner__value';
-        valueEl.setAttribute('aria-label', label);
         col.appendChild(valueEl);
         col.appendChild(makeChevron('down', onDown));
         return col;
@@ -558,9 +721,21 @@
       var body = document.createElement('div');
       body.className = 'lms-fp-spinner__body';
 
-      var hourValue = document.createElement('div');
-      var minuteValue = document.createElement('div');
-      var meridianValue = document.createElement('div');
+      var hourValue = makeEditableValue('Hour', setHour12);
+      var minuteValue = makeEditableValue('Minute', setMinute);
+      var meridianValue = document.createElement('button');
+      meridianValue.type = 'button';
+      meridianValue.className = 'lms-fp-spinner__value lms-fp-spinner__value--meridian';
+      meridianValue.setAttribute('aria-label', 'AM/PM');
+      meridianValue.addEventListener('mousedown', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      meridianValue.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleMeridian();
+      });
 
       body.appendChild(makeColumn('Hour', hourValue, function () { stepHour(1); }, function () { stepHour(-1); }));
 
@@ -581,6 +756,11 @@
       timeBox.appendChild(title);
       timeBox.appendChild(body);
       timeBox.appendChild(actions);
+
+      // Point Flatpickr at our editable fields so its time helpers stay in sync.
+      instance.hourElement = hourValue;
+      instance.minuteElement = minuteValue;
+      instance.amPM = meridianValue;
 
       title.querySelector('.lms-fp-spinner__close').addEventListener('click', function (event) {
         event.preventDefault();
@@ -604,7 +784,7 @@
         resetFromSelected: function () {
           var current = instance.selectedDates[0] || new Date();
           draft.hours24 = current.getHours();
-          draft.minutes = Math.round(current.getMinutes() / 5) * 5 % 60;
+          draft.minutes = current.getMinutes();
           paint();
         }
       };
@@ -644,6 +824,7 @@
           picker.close();
         }
       });
+      setModalScrollLocked(false);
     }
 
     function bindForm() {

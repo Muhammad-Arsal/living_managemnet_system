@@ -1,5 +1,5 @@
-<div class="modal fade lms-diary-modal" id="lmsDiaryModal" tabindex="-1" aria-labelledby="lmsDiaryModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+<div class="modal fade lms-diary-modal" id="lmsDiaryModal" tabindex="-1" aria-labelledby="lmsDiaryModalTitle" aria-hidden="true" data-bs-focus="false">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable modal-fullscreen-sm-down">
         <form class="modal-content" id="lmsDiaryForm" novalidate>
             <div class="modal-header lms-diary-modal__header">
                 <div class="lms-diary-modal__heading">
@@ -18,18 +18,17 @@
                 </div>
 
                 <section class="lms-diary-section">
-                    <div class="lms-diary-field">
-                        <label for="diary_event_type_id" class="lms-diary-label">Event type</label>
-                        <select class="form-select lms-diary-input" id="diary_event_type_id" name="event_type_id" required>
-                            <option value="">Choose an event type</option>
-                            @foreach ($eventTypes as $eventType)
-                                <option value="{{ $eventType->id }}">{{ $eventType->name }}</option>
-                            @endforeach
-                        </select>
-                        <div class="invalid-feedback" data-error-for="event_type_id"></div>
-                    </div>
-
-                    <div class="lms-diary-when">
+                    <div class="lms-diary-top-grid">
+                        <div class="lms-diary-field">
+                            <label for="diary_event_type_id" class="lms-diary-label">Event type</label>
+                            <select class="form-select lms-diary-input" id="diary_event_type_id" name="event_type_id" required>
+                                <option value="">Choose an event type</option>
+                                @foreach ($eventTypes as $eventType)
+                                    <option value="{{ $eventType->id }}">{{ $eventType->name }}</option>
+                                @endforeach
+                            </select>
+                            <div class="invalid-feedback" data-error-for="event_type_id"></div>
+                        </div>
                         <div class="lms-diary-field">
                             <label class="lms-diary-label" for="diary_start_at">Start</label>
                             <input type="text" class="form-control lms-diary-input lms-diary-datetime-input" id="diary_start_at" name="start_at" placeholder="Pick date & time" autocomplete="off" required>
@@ -44,7 +43,7 @@
 
                     <div class="lms-diary-field">
                         <label for="diary_note" class="lms-diary-label">Note <span class="lms-diary-label__optional">optional</span></label>
-                        <textarea class="form-control lms-diary-input lms-diary-input--area" id="diary_note" name="note" rows="3" maxlength="5000" placeholder="Add details, location or agenda"></textarea>
+                        <textarea class="form-control lms-diary-input lms-diary-input--area" id="diary_note" name="note" rows="2" maxlength="5000" placeholder="Add details, location or agenda"></textarea>
                         <div class="invalid-feedback" data-error-for="note"></div>
                     </div>
                 </section>
@@ -52,7 +51,6 @@
                 <section class="lms-diary-section">
                     <div class="lms-diary-section__head">
                         <h6 class="lms-diary-section__title">People</h6>
-                        <p class="lms-diary-section__sub">They get an email and in-app notification when you save.</p>
                     </div>
                     <div class="lms-diary-field-grid">
                         <div class="lms-diary-field">
@@ -101,70 +99,62 @@
                         <h6 class="lms-diary-section__title">Options</h6>
                     </div>
 
-                    <div class="lms-diary-field">
-                        <label for="diary_notification" class="lms-diary-label">Reminder</label>
-                        <select class="form-select lms-diary-input" id="diary_notification" name="notification">
-                            @foreach ($notificationOptions as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                        <p class="lms-diary-option__hint mb-0 mt-1">You and assigned people get an email and bell notification at that time.</p>
-                        <div class="invalid-feedback" data-error-for="notification"></div>
-                    </div>
-
-                    <div class="lms-diary-option" data-option-private>
-                        <div class="lms-diary-option__main">
-                            <div class="lms-diary-option__icon" aria-hidden="true">
-                                <i class="iconify" data-icon="bx:bx-lock-alt"></i>
-                            </div>
-                            <div class="lms-diary-option__copy">
-                                <label class="lms-diary-option__title" for="diary_is_private">Private</label>
-                                <p class="lms-diary-option__hint mb-0">Only you see this in the calendar. Assigned people still get the email.</p>
-                            </div>
-                            <div class="form-check form-switch lms-diary-option__switch mb-0">
-                                <input class="form-check-input" type="checkbox" role="switch" id="diary_is_private" name="is_private" value="1">
-                            </div>
+                    <div class="lms-diary-options-row">
+                        <div class="lms-diary-field">
+                            <label for="diary_notification" class="lms-diary-label">Reminder</label>
+                            <select class="form-select lms-diary-input" id="diary_notification" name="notification">
+                                @foreach ($notificationOptions as $value => $label)
+                                    <option value="{{ $value }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <div class="invalid-feedback" data-error-for="notification"></div>
                         </div>
-                    </div>
 
-                    <div class="lms-diary-option" data-option-repeat>
-                        <div class="lms-diary-option__main">
-                            <div class="lms-diary-option__icon" aria-hidden="true">
-                                <i class="iconify" data-icon="bx:bx-refresh"></i>
-                            </div>
-                            <div class="lms-diary-option__copy">
-                                <label class="lms-diary-option__title" for="diary_is_recurring">Repeat</label>
-                                <p class="lms-diary-option__hint mb-0">Daily = every day. Weekly = once a week on this weekday.</p>
-                            </div>
-                            <div class="form-check form-switch lms-diary-option__switch mb-0">
-                                <input class="form-check-input" type="checkbox" role="switch" id="diary_is_recurring" name="is_recurring" value="1">
-                            </div>
-                        </div>
-                        <div class="lms-diary-option__extra" data-recurrence-fields hidden>
-                            <div class="lms-diary-field-grid">
-                                <div class="lms-diary-field">
-                                    <label for="diary_recurrence_frequency" class="lms-diary-label">Frequency</label>
-                                    <select class="form-select lms-diary-input" id="diary_recurrence_frequency" name="recurrence_frequency">
-                                        @foreach ($frequencyOptions as $value => $label)
-                                            <option value="{{ $value }}" @selected($value === 'weekly')>{{ $label }}</option>
-                                        @endforeach
-                                    </select>
-                                    <div class="invalid-feedback" data-error-for="recurrence_frequency"></div>
+                        <div class="lms-diary-option lms-diary-option--compact" data-option-private>
+                            <div class="lms-diary-option__main">
+                                <div class="lms-diary-option__copy">
+                                    <label class="lms-diary-option__title" for="diary_is_private">Private</label>
                                 </div>
-                                <div class="lms-diary-field">
-                                    <label for="diary_repeat_until" class="lms-diary-label">Until</label>
-                                    <input type="text" class="form-control lms-diary-input lms-diary-date-input" id="diary_repeat_until" name="repeat_until" placeholder="Pick end date" autocomplete="off">
-                                    <div class="invalid-feedback" data-error-for="repeat_until"></div>
+                                <div class="form-check form-switch lms-diary-option__switch mb-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="diary_is_private" name="is_private" value="1">
                                 </div>
                             </div>
-                            <p class="lms-diary-option__note mb-0" data-recurrence-hint>Occurrences are created from the start date through the until date.</p>
+                        </div>
+
+                        <div class="lms-diary-option lms-diary-option--compact" data-option-repeat>
+                            <div class="lms-diary-option__main">
+                                <div class="lms-diary-option__copy">
+                                    <label class="lms-diary-option__title" for="diary_is_recurring">Repeat</label>
+                                </div>
+                                <div class="form-check form-switch lms-diary-option__switch mb-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="diary_is_recurring" name="is_recurring" value="1">
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="lms-diary-option" data-scope-group hidden>
-                        <div class="lms-diary-option__copy px-1 pb-2">
+                    <div class="lms-diary-option__extra mt-2" data-recurrence-fields hidden>
+                        <div class="lms-diary-field-grid">
+                            <div class="lms-diary-field">
+                                <label for="diary_recurrence_frequency" class="lms-diary-label">Frequency</label>
+                                <select class="form-select lms-diary-input" id="diary_recurrence_frequency" name="recurrence_frequency">
+                                    @foreach ($frequencyOptions as $value => $label)
+                                        <option value="{{ $value }}" @selected($value === 'weekly')>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="invalid-feedback" data-error-for="recurrence_frequency"></div>
+                            </div>
+                            <div class="lms-diary-field">
+                                <label for="diary_repeat_until" class="lms-diary-label">Until</label>
+                                <input type="text" class="form-control lms-diary-input lms-diary-date-input" id="diary_repeat_until" name="repeat_until" placeholder="Pick end date" autocomplete="off">
+                                <div class="invalid-feedback" data-error-for="repeat_until"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lms-diary-option mt-2" data-scope-group hidden>
+                        <div class="lms-diary-option__copy px-1 py-2">
                             <p class="lms-diary-option__title mb-1">Apply changes to</p>
-                            <p class="lms-diary-option__hint mb-2">This event is part of a series.</p>
                             <div class="d-flex flex-column flex-sm-row gap-2 gap-sm-4">
                                 <div class="form-check mb-0">
                                     <input class="form-check-input" type="radio" name="scope" id="diary_scope_occurrence" value="occurrence" checked>
