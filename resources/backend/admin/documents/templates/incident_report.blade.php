@@ -41,6 +41,6 @@
     <div class="box">{{ $f['other_comments'] ?? '' }}</div>
 
     <div class="signature">
-        <p class="signature-line"><span class="label">Signature of person completing the form:</span> ______________________________</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Signature of person completing the form', 'value' => $f['completer_signature'] ?? ''])
     </div>
 @endsection

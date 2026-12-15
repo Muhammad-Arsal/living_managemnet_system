@@ -34,7 +34,7 @@
     </div>
 
     <div class="signature">
-        <p class="signature-line"><span class="label">Resident Signature</span> ______________________________</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])
         <p class="meta-row"><span class="label">Date:</span> {{ $f['assessment_date'] ?? '' }}</p>
     </div>
 
@@ -128,9 +128,9 @@
                 <p class="meta-row"><span class="label">What is the goal?</span> {{ $f[$prefix.'_'.$i.'_goal'] ?? '' }}</p>
                 <p class="meta-row"><span class="label">How will this be achieved?</span> {{ $f[$prefix.'_'.$i.'_how'] ?? '' }}</p>
                 <p class="meta-row"><span class="label">Target achievement date:</span> {{ $f[$prefix.'_'.$i.'_target_date'] ?? '' }}</p>
-                <p class="signature-line"><span class="label">Resident signature:</span> ______________________________</p>
+                @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident signature', 'value' => $f['resident_signature'] ?? ''])
                 <p class="meta-row"><span class="label">Date completed:</span> {{ $f[$prefix.'_'.$i.'_date_completed'] ?? '' }}</p>
-                <p class="signature-line"><span class="label">Resident signature:</span> ______________________________</p>
+                @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident signature', 'value' => $f['resident_signature'] ?? ''])
             </div>
         @endfor
     @endforeach
@@ -159,8 +159,12 @@
     <p>I confirm that I now understand the above. I agree to engage in weekly support sessions to work towards my goal of living independently.</p>
 
     <div class="signature">
-        <p class="signature-line"><span class="label">Resident Signature:</span> ______________________________</p>
         <p class="meta-row"><span class="label">Support Worker Name:</span> {{ $f['support_worker'] ?? '' }}</p>
-        <p class="signature-line"><span class="label">Support Worker Signature:</span> ______________________________</p>
+        <table class="signature-boxes">
+            <tr>
+                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])</td>
+                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])</td>
+            </tr>
+        </table>
     </div>
 @endsection

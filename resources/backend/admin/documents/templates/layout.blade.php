@@ -30,6 +30,36 @@
         .muted { color: #444; font-size: 10pt; }
         .signature { margin-top: 28px; }
         .signature-line { margin-top: 18px; }
+        .signature-box { margin: 14px 0 18px; page-break-inside: avoid; }
+        .signature-box__label { font-weight: bold; margin-bottom: 6px; font-size: 10pt; }
+        .signature-box__pad {
+            border: 1px solid #333;
+            min-height: 70px;
+            height: 70px;
+            padding: 6px 8px;
+            background: #fff;
+        }
+        .signature-box__pad img {
+            max-height: 58px;
+            max-width: 100%;
+        }
+        .signature-box__typed {
+            display: inline-block;
+            margin-top: 18px;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 16pt;
+            font-style: italic;
+        }
+        .signature-boxes {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+        .signature-boxes td {
+            width: 50%;
+            vertical-align: top;
+            padding-right: 10px;
+        }
         table.risk { width: 100%; border-collapse: collapse; margin: 8px 0 14px; }
         table.risk th, table.risk td {
             border: 1px solid #333;

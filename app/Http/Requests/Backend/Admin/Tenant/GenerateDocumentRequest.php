@@ -69,6 +69,17 @@ class GenerateDocumentRequest extends FormRequest
                 continue;
             }
 
+            if ($type === 'signature') {
+                $rules['fields.'.$key] = [
+                    $required ? 'required' : 'nullable',
+                    'string',
+                    'max:400000',
+                    'regex:/^data:image\/(png|jpeg|jpg);base64,/',
+                ];
+
+                continue;
+            }
+
             $fieldRules = [$required ? 'required' : 'nullable', 'string'];
 
             if ($type === 'textarea') {
@@ -112,5 +123,15 @@ class GenerateDocumentRequest extends FormRequest
         }
 
         return $attributes;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'fields.*.regex' => 'Please draw a signature in the signature box before completing this document.',
+        ];
     }
 }

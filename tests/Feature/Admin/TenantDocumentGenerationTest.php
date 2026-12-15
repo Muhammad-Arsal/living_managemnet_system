@@ -11,6 +11,7 @@ use App\Models\PropertyType;
 use App\Models\SiteSetting;
 use App\Models\Tenancy;
 use App\Models\Tenant;
+use App\Services\Admin\DocumentGenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -854,6 +855,7 @@ class TenantDocumentGenerationTest extends TestCase
                 'date_of_birth' => '1990-01-01',
                 'ni_number' => 'AB123456C',
                 'authorisation_date' => now()->toDateString(),
+                'support_worker_name' => 'Sam Support',
             ],
             DocumentTemplateKey::StaffRiskAssessment => [
                 'resident_name' => 'Jane Resident',
@@ -943,10 +945,38 @@ class TenantDocumentGenerationTest extends TestCase
             ],
         };
 
+        $fields = $this->withSampleSignatures($template, $fields);
+
         return [
             'template' => $template->value,
             'fields' => $fields,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function withSampleSignatures(DocumentTemplateKey $template, array $fields): array
+    {
+        $signature = $this->sampleSignatureDataUrl();
+        $definitions = app(DocumentGenerationService::class)->fieldDefinitions($template);
+
+        foreach ($definitions as $key => $definition) {
+            if (($definition['type'] ?? null) !== 'signature') {
+                continue;
+            }
+
+            $fields[$key] = $signature;
+        }
+
+        return $fields;
+    }
+
+    private function sampleSignatureDataUrl(): string
+    {
+        // 1x1 transparent PNG
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     }
 
     /**

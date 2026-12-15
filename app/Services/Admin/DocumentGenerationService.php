@@ -97,7 +97,23 @@ class DocumentGenerationService
             ]);
         }
 
+        foreach ($fields as $key => $definition) {
+            if (! is_array($definition)) {
+                continue;
+            }
+
+            if ($this->isSignatureFieldKey((string) $key) || ($definition['type'] ?? null) === 'signature') {
+                $fields[$key]['type'] = 'signature';
+                $fields[$key]['required'] = true;
+            }
+        }
+
         return $fields;
+    }
+
+    public function isSignatureFieldKey(string $key): bool
+    {
+        return $key === 'signature' || str_ends_with($key, '_signature');
     }
 
     /**

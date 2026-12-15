@@ -82,6 +82,7 @@
 @endsection
 
 @section('scripts')
+    <script src="{{ asset('js/backend/signature-pad.js') }}?v={{ filemtime(public_path('js/backend/signature-pad.js')) }}"></script>
     <script>
         (function () {
             var root = document.getElementById('lms-docgen');
@@ -193,6 +194,9 @@
                     .then(function (html) {
                         workspace.innerHTML = html;
                         refreshIconify(workspace);
+                        if (window.LmsSignaturePads && typeof window.LmsSignaturePads.init === 'function') {
+                            window.LmsSignaturePads.init(workspace);
+                        }
                         bindWorkspace();
                         updateUrl(templateKey, tenancyId, entry);
                         revealWorkspace(shouldScroll);

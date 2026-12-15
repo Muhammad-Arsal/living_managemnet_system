@@ -508,12 +508,22 @@ a:hover {
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
   color: inherit;
   text-decoration: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .lms-stat-card:hover {
-  border-color: rgba(16, 185, 129, 0.35);
+  border-color: rgba(16, 185, 129, 0.45);
   color: inherit;
   text-decoration: none;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.lms-stat-card:focus-visible {
+  outline: 2px solid rgba(16, 185, 129, 0.55);
+  outline-offset: 2px;
 }
 
 .lms-stat-card__icon {
@@ -3958,5 +3968,37 @@ a.lms-segmented__btn:hover {
   border-radius: 0.75rem;
   background: rgba(248, 250, 252, 0.9);
   padding: 0.85rem 1rem;
+}
+
+.lms-signature-pad {
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.75rem;
+}
+
+.lms-signature-pad.is-invalid {
+  border-color: #dc2626;
+}
+
+.lms-signature-pad canvas {
+  display: block;
+  width: 100%;
+  height: 140px;
+  border: 1px dashed rgba(15, 23, 42, 0.18);
+  border-radius: 0.5rem;
+  background:
+    linear-gradient(to bottom, transparent 72%, rgba(15, 23, 42, 0.08) 72%, rgba(15, 23, 42, 0.08) 73%, transparent 73%),
+    #f8fafc;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.lms-signature-pad__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
 }
 

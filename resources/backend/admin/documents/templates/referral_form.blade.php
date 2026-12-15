@@ -95,8 +95,12 @@
         'options' => $defs['consent']['options'] ?? [],
         'selected' => $f['consent'] ?? [],
     ])
-    <p class="signature-line"><span class="label">Client Signature:</span> __________________ &nbsp;&nbsp; <span class="label">Date:</span> __________</p>
-    <p class="signature-line"><span class="label">Referrer Signature:</span> ________________ &nbsp;&nbsp; <span class="label">Date:</span> __________</p>
+    <table class="signature-boxes">
+        <tr>
+            <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Client Signature', 'value' => $f['client_signature'] ?? ''])</td>
+            <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Referrer Signature', 'value' => $f['referrer_signature'] ?? ''])</td>
+        </tr>
+    </table>
 
     <h2>Office Use Only</h2>
     <p class="meta-row"><span class="label">Assessment Date:</span> {{ $f['office_assessment_date'] ?? '' }}</p>

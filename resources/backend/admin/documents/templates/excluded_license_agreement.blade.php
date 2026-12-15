@@ -123,11 +123,11 @@
     <div class="signature">
         <p class="signature-line"><span class="label">Print Name by the Licensee:</span> {{ $f['licensee_print_name'] ?? '' }}</p>
         <p class="signature-line"><span class="label">Dated:</span> {{ $f['licensee_dated_1'] ?? '' }}</p>
-        <p class="signature-line"><span class="label">Signed by the Licensee:</span> ______________________________</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Signed by the Licensee', 'value' => $f['licensee_signature'] ?? ''])
         <p class="signature-line"><span class="label">Dated:</span> {{ $f['licensee_dated_2'] ?? '' }}</p>
         <p class="signature-line"><span class="label">Print Name on behalf of {{ $provider }}</span> {{ $f['provider_signatory_name'] ?? '' }}</p>
         <p class="signature-line"><span class="label">Dated:</span> {{ $f['provider_dated_1'] ?? '' }}</p>
-        <p class="signature-line"><span class="label">Signed on behalf of {{ $provider }}</span> ______________________________</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Signed on behalf of '.$provider, 'value' => $f['provider_signature'] ?? ''])
         <p class="signature-line"><span class="label">Dated:</span> {{ $f['provider_dated_2'] ?? '' }}</p>
     </div>
 

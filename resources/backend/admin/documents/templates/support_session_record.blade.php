@@ -46,7 +46,11 @@
     <p class="meta-row"><span class="label">How long did the support session take to complete?</span> {{ $f['session_duration'] ?? '' }}</p>
 
     <div class="signature">
-        <p class="signature-line"><span class="label">Resident Signature</span> {{ $f['resident_signature'] ?? '' }}</p>
-        <p class="signature-line"><span class="label">Support Worker Signature</span> {{ $f['support_worker_signature'] ?? '' }}</p>
+        <table class="signature-boxes">
+            <tr>
+                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])</td>
+                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])</td>
+            </tr>
+        </table>
     </div>
 @endsection

@@ -31,7 +31,7 @@
     <div class="box">{{ $f['other_information'] ?? '' }}</div>
 
     <div class="signature">
-        <p class="signature-line"><span class="label">Signature of person claiming:</span> ______________________________</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Signature of person claiming', 'value' => $f['claimant_signature'] ?? ''])
         <p class="meta-row"><span class="label">Date:</span> {{ $f['claimant_date'] ?? '' }}</p>
     </div>
 
@@ -39,6 +39,6 @@
     <div class="box">{{ $f['filled_by_reason'] ?? '' }}</div>
     <p class="meta-row"><span class="label">Name of the person who filled in this form:</span> {{ $f['filled_by_name'] ?? '' }}</p>
     <p class="meta-row"><span class="label">Relationship to the person claiming:</span> {{ $f['filled_by_relationship'] ?? '' }}</p>
-    <p class="signature-line"><span class="label">Signature of person completing the form:</span> ______________________________</p>
+    @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Signature of person completing the form', 'value' => $f['completer_signature'] ?? ''])
     <p class="meta-row"><span class="label">Date:</span> {{ $f['filled_by_date'] ?? '' }}</p>
 @endsection

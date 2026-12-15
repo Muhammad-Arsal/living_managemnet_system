@@ -22,8 +22,8 @@
     $scalar = is_array($rawValue) ? '' : (string) $rawValue;
 @endphp
 
-<div class="col-12 @if (! in_array($type, ['textarea', 'checkboxes', 'radio', 'score_row'], true)) col-md-6 @endif">
-    <label class="form-label d-flex flex-wrap align-items-center gap-2" @if (! in_array($type, ['checkboxes', 'radio', 'score_row'], true)) for="field_{{ $key }}" @endif>
+<div class="col-12 @if (! in_array($type, ['textarea', 'checkboxes', 'radio', 'score_row', 'signature'], true)) col-md-6 @endif">
+    <label class="form-label d-flex flex-wrap align-items-center gap-2" @if (! in_array($type, ['checkboxes', 'radio', 'score_row', 'signature'], true)) for="field_{{ $key }}" @endif>
         <span>{{ $meta['label'] }} @if ($required) <span class="text-danger">*</span> @endif</span>
         <span class="lms-field-badge lms-field-badge--{{ $status }}">
             @if ($status === 'prefilled')
@@ -36,7 +36,17 @@
         </span>
     </label>
 
-    @if ($type === 'score_row')
+    @if ($type === 'signature')
+        <div class="lms-signature-pad @error('fields.'.$key) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
+             data-signature-pad>
+            <canvas aria-label="{{ $meta['label'] }}"></canvas>
+            <input type="hidden" name="fields[{{ $key }}]" id="field_{{ $key }}" value="{{ $scalar }}" @if ($required) required @endif>
+            <div class="lms-signature-pad__actions">
+                <button type="button" class="lms-filter-btn lms-filter-btn--ghost" data-signature-clear>Clear</button>
+                <span class="text-muted small">Draw the signature in the box. Required before the document can be completed.</span>
+            </div>
+        </div>
+    @elseif ($type === 'score_row')
         <div class="lms-score-row @error('fields.'.$key) is-invalid @enderror">
             @foreach ($columns as $columnKey => $columnLabel)
                 <div class="lms-score-row__cell">

@@ -45,7 +45,7 @@
             'meta' => 'People waiting to be housed',
         ])
         @include('backend::partials.stat-card', [
-            'href' => route('staff.maintenance.index'),
+            'href' => route('staff.maintenance.index', ['status' => 'outstanding']),
             'icon' => 'bx:bx-wrench',
             'label' => 'Outstanding maintenance',
             'value' => $summary['outstandingMaintenance'],

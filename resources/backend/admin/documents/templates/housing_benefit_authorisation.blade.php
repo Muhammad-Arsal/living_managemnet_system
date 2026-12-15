@@ -30,7 +30,13 @@
     <p>Kind regards</p>
 
     <div class="signature">
-        <p class="signature-line"><span class="label">Signature:</span> ______________________________</p>
         <p class="meta-row"><span class="label">Date:</span> {{ $f['authorisation_date'] ?? '' }}</p>
+        <p class="meta-row"><span class="label">Support Worker Name:</span> {{ $f['support_worker_name'] ?? '' }}</p>
+        <table class="signature-boxes">
+            <tr>
+                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])</td>
+                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])</td>
+            </tr>
+        </table>
     </div>
 @endsection

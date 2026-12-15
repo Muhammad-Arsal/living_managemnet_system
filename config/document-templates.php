@@ -5,7 +5,7 @@ use App\Enums\DocumentTemplateKey;
 /**
  * Field definitions for tenant document generation.
  *
- * Types: text | textarea | date | select | radio | checkboxes | score_row
+ * Types: text | textarea | date | select | radio | checkboxes | score_row | signature
  * source: today | site_name | site_phone | tenant.* | property.* | tenancy.started_on | null
  * Templates are listed in RH number order (then unnumbered forms).
  */
@@ -1040,6 +1040,18 @@ return [
                     'source' => null,
                     'required' => false,
                 ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
             ],
         ],
 
@@ -1177,6 +1189,18 @@ return [
                     'source' => null,
                     'required' => false,
                 ],
+                'licensee_signature' => [
+                    'label' => 'Signed by the Licensee',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'provider_signature' => [
+                    'label' => 'Signed on behalf of provider',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
             ],
         ],
 
@@ -1196,69 +1220,69 @@ return [
                 ],
                 'nearest_exit_signature' => [
                     'label' => 'I have been shown the location of the nearest emergency exit to my room — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'alternative_exits_signature' => [
                     'label' => 'I have been shown the location of all alternative emergency exits — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'path_to_assembly_signature' => [
                     'label' => 'I have been shown the path to the assembly area — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'assembly_location_signature' => [
                     'label' => 'I know where the assembly area is located — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'alarm_point_signature' => [
                     'label' => 'I have been shown the nearest fire alarm point and how to operate it — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'when_to_use_alarm_signature' => [
                     'label' => 'It has been explained when to use the fire alarm point and how to operate it — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'fire_blanket_signature' => [
                     'label' => 'I have been shown the location of the fire blanket and how and when to use it — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'smoke_detectors_signature' => [
                     'label' => 'I have been shown the location of the smoke detectors and how to avoid accidental activation — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'reset_alarm_signature' => [
                     'label' => 'I have been shown how to reset the alarm in the event of an accidental activation — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'record_activation_signature' => [
                     'label' => 'I have been shown how to record and report an accidental activation — Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'resident_signature' => [
                     'label' => 'I the Resident have received Fire Safety Induction Training and understand my duties: Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'support_worker_name' => [
                     'label' => 'Name of support worker completing Fire Safety Check',
@@ -1268,9 +1292,9 @@ return [
                 ],
                 'support_worker_signature' => [
                     'label' => 'Support Worker Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'dated' => [
                     'label' => 'Dated',
@@ -1317,6 +1341,24 @@ return [
                     'label' => 'Date',
                     'type' => 'date',
                     'source' => 'today',
+                    'required' => true,
+                ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'support_worker_name' => [
+                    'label' => 'Support Worker Name',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'signature',
+                    'source' => null,
                     'required' => true,
                 ],
             ],
@@ -1422,9 +1464,9 @@ return [
                 ],
                 'resident_signature' => [
                     'label' => 'Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'date_completed' => [
                     'label' => 'Date Completed',
@@ -1434,9 +1476,9 @@ return [
                 ],
                 'support_worker_signature' => [
                     'label' => 'Support Worker Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'support_worker_name' => [
                     'label' => 'Support Worker Name',
@@ -1533,6 +1575,18 @@ return [
                     'type' => 'date',
                     'source' => null,
                     'required' => false,
+                ],
+                'claimant_signature' => [
+                    'label' => 'Signature of person claiming',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'completer_signature' => [
+                    'label' => 'Signature of person completing the form',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
                 ],
             ],
         ],
@@ -2144,6 +2198,12 @@ return [
                     'source' => null,
                     'required' => false,
                 ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
             ],
         ],
 
@@ -2675,6 +2735,18 @@ return [
                     'source' => null,
                     'required' => false,
                 ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
             ],
         ],
 
@@ -2788,6 +2860,18 @@ return [
                     'source' => null,
                     'required' => true,
                 ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
             ],
         ],
 
@@ -2896,15 +2980,15 @@ return [
                 ],
                 'resident_signature' => [
                     'label' => 'Resident Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
                 'support_worker_signature' => [
                     'label' => 'Support Worker Signature',
-                    'type' => 'text',
+                    'type' => 'signature',
                     'source' => null,
-                    'required' => false,
+                    'required' => true,
                 ],
             ],
         ],
@@ -3021,6 +3105,12 @@ return [
                     'type' => 'textarea',
                     'source' => null,
                     'required' => false,
+                ],
+                'completer_signature' => [
+                    'label' => 'Signature of person completing the form',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
                 ],
             ],
         ],
@@ -3291,6 +3381,18 @@ return [
                     'label' => 'Date of completion',
                     'type' => 'date',
                     'source' => 'today',
+                    'required' => true,
+                ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'signature',
+                    'source' => null,
                     'required' => true,
                 ],
             ],
@@ -3932,6 +4034,18 @@ return [
                     'source' => null,
                     'required' => false,
                 ],
+                'client_signature' => [
+                    'label' => 'Client Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'referrer_signature' => [
+                    'label' => 'Referrer Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
             ],
         ],
 
@@ -4516,6 +4630,24 @@ return [
                     'type' => 'textarea',
                     'source' => null,
                     'required' => false,
+                ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'manager_signature' => [
+                    'label' => 'Manager Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
                 ],
             ],
         ],

@@ -230,8 +230,12 @@
     @endif
 
     <div class="signature">
-        <p class="signature-line"><span class="label">Resident Signature:</span> ______________________________</p>
         <p class="signature-line"><span class="label">Support Worker Name:</span> {{ $f['support_worker_name'] ?? '' }}</p>
-        <p class="signature-line"><span class="label">Support Worker Signature:</span> ______________________________</p>
+        <table class="signature-boxes">
+            <tr>
+                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])</td>
+                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])</td>
+            </tr>
+        </table>
     </div>
 @endsection
