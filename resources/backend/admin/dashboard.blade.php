@@ -88,21 +88,37 @@
                     @if ($summary['dueSupportVisitTenancies']->isEmpty())
                         <p class="text-muted mb-0">No outstanding support visits this week.</p>
                     @else
-                        <div class="lms-dash-list">
-                            @foreach ($summary['dueSupportVisitTenancies'] as $tenancy)
-                                <div class="lms-dash-list__item d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                    <div>
-                                        <span class="lms-dash-list__title">{{ $tenancy->tenant?->full_name }}</span>
-                                        <span class="lms-dash-list__meta">
-                                            {{ $tenancy->property?->name }} · {{ $tenancy->visits_completed_this_week }}/{{ $tenancy->visits_per_week }} this week
-                                        </span>
-                                    </div>
-                                    <form action="{{ route('admin.support-visits.store', $tenancy) }}" method="POST">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-primary">Mark visited</button>
-                                    </form>
-                                </div>
-                            @endforeach
+                        <div class="table-responsive lms-table-shell">
+                            <table class="table table-hover lms-data-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Tenant</th>
+                                        <th>Property</th>
+                                        <th>Progress</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($summary['dueSupportVisitTenancies'] as $tenancy)
+                                        <tr>
+                                            <td>
+                                                <a href="{{ route('admin.tenants.edit', $tenancy->tenant) }}">{{ $tenancy->tenant?->full_name }}</a>
+                                            </td>
+                                            <td>
+                                                <div>{{ $tenancy->property?->name }}</div>
+                                                <div class="text-muted small">{{ $tenancy->locationLabel() }}</div>
+                                            </td>
+                                            <td>{{ $tenancy->visits_completed_this_week }}/{{ $tenancy->visits_per_week }} this week</td>
+                                            <td class="text-end">
+                                                <form action="{{ route('admin.support-visits.store', $tenancy) }}" method="POST" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-primary">Mark visited</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
                         </div>
                     @endif
                 </div>

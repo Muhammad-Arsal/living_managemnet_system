@@ -58,7 +58,7 @@ jobs:
             echo "cd \"${REMOTE_PATH}\""
             echo "php -d disable_functions= -d memory_limit=512M /usr/local/bin/composer install --no-dev --no-interaction --optimize-autoloader"
             echo "php artisan migrate --force"
-            echo "php artisan db:seed --force"
+            echo "php artisan db:seed --class=ProductionSeeder --force"
             echo "php artisan config:cache"
             echo "php artisan route:cache"
             echo "php artisan view:cache"
