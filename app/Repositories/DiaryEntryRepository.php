@@ -16,9 +16,9 @@ class DiaryEntryRepository implements DiaryEntryRepositoryInterface
 {
     private const DETAIL_RELATIONS = [
         'eventType',
-        'creator',
+        'creator.profile',
         'assignedAdmins:id,name,email',
-        'assignedStaff:id,name,email',
+        'assignedStaff.profile',
     ];
 
     public function visibleTo(Model $viewer, DiaryCalendarMode $mode, CarbonInterface $start, CarbonInterface $end): Collection

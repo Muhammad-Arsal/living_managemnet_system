@@ -19,7 +19,6 @@ class StoreEventTypeRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100', Rule::unique('event_types', 'name')],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
         ];

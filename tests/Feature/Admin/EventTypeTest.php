@@ -21,17 +21,18 @@ class EventTypeTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.settings.event-types.index'))
             ->assertOk()
-            ->assertSee('Event Types');
+            ->assertSee('Event Types')
+            ->assertDontSee('Colour-coded types', false);
 
         $this->actingAs($admin, 'admin')
             ->get(route('admin.settings.event-types.create'))
             ->assertOk()
-            ->assertSee('type="color"', false);
+            ->assertDontSee('name="color"', false)
+            ->assertDontSee('type="color"', false);
 
         $this->actingAs($admin, 'admin')
             ->post(route('admin.settings.event-types.store'), [
                 'name' => 'Site Visit',
-                'color' => '#0d9488',
                 'is_active' => 1,
                 'sort_order' => 3,
             ])
@@ -39,18 +40,17 @@ class EventTypeTest extends TestCase
 
         $eventType = EventType::query()->where('name', 'Site Visit')->firstOrFail();
         $this->assertSame('site-visit', $eventType->slug);
-        $this->assertSame('#0D9488', $eventType->color);
+        $this->assertSame('#64748B', $eventType->color);
         $this->assertTrue($eventType->is_active);
 
         $this->actingAs($admin, 'admin')
             ->get(route('admin.settings.event-types.edit', $eventType))
             ->assertOk()
-            ->assertSee('#0D9488');
+            ->assertDontSee('name="color"', false);
 
         $this->actingAs($admin, 'admin')
             ->put(route('admin.settings.event-types.update', $eventType), [
                 'name' => 'Property Visit',
-                'color' => '#2563EB',
                 'sort_order' => 1,
             ])
             ->assertRedirect(route('admin.settings.event-types.index'));
@@ -58,7 +58,7 @@ class EventTypeTest extends TestCase
         $eventType->refresh();
         $this->assertSame('Property Visit', $eventType->name);
         $this->assertSame('site-visit', $eventType->slug);
-        $this->assertSame('#2563EB', $eventType->color);
+        $this->assertSame('#64748B', $eventType->color);
         $this->assertFalse($eventType->is_active);
 
         $this->actingAs($admin, 'admin')
@@ -68,25 +68,24 @@ class EventTypeTest extends TestCase
         $this->assertDatabaseMissing('event_types', ['id' => $eventType->id]);
     }
 
-    public function test_color_must_be_a_six_digit_hex_and_name_unique(): void
+    public function test_name_must_be_unique(): void
     {
         $admin = $this->makeAdmin();
-        $this->makeType('Meeting', '#2563EB');
+        $this->makeType('Meeting');
 
         $this->actingAs($admin, 'admin')
             ->post(route('admin.settings.event-types.store'), [
                 'name' => 'Meeting',
-                'color' => 'blue',
             ])
-            ->assertSessionHasErrors(['name', 'color']);
+            ->assertSessionHasErrors(['name']);
 
         $this->assertSame(1, EventType::query()->count());
     }
 
     public function test_only_active_types_are_offered_but_current_inactive_type_is_kept_on_edit(): void
     {
-        $active = $this->makeType('Meeting', '#2563EB');
-        $inactive = $this->makeType('Old Type', '#64748B', false);
+        $active = $this->makeType('Meeting');
+        $inactive = $this->makeType('Old Type', false);
         $repository = app(EventTypeRepositoryInterface::class);
 
         $this->assertSame([$active->id], $repository->listActive()->pluck('id')->all());
@@ -105,7 +104,7 @@ class EventTypeTest extends TestCase
     public function test_event_type_used_by_diary_entries_cannot_be_deleted(): void
     {
         $admin = $this->makeAdmin();
-        $eventType = $this->makeType('Meeting', '#2563EB');
+        $eventType = $this->makeType('Meeting');
 
         DiaryEntry::query()->create([
             'event_type_id' => $eventType->id,
@@ -139,7 +138,7 @@ class EventTypeTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($staff, 'staff')
-            ->post(route('admin.settings.event-types.store'), ['name' => 'Sneaky', 'color' => '#000000'])
+            ->post(route('admin.settings.event-types.store'), ['name' => 'Sneaky'])
             ->assertForbidden();
 
         $this->assertDatabaseMissing('event_types', ['name' => 'Sneaky']);
@@ -153,12 +152,12 @@ class EventTypeTest extends TestCase
             ->assertSee(route('admin.settings.event-types.index'), false);
     }
 
-    private function makeType(string $name, string $color, bool $active = true): EventType
+    private function makeType(string $name, bool $active = true): EventType
     {
         return EventType::query()->create([
             'name' => $name,
             'slug' => str($name)->slug()->toString(),
-            'color' => $color,
+            'color' => '#64748B',
             'is_active' => $active,
             'sort_order' => 0,
         ]);

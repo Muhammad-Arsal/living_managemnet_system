@@ -350,7 +350,17 @@
 }
 
 .lms-diary .fc .fc-timegrid-col-events {
-  margin: 0 0.2rem 0 0.15rem;
+  margin: 0 0.85rem 0 0.2rem;
+}
+
+.lms-diary .fc .fc-timegrid-event-harness {
+  min-width: 0;
+}
+
+/* Solo / primary events should use the full day column, not a skinny strip. */
+.lms-diary .fc .fc-timegrid-event-harness > .fc-timegrid-event {
+  width: 100%;
+  min-width: 0;
 }
 
 .lms-diary .fc .fc-timegrid-event-harness-inset .fc-timegrid-event,
@@ -402,66 +412,70 @@
 .lms-diary .fc .fc-timegrid-event {
   border-radius: 0.45rem !important;
   border: 0 !important;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .lms-diary .fc .fc-timegrid-event .fc-event-main {
-  padding: 0.28rem 0.45rem 0.28rem 0.4rem !important;
+  padding: 0.4rem 0.75rem 0.4rem 0.6rem !important;
   color: inherit !important;
-}
-
-.lms-diary .fc .fc-timegrid-event .fc-event-main-frame {
-  display: flex;
-  flex-direction: column;
-  gap: 0.05rem;
   height: 100%;
-  min-height: 0;
+  overflow: visible;
 }
 
-.lms-diary .fc .fc-timegrid-event .fc-event-time {
-  margin: 0;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.2;
-  opacity: 0.8;
-  white-space: nowrap;
+.lms-diary .fc .fc-timegrid-event .lms-diary-event__frame--split {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
 }
 
-.lms-diary .fc .fc-timegrid-event .fc-event-title-container {
-  flex: 1 1 auto;
-  min-height: 0;
+.lms-diary .fc .fc-timegrid-event .lms-diary-event__meta {
+  flex: 0 1 auto;
+  max-width: 42%;
   min-width: 0;
 }
 
-.lms-diary .fc .fc-timegrid-event .fc-event-title {
-  font-size: 0.78rem;
-  font-weight: 650;
-  line-height: 1.25;
+.lms-diary .fc .fc-timegrid-event .lms-diary-event__heading {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.lms-diary .fc .fc-timegrid-event .lms-diary-event__note {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  opacity: 0.92;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 
 .lms-diary .fc .fc-timegrid-event.fc-timegrid-event-short .fc-event-main {
-  padding: 0.15rem 0.4rem !important;
+  padding: 0.3rem 0.65rem !important;
 }
 
-.lms-diary .fc .fc-timegrid-event.fc-timegrid-event-short .fc-event-main-frame {
-  flex-direction: row;
+.lms-diary .fc .fc-timegrid-event.fc-timegrid-event-short .lms-diary-event__frame--split {
   align-items: center;
-  gap: 0.35rem;
 }
 
-.lms-diary .fc .fc-timegrid-event.fc-timegrid-event-short .fc-event-time,
-.lms-diary .fc .fc-timegrid-event.fc-timegrid-event-short .fc-event-title {
-  display: inline;
-  font-size: 0.72rem;
-  line-height: 1.2;
-}
-
-.lms-diary .fc .fc-timegrid-event.fc-timegrid-event-short .fc-event-title-container {
-  flex: 1 1 auto;
-  overflow: hidden;
+.lms-diary .fc .fc-timegrid-event.fc-timegrid-event-short .lms-diary-event__heading,
+.lms-diary .fc .fc-timegrid-event.fc-timegrid-event-short .lms-diary-event__note {
+  font-size: 0.74rem;
+  -webkit-line-clamp: 2;
 }
 
 .lms-diary .fc .fc-daygrid-event {
@@ -501,6 +515,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.lms-diary .fc .fc-daygrid-event .lms-diary-event__frame {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.3rem;
 }
 
 .lms-diary .fc .fc-daygrid-dot-event {
@@ -595,8 +615,13 @@
 .lms-diary-modal .modal-content {
   border: 0;
   border-radius: 1rem;
-  overflow: hidden;
+  overflow: visible;
   box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+}
+
+.lms-diary-modal.modal-dialog-scrollable .modal-body {
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .lms-diary-modal__header {
@@ -698,15 +723,273 @@
   width: 100%;
 }
 
-.lms-diary-when .lms-diary-input {
+.lms-diary-when .lms-diary-input,
+.lms-diary-datetime-input,
+.lms-diary-date-input {
   width: 100%;
   min-height: 2.7rem;
-  color-scheme: light;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1rem;
+  padding-right: 2.5rem !important;
 }
 
-.lms-diary-when input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-  opacity: 0.55;
+/* Flatpickr — diary theme */
+.flatpickr-calendar {
+  width: 320px;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16) !important;
+  font-family: inherit;
+  overflow: hidden;
+}
+
+.flatpickr-calendar.hasTime {
+  width: 320px;
+}
+
+.flatpickr-calendar.arrowTop:before,
+.flatpickr-calendar.arrowTop:after,
+.flatpickr-calendar.arrowBottom:before,
+.flatpickr-calendar.arrowBottom:after {
+  display: none;
+}
+
+.flatpickr-months {
+  padding: 0.35rem 0.25rem 0;
+}
+
+.flatpickr-months .flatpickr-month {
+  height: 2.6rem;
+  color: #0f172a;
+  fill: #0f172a;
+}
+
+.flatpickr-current-month {
+  font-size: 0.95rem;
+  font-weight: 700;
+  padding-top: 0.45rem;
+}
+
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+  top: 0.45rem;
+  fill: #64748b;
+  color: #64748b;
+  border-radius: 0.5rem;
+  padding: 0.2rem;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover,
+.flatpickr-months .flatpickr-next-month:hover,
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg {
+  fill: #047857;
+  color: #047857;
+}
+
+.flatpickr-weekdays {
+  background: transparent;
+}
+
+span.flatpickr-weekday {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+.flatpickr-day {
+  border-radius: 0.55rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.flatpickr-day:hover,
+.flatpickr-day:focus,
+.flatpickr-day.prevMonthDay:hover,
+.flatpickr-day.nextMonthDay:hover {
+  background: #ecfdf5;
+  border-color: #ecfdf5;
+  color: #047857;
+}
+
+.flatpickr-day.today {
+  border-color: #34d399;
+  color: #047857;
+}
+
+.flatpickr-day.today:hover {
+  background: #d1fae5;
+  border-color: #34d399;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover,
+.flatpickr-day.selected:focus {
+  background: #10b981 !important;
+  border-color: #10b981 !important;
+  color: #fff !important;
+  box-shadow: 0 6px 14px rgba(16, 185, 129, 0.28);
+}
+
+/* Calendar + spinner time ticker */
+.flatpickr-calendar.lms-fp-diary.hasTime {
+  width: 320px;
+}
+
+.flatpickr-calendar.lms-fp-diary--spinner.hasTime {
+  width: 320px;
+}
+
+.flatpickr-calendar.lms-fp-diary .flatpickr-time.lms-fp-spinner {
+  display: block !important;
+  max-height: none !important;
+  height: auto !important;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #e2e8f0 !important;
+  line-height: normal;
+  overflow: visible;
+}
+
+.lms-fp-spinner__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.lms-fp-spinner__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: #64748b;
+  font-size: 1.35rem;
+  line-height: 1;
   cursor: pointer;
+}
+
+.lms-fp-spinner__close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.lms-fp-spinner__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.35rem 1rem 0.75rem;
+}
+
+.lms-fp-spinner__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.lms-fp-spinner__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: #10b981;
+  cursor: pointer;
+}
+
+.lms-fp-spinner__chevron:hover,
+.lms-fp-spinner__chevron:focus-visible {
+  background: #ecfdf5;
+  color: #047857;
+  outline: none;
+}
+
+.lms-fp-spinner__value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.1rem;
+  min-height: 2.55rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: #0f172a;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.02);
+}
+
+.lms-fp-spinner__col:first-child .lms-fp-spinner__value {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 0.15rem rgba(56, 189, 248, 0.2);
+}
+
+.lms-fp-spinner__sep {
+  margin-top: 0.15rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.lms-fp-spinner__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  padding: 0.35rem 0.9rem 0.85rem;
+}
+
+.lms-fp-spinner__btn {
+  min-width: 4.5rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 0.45rem;
+  border: 1px solid transparent;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lms-fp-spinner__btn--ghost {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+
+.lms-fp-spinner__btn--ghost:hover {
+  background: #e2e8f0;
+}
+
+.lms-fp-spinner__btn--ok {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.lms-fp-spinner__btn--ok:hover {
+  background: #1d4ed8;
+}
+
+.flatpickr-calendar.open {
+  z-index: 2000 !important;
 }
 
 .lms-diary-label {
@@ -1104,6 +1387,11 @@
   .lms-diary-field-grid,
   .lms-diary-when {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flatpickr-calendar,
+  .flatpickr-calendar.hasTime {
+    width: min(320px, calc(100vw - 1.5rem));
   }
 
   .lms-diary-modal__header,

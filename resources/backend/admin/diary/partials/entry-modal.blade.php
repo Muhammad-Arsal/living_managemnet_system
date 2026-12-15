@@ -3,7 +3,6 @@
         <form class="modal-content" id="lmsDiaryForm" novalidate>
             <div class="modal-header lms-diary-modal__header">
                 <div class="lms-diary-modal__heading">
-                    <span class="lms-diary-modal__swatch" data-diary-swatch aria-hidden="true"></span>
                     <div class="min-w-0">
                         <h5 class="modal-title" id="lmsDiaryModalTitle">New event</h5>
                         <p class="lms-diary-modal__meta mb-0" data-diary-meta></p>
@@ -24,7 +23,7 @@
                         <select class="form-select lms-diary-input" id="diary_event_type_id" name="event_type_id" required>
                             <option value="">Choose an event type</option>
                             @foreach ($eventTypes as $eventType)
-                                <option value="{{ $eventType->id }}" data-color="{{ $eventType->color }}">{{ $eventType->name }}</option>
+                                <option value="{{ $eventType->id }}">{{ $eventType->name }}</option>
                             @endforeach
                         </select>
                         <div class="invalid-feedback" data-error-for="event_type_id"></div>
@@ -33,12 +32,12 @@
                     <div class="lms-diary-when">
                         <div class="lms-diary-field">
                             <label class="lms-diary-label" for="diary_start_at">Start</label>
-                            <input type="datetime-local" class="form-control lms-diary-input" id="diary_start_at" name="start_at" step="300" required>
+                            <input type="text" class="form-control lms-diary-input lms-diary-datetime-input" id="diary_start_at" name="start_at" placeholder="Pick date & time" autocomplete="off" required>
                             <div class="invalid-feedback" data-error-for="start_at"></div>
                         </div>
                         <div class="lms-diary-field">
                             <label class="lms-diary-label" for="diary_end_at">End</label>
-                            <input type="datetime-local" class="form-control lms-diary-input" id="diary_end_at" name="end_at" step="300" required>
+                            <input type="text" class="form-control lms-diary-input lms-diary-datetime-input" id="diary_end_at" name="end_at" placeholder="Pick date & time" autocomplete="off" required>
                             <div class="invalid-feedback" data-error-for="end_at"></div>
                         </div>
                     </div>
@@ -154,7 +153,7 @@
                                 </div>
                                 <div class="lms-diary-field">
                                     <label for="diary_repeat_until" class="lms-diary-label">Until</label>
-                                    <input type="date" class="form-control lms-diary-input" id="diary_repeat_until" name="repeat_until">
+                                    <input type="text" class="form-control lms-diary-input lms-diary-date-input" id="diary_repeat_until" name="repeat_until" placeholder="Pick end date" autocomplete="off">
                                     <div class="invalid-feedback" data-error-for="repeat_until"></div>
                                 </div>
                             </div>

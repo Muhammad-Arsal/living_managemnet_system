@@ -10,7 +10,7 @@
                     <div class="lms-page-header__copy">
                         <p class="lms-page-header__eyebrow">Settings</p>
                         <h5 class="lms-page-header__title">Event Types</h5>
-                        <p class="lms-page-header__subtitle">Colour-coded types used when creating diary entries.</p>
+                        <p class="lms-page-header__subtitle">Types used when creating diary entries. Diary colours come from each staff member’s profile.</p>
                     </div>
                     <a href="{{ route('admin.settings.event-types.create') }}" class="btn btn-primary lms-btn-add">
                         <i class="iconify" data-icon="bx:bx-plus"></i>
@@ -24,7 +24,6 @@
                                 <thead>
                                     <tr>
                                         <th>Name</th>
-                                        <th class="d-none d-sm-table-cell">Colour</th>
                                         <th>Status</th>
                                         <th class="d-none d-md-table-cell">Order</th>
                                         <th class="text-end">Actions</th>
@@ -34,12 +33,8 @@
                                     @foreach ($eventTypes as $eventType)
                                         <tr>
                                             <td>
-                                                <span class="d-inline-flex align-items-center gap-2">
-                                                    <span class="d-inline-block rounded-circle flex-shrink-0" style="width: 0.75rem; height: 0.75rem; background-color: {{ $eventType->color }};" aria-hidden="true"></span>
-                                                    <span class="lms-person__name">{{ $eventType->name }}</span>
-                                                </span>
+                                                <span class="lms-person__name">{{ $eventType->name }}</span>
                                             </td>
-                                            <td class="d-none d-sm-table-cell"><code>{{ $eventType->color }}</code></td>
                                             <td>
                                                 @if ($eventType->is_active)
                                                     <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Active</span>

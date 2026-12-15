@@ -28,7 +28,6 @@ class UpdateEventTypeRequest extends FormRequest
                 'max:100',
                 Rule::unique('event_types', 'name')->ignore($eventType),
             ],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'is_active' => ['required', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
         ];

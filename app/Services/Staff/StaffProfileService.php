@@ -34,6 +34,9 @@ class StaffProfileService
             'phone' => $data['phone'] ?? null,
             'job_title' => $data['job_title'] ?? null,
             'bio' => $data['bio'] ?? null,
+            'diary_color' => isset($data['diary_color'])
+                ? strtoupper((string) $data['diary_color'])
+                : null,
         ];
 
         if (($data['avatar'] ?? null) instanceof UploadedFile) {

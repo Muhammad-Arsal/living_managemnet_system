@@ -57,6 +57,8 @@ class StaffController extends Controller
 
     public function edit(Staff $staff): View
     {
+        $staff->loadMissing('profile');
+
         return view('backend::admin.staff.edit', compact('staff'));
     }
 

@@ -3,6 +3,7 @@
 @section('title', 'Diary')
 
 @section('styles')
+    <link rel="stylesheet" href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/backend/diary-calendar.css') }}?v={{ filemtime(public_path('css/backend/diary-calendar.css')) }}">
 @endsection
 
@@ -44,7 +45,7 @@
                         @foreach ($eventTypes as $eventType)
                             <li>
                                 <button type="button" class="lms-diary__legend-item" data-type-toggle="{{ $eventType->id }}" aria-pressed="true" title="Show or hide {{ $eventType->name }}">
-                                    <span class="lms-diary__swatch" style="--lms-swatch: {{ $eventType->color }};" aria-hidden="true"></span>
+                                    <span class="lms-diary__swatch" style="--lms-swatch: #94a3b8;" aria-hidden="true"></span>
                                     <span class="lms-diary__legend-name">{{ $eventType->name }}</span>
                                 </button>
                             </li>
@@ -103,6 +104,7 @@
     @else
         <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
     @endif
+    <script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
     @php
         $diaryConfig = [
             'mode' => $mode->value,

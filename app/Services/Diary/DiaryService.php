@@ -8,6 +8,7 @@ use App\Enums\DiaryNotificationPreference;
 use App\Enums\DiaryRecurrenceFrequency;
 use App\Jobs\SendDiaryAssignmentNotificationsJob;
 use App\Models\DiaryEntry;
+use App\Models\Staff;
 use App\Repositories\Contracts\AdminRepositoryInterface;
 use App\Repositories\Contracts\DiaryEntryRepositoryInterface;
 use App\Repositories\Contracts\EventTypeRepositoryInterface;
@@ -73,7 +74,6 @@ class DiaryService
             'event_type' => [
                 'id' => $eventType?->id,
                 'name' => $eventType?->name,
-                'color' => $eventType?->color,
                 'is_active' => (bool) $eventType?->is_active,
             ],
             'start_at' => $entry->start_at->format('Y-m-d\TH:i'),
@@ -313,12 +313,15 @@ class DiaryService
      */
     private function toCalendarEvent(DiaryEntry $entry, Model $viewer): array
     {
-        $color = $entry->eventType?->color ?: '#64748B';
+        $eventTypeName = $entry->eventType?->name ?? 'Event';
         $note = trim((string) $entry->note);
+        $notePreview = $note !== '' ? Str::limit(Str::before($note, "\n"), 160) : null;
+        $color = $this->calendarColorFor($entry);
 
         return [
             'id' => (string) $entry->id,
-            'title' => $entry->eventType?->name ?? 'Event',
+            // Prefer the note so it is visible on the chip without opening the modal.
+            'title' => $notePreview ?: $eventTypeName,
             'start' => $entry->start_at->format('Y-m-d\TH:i:s'),
             'end' => $entry->end_at->format('Y-m-d\TH:i:s'),
             'backgroundColor' => $color,
@@ -326,8 +329,8 @@ class DiaryService
             'textColor' => $this->readableTextColor($color),
             'extendedProps' => [
                 'event_type_id' => $entry->event_type_id,
-                'event_type' => $entry->eventType?->name,
-                'note' => $note !== '' ? Str::limit(Str::before($note, "\n"), 80) : null,
+                'event_type' => $eventTypeName,
+                'note' => $notePreview,
                 'is_private' => $entry->is_private,
                 'in_series' => $entry->series_uuid !== null,
                 'creator_name' => $entry->creator?->name,
@@ -335,6 +338,57 @@ class DiaryService
                 'can_edit' => $this->diaryAccessService->canMutateVisible($viewer, $entry),
             ],
         ];
+    }
+
+    /**
+     * Diary colours follow staff, not event type.
+     * Prefer the staff creator; otherwise the first assigned staff member.
+     */
+    private function calendarColorFor(DiaryEntry $entry): string
+    {
+        $staff = $this->staffColourSource($entry);
+
+        if ($staff instanceof Staff) {
+            $staff->loadMissing('profile');
+            $staffColor = strtoupper(trim((string) ($staff->profile?->diary_color ?? '')));
+
+            if (preg_match('/^#[0-9A-F]{6}$/', $staffColor) === 1) {
+                return $staffColor;
+            }
+
+            return $this->defaultDiaryColorForStaff((int) $staff->getKey());
+        }
+
+        return '#64748B';
+    }
+
+    private function staffColourSource(DiaryEntry $entry): ?Staff
+    {
+        $creator = $entry->creator;
+
+        if ($creator instanceof Staff) {
+            return $creator;
+        }
+
+        $entry->loadMissing('assignedStaff.profile');
+
+        return $entry->assignedStaff->first();
+    }
+
+    private function defaultDiaryColorForStaff(int $staffId): string
+    {
+        $palette = [
+            '#2563EB',
+            '#0EA5E9',
+            '#10B981',
+            '#F59E0B',
+            '#EF4444',
+            '#8B5CF6',
+            '#EC4899',
+            '#14B8A6',
+        ];
+
+        return $palette[($staffId - 1) % count($palette)];
     }
 
     private function readableTextColor(string $hex): string

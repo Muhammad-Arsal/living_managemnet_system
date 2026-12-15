@@ -97,7 +97,7 @@
                                 </div>
                             </div>
 
-                            <div class="mb-0">
+                            <div class="mb-3">
                                 <label for="bio" class="form-label">Bio</label>
                                 <textarea class="form-control @error('bio') is-invalid @enderror"
                                     id="bio" name="bio" rows="3"
@@ -105,6 +105,36 @@
                                 @error('bio')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                            </div>
+
+                            @php
+                                $diaryColor = strtoupper((string) old('diary_color', $staff->profile?->diary_color ?: '#2563EB'));
+                                if (! preg_match('/^#[0-9A-F]{6}$/', $diaryColor)) {
+                                    $diaryColor = '#2563EB';
+                                }
+                            @endphp
+                            <div class="mb-0">
+                                <label for="diary_color" class="form-label">Diary colour</label>
+                                <div class="input-group has-validation" style="max-width: 18rem;">
+                                    <input type="color"
+                                        class="form-control form-control-color flex-grow-0"
+                                        id="diary_color_picker"
+                                        value="{{ $diaryColor }}"
+                                        title="Choose diary colour"
+                                        aria-label="Choose diary colour"
+                                        style="width: 3.25rem;">
+                                    <input type="text"
+                                        class="form-control text-uppercase @error('diary_color') is-invalid @enderror"
+                                        id="diary_color"
+                                        name="diary_color"
+                                        maxlength="7"
+                                        placeholder="#2563EB"
+                                        value="{{ $diaryColor }}">
+                                    @error('diary_color')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="form-text">Your diary events use this colour on the calendar so colleagues can tell staff apart.</div>
                             </div>
                         </div>
 
@@ -148,4 +178,28 @@
 
 @section('scripts')
     <script src="{{ asset('vendor/sneat/js/pages-account-settings-account.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var picker = document.getElementById('diary_color_picker');
+            var hex = document.getElementById('diary_color');
+            if (!picker || !hex) {
+                return;
+            }
+
+            picker.addEventListener('input', function () {
+                hex.value = picker.value.toUpperCase();
+            });
+
+            hex.addEventListener('input', function () {
+                var value = hex.value.trim();
+                if (value !== '' && value.charAt(0) !== '#') {
+                    value = '#' + value;
+                }
+                if (/^#[0-9A-Fa-f]{6}$/.test(value)) {
+                    picker.value = value.toLowerCase();
+                    hex.value = value.toUpperCase();
+                }
+            });
+        });
+    </script>
 @endsection
