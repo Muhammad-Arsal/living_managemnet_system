@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             DemoDataSeeder::class,
             ReferralSeeder::class,
             MaintenanceSeeder::class,
+            SupportVisitSeeder::class,
         ]);
     }
 }
