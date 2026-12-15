@@ -35,6 +35,7 @@
             @yield('content')
         </div>
     </div>
+    <script src="{{ asset('js/backend/form-submit-guard.js') }}?v={{ filemtime(public_path('js/backend/form-submit-guard.js')) }}"></script>
     @yield('scripts')
 </body>
 

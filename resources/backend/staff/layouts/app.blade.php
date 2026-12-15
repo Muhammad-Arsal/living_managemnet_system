@@ -58,7 +58,8 @@
     @include('backend::layouts.partials.sneat-layout-fix')
     <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
     <script src="{{ asset('js/backend/alerts.js') }}"></script>
-    <script src="{{ asset('js/backend/confirm-modal.js') }}"></script>
+    <script src="{{ asset('js/backend/form-submit-guard.js') }}?v={{ filemtime(public_path('js/backend/form-submit-guard.js')) }}"></script>
+    <script src="{{ asset('js/backend/confirm-modal.js') }}?v={{ filemtime(public_path('js/backend/confirm-modal.js')) }}"></script>
 
     @yield('scripts')
 </body>

@@ -20,6 +20,8 @@ class Tenant extends Model implements Auditable
         'last_name',
         'mobile_number',
         'email',
+        'date_of_birth',
+        'national_insurance_number',
         'address_line_1',
         'address_line_2',
         'address_line_3',
@@ -28,6 +30,13 @@ class Tenant extends Model implements Auditable
         'postcode',
         'country',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'date_of_birth' => 'date',
+        ];
+    }
 
     public function tenancies(): HasMany
     {

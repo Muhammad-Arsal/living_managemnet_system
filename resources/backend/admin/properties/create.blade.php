@@ -33,6 +33,8 @@
                     @endif
                     <form action="{{ panel_route('properties.store') }}" method="POST" enctype="multipart/form-data" id="property-create-form">
                         @csrf
+                        <input type="hidden" name="form_token" value="{{ old('form_token', $formToken) }}">
+                        <input type="hidden" name="draft_token" value="{{ old('draft_token', $draftToken) }}">
                         <div class="property-form-section">
                             <h6 class="property-form-section__title">Overview</h6>
                             <div class="row">
@@ -116,13 +118,45 @@
                         </div>
                         <div class="property-form-section">
                             <h6 class="property-form-section__title">Images</h6>
-                            <p class="text-muted small">You can upload as many photos as you need (JPG, PNG or WebP, {{ (int) config('properties.images.max_kilobytes') / 1024 }}MB each).</p>
+                            <p class="text-muted small">You can upload as many photos as you need (JPG, PNG or WebP, {{ (int) config('properties.images.max_kilobytes') / 1024 }}MB each). Uploaded files are kept if validation fails.</p>
+                            @if (! empty($draftFiles['images']))
+                                <div class="lms-retained-files mb-3">
+                                    <p class="lms-retained-files__label mb-2">Kept from your last attempt</p>
+                                    <ul class="lms-retained-files__list list-unstyled mb-0">
+                                        @foreach ($draftFiles['images'] as $file)
+                                            <li class="lms-retained-files__item">
+                                                <label class="lms-retained-files__check">
+                                                    <input type="checkbox" name="remove_draft_images[]" value="{{ $file['id'] }}">
+                                                    <span>Remove</span>
+                                                </label>
+                                                <a href="{{ panel_route('properties.drafts.show', ['token' => old('draft_token', $draftToken), 'type' => 'images', 'id' => $file['id']]) }}" target="_blank" rel="noopener">{{ $file['original_name'] }}</a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
                             <input type="file" name="images[]" id="images" class="form-control mb-3 @error('images') is-invalid @enderror @error('images.*') is-invalid @enderror" accept="image/jpeg,image/png,image/webp" multiple>
                             @error('images')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                             @error('images.*')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                         </div>
                         <div class="property-form-section">
                             <h6 class="property-form-section__title">Documents</h6>
+                            @if (! empty($draftFiles['documents']))
+                                <div class="lms-retained-files mb-3">
+                                    <p class="lms-retained-files__label mb-2">Kept from your last attempt</p>
+                                    <ul class="lms-retained-files__list list-unstyled mb-0">
+                                        @foreach ($draftFiles['documents'] as $file)
+                                            <li class="lms-retained-files__item">
+                                                <label class="lms-retained-files__check">
+                                                    <input type="checkbox" name="remove_draft_documents[]" value="{{ $file['id'] }}">
+                                                    <span>Remove</span>
+                                                </label>
+                                                <a href="{{ panel_route('properties.drafts.show', ['token' => old('draft_token', $draftToken), 'type' => 'documents', 'id' => $file['id']]) }}" target="_blank" rel="noopener">{{ $file['original_name'] }}</a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
                             @include('backend::admin.partials.documents-field')
                         </div>
                         <div class="property-form-actions">

@@ -25,7 +25,19 @@ class StoreTenantRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:100'],
             'mobile_number' => ['required', 'string', 'max:32'],
             'email' => ['required', 'email', 'max:255', Rule::unique('tenants', 'email')],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
+            'national_insurance_number' => ['nullable', 'string', 'max:15', 'regex:/^[A-Za-z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-Da-d]$/'],
         ], $this->documentRules());
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'national_insurance_number.regex' => 'Enter a valid National Insurance number (e.g. QQ 12 34 56 C).',
+        ];
     }
 
     /**

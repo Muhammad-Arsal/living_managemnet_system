@@ -21,19 +21,42 @@ class PropertyService
         private readonly TenancyRepositoryInterface $tenancyRepository,
         private readonly DocumentService $documentService,
         private readonly RoomService $roomService,
+        private readonly PropertyDraftUploadService $draftUploads,
     ) {}
 
     public function store(array $data): Property
     {
         $mode = RentalMode::from($data['rental_mode']);
+        $draftToken = isset($data['draft_token']) ? (string) $data['draft_token'] : '';
 
-        return DB::transaction(function () use ($data, $mode) {
+        if ($draftToken !== '') {
+            $this->draftUploads->remove(
+                $draftToken,
+                array_values(array_filter((array) ($data['remove_draft_images'] ?? []))),
+                array_values(array_filter((array) ($data['remove_draft_documents'] ?? []))),
+            );
+        }
+
+        $images = array_merge(
+            $draftToken !== '' ? $this->draftUploads->imagesAsUploads($draftToken) : [],
+            array_values(array_filter($data['images'] ?? [])),
+        );
+        $documents = array_merge(
+            $draftToken !== '' ? $this->draftUploads->documentsAsUploads($draftToken) : [],
+            array_values(array_filter($data['documents'] ?? [])),
+        );
+
+        return DB::transaction(function () use ($data, $mode, $images, $documents, $draftToken) {
             $property = $this->propertyRepository->create($this->payload($data));
-            $this->storeImages($property, $data['images'] ?? []);
-            $this->documentService->storeMany($property, $data['documents'] ?? []);
+            $this->storeImages($property, $images);
+            $this->documentService->storeMany($property, $documents);
 
             if ($mode === RentalMode::PerRoom) {
                 $this->roomService->createMany($property, $data['rooms'] ?? []);
+            }
+
+            if ($draftToken !== '') {
+                $this->draftUploads->forget($draftToken);
             }
 
             return $property->load(['images', 'documents', 'rooms']);

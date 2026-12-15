@@ -50,6 +50,17 @@ document.addEventListener('DOMContentLoaded', function () {
     form.setAttribute('data-confirm-skip', '1');
     pendingForm = null;
     modal.hide();
+
+    // requestSubmit fires a submit event so the global guard can lock the form.
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+      return;
+    }
+
+    // Native submit() skips the submit event — lock explicitly, then submit.
+    if (window.LmsFormSubmitGuard && typeof window.LmsFormSubmitGuard.lock === 'function') {
+      window.LmsFormSubmitGuard.lock(form, submitEl);
+    }
     form.submit();
   });
 

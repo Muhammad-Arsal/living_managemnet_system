@@ -32,5 +32,12 @@ Route::prefix('staff')->name('staff.')->middleware('auth:staff')->group(function
     Route::delete('properties/{property}/documents/{document}', [PropertyController::class, 'destroyDocument'])
         ->name('properties.documents.destroy');
 
+    Route::get('properties/drafts/{token}/{type}/{id}', [PropertyController::class, 'showDraftFile'])
+        ->whereUuid('token')
+        ->whereIn('type', ['images', 'documents'])
+        ->whereUuid('id')
+        ->name('properties.drafts.show');
+
     Route::resource('properties', PropertyController::class)->except(['show']);
 });
+

@@ -97,20 +97,75 @@
                                             <td class="d-none d-md-table-cell">{{ $property->propertyType?->name ?? '—' }}</td>
                                             <td class="d-none d-lg-table-cell">{{ $property->rental_mode->label() }}</td>
                                             <td>
-                                                @if ($property->isPartiallyOccupied())
-                                                    <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>Partial</span>
-                                                    <div class="small text-muted">{{ $property->occupancySummary() }}</div>
-                                                @elseif ($property->isOccupied())
-                                                    <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>{{ $property->isPerRoom() ? 'Fully occupied' : 'Occupied' }}</span>
-                                                @else
-                                                    <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Vacant</span>
-                                                @endif
+                                                @php
+                                                    $occupants = [];
+                                                    if ($property->isPerRoom()) {
+                                                        foreach ($property->rooms as $room) {
+                                                            $tenancy = $room->currentTenancy;
+                                                            if (! $tenancy?->tenant) {
+                                                                continue;
+                                                            }
+                                                            $occupants[] = [
+                                                                'name' => $tenancy->tenant->full_name,
+                                                                'email' => $tenancy->tenant->email,
+                                                                'location' => $room->name,
+                                                                'started' => $tenancy->started_on?->format('d M Y'),
+                                                                'url' => panel_route('tenants.edit', $tenancy->tenant),
+                                                            ];
+                                                        }
+                                                    } elseif ($property->currentTenancy?->tenant) {
+                                                        $tenancy = $property->currentTenancy;
+                                                        $occupants[] = [
+                                                            'name' => $tenancy->tenant->full_name,
+                                                            'email' => $tenancy->tenant->email,
+                                                            'location' => 'Whole property',
+                                                            'started' => $tenancy->started_on?->format('d M Y'),
+                                                            'url' => panel_route('tenants.edit', $tenancy->tenant),
+                                                        ];
+                                                    }
+                                                @endphp
+                                                <button type="button"
+                                                    class="lms-occupancy-trigger"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#propertyOccupancyModal"
+                                                    data-property-name="{{ $property->name }}"
+                                                    data-occupancy-label="{{ $property->occupancySummary() }}"
+                                                    data-occupants='@json($occupants)'
+                                                    title="View who lives here">
+                                                    @if ($property->isPartiallyOccupied())
+                                                        <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>Partial</span>
+                                                    @elseif ($property->isOccupied())
+                                                        <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>{{ $property->isPerRoom() ? 'Fully occupied' : 'Occupied' }}</span>
+                                                    @else
+                                                        <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Vacant</span>
+                                                    @endif
+                                                </button>
                                             </td>
                                             <td class="d-none d-xl-table-cell">
                                                 @if ($property->isPerRoom())
-                                                    {{ $property->occupancySummary() }}
+                                                    <button type="button"
+                                                        class="lms-occupancy-link"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#propertyOccupancyModal"
+                                                        data-property-name="{{ $property->name }}"
+                                                        data-occupancy-label="{{ $property->occupancySummary() }}"
+                                                        data-occupants='@json($occupants)'
+                                                        title="View who lives here">
+                                                        {{ $property->occupancySummary() }}
+                                                    </button>
+                                                @elseif ($property->currentTenancy?->tenant)
+                                                    <button type="button"
+                                                        class="lms-occupancy-link"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#propertyOccupancyModal"
+                                                        data-property-name="{{ $property->name }}"
+                                                        data-occupancy-label="{{ $property->occupancySummary() }}"
+                                                        data-occupants='@json($occupants)'
+                                                        title="View who lives here">
+                                                        {{ $property->currentTenancy->tenant->full_name }}
+                                                    </button>
                                                 @else
-                                                    {{ $property->currentTenancy?->tenant?->full_name ?? '—' }}
+                                                    —
                                                 @endif
                                             </td>
                                             <td class="text-end">
@@ -177,18 +232,75 @@
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="propertyOccupancyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="propertyOccupancyTitle">Occupancy</h5>
+                        <p class="text-muted small mb-0" id="propertyOccupancyLabel"></p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="propertyOccupancyBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @section('scripts')
     <script>
         (function() {
-            var modalEl = document.getElementById('deletePropertyModal');
-            if (!modalEl) return;
-            modalEl.addEventListener('show.bs.modal', function(event) {
+            var deleteModal = document.getElementById('deletePropertyModal');
+            if (deleteModal) {
+                deleteModal.addEventListener('show.bs.modal', function(event) {
+                    var button = event.relatedTarget;
+                    if (!button) return;
+                    document.getElementById('deletePropertyForm').action = button.getAttribute('data-delete-url');
+                    document.getElementById('deletePropertyName').textContent = button.getAttribute('data-property-name') || 'this property';
+                });
+            }
+
+            var occupancyModal = document.getElementById('propertyOccupancyModal');
+            if (!occupancyModal) return;
+
+            occupancyModal.addEventListener('show.bs.modal', function(event) {
                 var button = event.relatedTarget;
                 if (!button) return;
-                document.getElementById('deletePropertyForm').action = button.getAttribute('data-delete-url');
-                document.getElementById('deletePropertyName').textContent = button.getAttribute('data-property-name') || 'this property';
+
+                var title = document.getElementById('propertyOccupancyTitle');
+                var label = document.getElementById('propertyOccupancyLabel');
+                var body = document.getElementById('propertyOccupancyBody');
+                var occupants = [];
+
+                try {
+                    occupants = JSON.parse(button.getAttribute('data-occupants') || '[]');
+                } catch (e) {
+                    occupants = [];
+                }
+
+                title.textContent = button.getAttribute('data-property-name') || 'Property';
+                label.textContent = button.getAttribute('data-occupancy-label') || '';
+
+                if (!occupants.length) {
+                    body.innerHTML = '<div class="lms-empty-state py-4"><p class="mb-0">No one is currently living at this property.</p></div>';
+                    return;
+                }
+
+                body.innerHTML = occupants.map(function(occupant) {
+                    var meta = [occupant.location, occupant.started ? ('since ' + occupant.started) : null]
+                        .filter(Boolean)
+                        .join(' · ');
+                    return '<div class="lms-occupancy-person">' +
+                        '<div class="lms-occupancy-person__meta">' +
+                        '<a href="' + (occupant.url || '#') + '" class="lms-occupancy-person__name">' + (occupant.name || 'Tenant') + '</a>' +
+                        '<div class="small text-muted">' + (occupant.email || '') + (meta ? (' · ' + meta) : '') + '</div>' +
+                        '</div></div>';
+                }).join('');
             });
         })();
     </script>

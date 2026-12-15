@@ -115,6 +115,16 @@
                                             <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email', $tenant->email) }}">
                                             @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="date_of_birth" class="form-label">Date of birth</label>
+                                            <input type="date" class="form-control @error('date_of_birth') is-invalid @enderror" id="date_of_birth" name="date_of_birth" value="{{ old('date_of_birth', $tenant->date_of_birth?->toDateString()) }}" max="{{ now()->subDay()->toDateString() }}">
+                                            @error('date_of_birth')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="national_insurance_number" class="form-label">National Insurance number</label>
+                                            <input type="text" class="form-control @error('national_insurance_number') is-invalid @enderror" id="national_insurance_number" name="national_insurance_number" value="{{ old('national_insurance_number', $tenant->national_insurance_number) }}" placeholder="QQ 12 34 56 C" autocomplete="off">
+                                            @error('national_insurance_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="property-form-section">

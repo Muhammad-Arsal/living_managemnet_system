@@ -9,7 +9,9 @@ use App\Models\PropertyType;
 use App\Models\Room;
 use App\Models\Tenancy;
 use App\Models\Tenant;
+use App\Services\Admin\OneTimeFormTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class RoomTenancyTest extends TestCase
@@ -36,7 +38,7 @@ class RoomTenancyTest extends TestCase
     public function test_create_whole_property_has_no_rooms(): void
     {
         $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.store'), $this->propertyPayload())
+            ->post(route('admin.properties.store'), $this->propertyStorePayload())
             ->assertRedirect(route('admin.properties.index'));
 
         $property = Property::query()->first();
@@ -49,7 +51,7 @@ class RoomTenancyTest extends TestCase
     {
         $this->actingAs($this->admin, 'admin')
             ->from(route('admin.properties.create'))
-            ->post(route('admin.properties.store'), $this->propertyPayload([
+            ->post(route('admin.properties.store'), $this->propertyStorePayload([
                 'rental_mode' => 'per_room',
             ]))
             ->assertRedirect()
@@ -59,7 +61,7 @@ class RoomTenancyTest extends TestCase
     public function test_create_per_room_with_rooms_persists_rooms(): void
     {
         $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.store'), $this->propertyPayload([
+            ->post(route('admin.properties.store'), $this->propertyStorePayload([
                 'rental_mode' => 'per_room',
                 'rooms' => [
                     ['name' => 'Room 1'],
@@ -377,6 +379,17 @@ class RoomTenancyTest extends TestCase
             'postcode' => 'LS1 1AA',
             'country' => 'United Kingdom',
         ], $overrides);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function propertyStorePayload(array $overrides = []): array
+    {
+        return array_merge($this->propertyPayload($overrides), [
+            'form_token' => app(OneTimeFormTokenService::class)->issue('property_create'),
+            'draft_token' => (string) Str::uuid(),
+        ]);
     }
 
     private function createProperty(): Property

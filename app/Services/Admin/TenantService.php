@@ -67,11 +67,18 @@ class TenantService
      */
     private function payload(array $data): array
     {
+        $ni = $data['national_insurance_number'] ?? null;
+        if (is_string($ni)) {
+            $ni = strtoupper(preg_replace('/\s+/', '', $ni) ?: '') ?: null;
+        }
+
         return [
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'mobile_number' => $data['mobile_number'],
             'email' => $data['email'],
+            'date_of_birth' => $data['date_of_birth'] ?? null,
+            'national_insurance_number' => $ni,
         ];
     }
 }

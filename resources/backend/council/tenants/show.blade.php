@@ -31,6 +31,21 @@
                     </div>
                 </div>
                 <div class="card-body">
+                    <dl class="lms-facts mb-4">
+                        <div>
+                            <dt>Email</dt>
+                            <dd>{{ $tenant->email }}</dd>
+                        </div>
+                        <div>
+                            <dt>Date of birth</dt>
+                            <dd>{{ $tenant->date_of_birth?->format('d M Y') ?? '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt>National Insurance number</dt>
+                            <dd>{{ $tenant->national_insurance_number ?? '—' }}</dd>
+                        </div>
+                    </dl>
+
                     @if ($current)
                         <dl class="lms-facts">
                             <div>

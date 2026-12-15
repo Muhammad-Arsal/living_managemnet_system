@@ -18,13 +18,17 @@ use App\Repositories\Contracts\PropertyRepositoryInterface;
 use App\Repositories\Contracts\PropertyTypeRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Services\Admin\DocumentService;
+use App\Services\Admin\OneTimeFormTokenService;
+use App\Services\Admin\PropertyDraftUploadService;
 use App\Services\Admin\PropertyService;
 use App\Services\Admin\TenancyService;
 use App\Services\Maintenance\MaintenanceJobService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PropertyController extends Controller
@@ -39,6 +43,8 @@ class PropertyController extends Controller
         private readonly PropertyTypeRepositoryInterface $propertyTypeRepository,
         private readonly TenantRepositoryInterface $tenantRepository,
         private readonly MaintenanceJobService $maintenance,
+        private readonly PropertyDraftUploadService $draftUploads,
+        private readonly OneTimeFormTokenService $formTokens,
     ) {}
 
     public function index(Request $request): View
@@ -63,17 +69,53 @@ class PropertyController extends Controller
     public function create(): View
     {
         $propertyTypes = $this->propertyTypeRepository->listActive();
+        $formToken = old('form_token') ?: $this->formTokens->issue('property_create');
+        $draftToken = old('draft_token') ?: (string) Str::uuid();
+        $draftFiles = $this->draftUploads->get($draftToken);
 
-        return view('backend::admin.properties.create', compact('propertyTypes'));
+        return view('backend::admin.properties.create', compact(
+            'propertyTypes',
+            'formToken',
+            'draftToken',
+            'draftFiles',
+        ));
     }
 
     public function store(StorePropertyRequest $request): RedirectResponse
     {
-        $this->propertyService->store($request->validated());
+        $formToken = (string) $request->validated('form_token');
+
+        if (! $this->formTokens->consume('property_create', $formToken)) {
+            return redirect()
+                ->route($this->panelRouteName('properties.index'))
+                ->with('info', 'This property was already submitted. Use Add Property if you need to create another.');
+        }
+
+        try {
+            $this->propertyService->store($request->validated());
+        } catch (\Throwable $exception) {
+            $this->formTokens->restore('property_create', $formToken);
+            throw $exception;
+        }
 
         return redirect()
             ->route($this->panelRouteName('properties.index'))
             ->with('success', 'Property created successfully.');
+    }
+
+    public function showDraftFile(string $token, string $type, string $id): BinaryFileResponse
+    {
+        abort_unless(in_array($type, ['images', 'documents'], true), 404);
+
+        $meta = $this->draftUploads->findMeta($token, $type, $id);
+        $path = $this->draftUploads->absolutePath($token, $type, $id);
+
+        abort_unless($meta !== null && $path !== null, 404);
+
+        return response()->file($path, [
+            'Content-Type' => $meta['mime_type'] ?? 'application/octet-stream',
+            'Content-Disposition' => 'inline; filename="'.addslashes($meta['original_name'] ?? basename($path)).'"',
+        ]);
     }
 
     public function edit(Property $property): View

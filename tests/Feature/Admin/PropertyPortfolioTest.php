@@ -7,9 +7,11 @@ use App\Models\Property;
 use App\Models\PropertyType;
 use App\Models\Tenancy;
 use App\Models\Tenant;
+use App\Services\Admin\OneTimeFormTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PropertyPortfolioTest extends TestCase
@@ -64,12 +66,17 @@ class PropertyPortfolioTest extends TestCase
     public function test_admin_can_create_tenant(): void
     {
         $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.tenants.store'), $this->tenantPayload())
+            ->post(route('admin.tenants.store'), $this->tenantPayload([
+                'date_of_birth' => '1990-05-15',
+                'national_insurance_number' => 'QQ 12 34 56 C',
+            ]))
             ->assertRedirect(route('admin.tenants.index'));
 
         $this->assertDatabaseHas('tenants', [
             'email' => 'jane.tenant@example.com',
             'mobile_number' => '07123456789',
+            'date_of_birth' => '1990-05-15',
+            'national_insurance_number' => 'QQ123456C',
         ]);
         $this->assertDatabaseMissing('tenants', [
             'email' => 'jane.tenant@example.com',
@@ -163,7 +170,7 @@ class PropertyPortfolioTest extends TestCase
         Storage::fake('public');
 
         $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.store'), $this->propertyPayload([
+            ->post(route('admin.properties.store'), $this->propertyStorePayload([
                 'images' => [
                     UploadedFile::fake()->image('front.jpg'),
                     UploadedFile::fake()->image('kitchen.png'),
@@ -177,12 +184,103 @@ class PropertyPortfolioTest extends TestCase
         Storage::disk('public')->assertExists($property->images->first()->path);
     }
 
+    public function test_property_create_keeps_uploads_when_validation_fails(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+
+        $draftToken = (string) Str::uuid();
+        $formToken = app(OneTimeFormTokenService::class)->issue('property_create');
+
+        $this->actingAs($this->admin, 'admin')
+            ->from(route('admin.properties.create'))
+            ->post(route('admin.properties.store'), $this->propertyPayload([
+                'property_type_id' => null,
+                'form_token' => $formToken,
+                'draft_token' => $draftToken,
+                'images' => [
+                    UploadedFile::fake()->image('front.jpg'),
+                ],
+                'documents' => [
+                    UploadedFile::fake()->create('epc.pdf', 120, 'application/pdf'),
+                ],
+            ]))
+            ->assertRedirect(route('admin.properties.create'))
+            ->assertSessionHasErrors('property_type_id');
+
+        $draft = session('property_create_drafts.'.$draftToken);
+        $this->assertIsArray($draft);
+        $this->assertCount(1, $draft['images'] ?? []);
+        $this->assertCount(1, $draft['documents'] ?? []);
+        Storage::disk('local')->assertExists($draft['images'][0]['path']);
+        Storage::disk('local')->assertExists($draft['documents'][0]['path']);
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.properties.store'), $this->propertyPayload([
+                'form_token' => $formToken,
+                'draft_token' => $draftToken,
+            ]))
+            ->assertRedirect(route('admin.properties.index'))
+            ->assertSessionHasNoErrors();
+
+        $property = Property::query()->first();
+        $this->assertNotNull($property);
+        $this->assertSame(1, $property->images()->count());
+        $this->assertSame(1, $property->documents()->count());
+        $this->assertSame('front.jpg', $property->images->first()->original_name);
+        $this->assertSame('epc.pdf', $property->documents->first()->original_name);
+    }
+
+    public function test_reusing_property_create_form_token_does_not_duplicate(): void
+    {
+        $payload = $this->propertyStorePayload();
+        $formToken = $payload['form_token'];
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.properties.store'), $payload)
+            ->assertRedirect(route('admin.properties.index'));
+
+        $this->assertSame(1, Property::query()->count());
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.properties.store'), array_merge($this->propertyPayload([
+                'name' => 'Duplicate Attempt',
+            ]), [
+                'form_token' => $formToken,
+                'draft_token' => (string) Str::uuid(),
+            ]))
+            ->assertRedirect(route('admin.properties.index'))
+            ->assertSessionHas('info');
+
+        $this->assertSame(1, Property::query()->count());
+    }
+
+    public function test_property_index_occupancy_is_clickable(): void
+    {
+        $property = $this->createProperty();
+        $tenant = $this->createTenant();
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.properties.tenancies.store', $property), [
+                'tenant_id' => $tenant->id,
+                'started_on' => '2026-01-01',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.properties.index'))
+            ->assertOk()
+            ->assertSee('propertyOccupancyModal', false)
+            ->assertSee('lms-occupancy-trigger', false)
+            ->assertSee($tenant->full_name);
+    }
+
     public function test_admin_can_create_property_with_documents(): void
     {
         Storage::fake('local');
 
         $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.store'), $this->propertyPayload([
+            ->post(route('admin.properties.store'), $this->propertyStorePayload([
                 'documents' => [
                     UploadedFile::fake()->create('epc.pdf', 200, 'application/pdf'),
                     UploadedFile::fake()->create('floorplan.png', 40, 'image/png'),
@@ -206,7 +304,7 @@ class PropertyPortfolioTest extends TestCase
         Storage::fake('local');
 
         $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.store'), $this->propertyPayload([
+            ->post(route('admin.properties.store'), $this->propertyStorePayload([
                 'images' => [
                     UploadedFile::fake()->image('front.jpg'),
                 ],
@@ -231,7 +329,7 @@ class PropertyPortfolioTest extends TestCase
 
         $this->actingAs($this->admin, 'admin')
             ->put(route('admin.properties.update', $property), $this->propertyPayload([
-                'name' => '12 High Street — Updated',
+                'name' => '12 High Street � Updated',
             ]))
             ->assertRedirect(route('admin.properties.edit', ['property' => $property, 'tab' => 'overview']))
             ->assertSessionHasNoErrors();
@@ -245,7 +343,7 @@ class PropertyPortfolioTest extends TestCase
             ->assertRedirect(route('admin.properties.edit', ['property' => $property, 'tab' => 'images']));
 
         $property->refresh()->load(['images', 'documents', 'currentTenancy']);
-        $this->assertSame('12 High Street — Updated', $property->name);
+        $this->assertSame('12 High Street � Updated', $property->name);
         $this->assertSame(2, $property->images()->count());
         $this->assertTrue($property->images->contains('path', $existingImagePath));
         $this->assertSame(1, $property->documents()->count());
@@ -337,7 +435,7 @@ class PropertyPortfolioTest extends TestCase
         Storage::fake('public');
 
         $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.store'), $this->propertyPayload([
+            ->post(route('admin.properties.store'), $this->propertyStorePayload([
                 'images' => [
                     UploadedFile::fake()->image('front.jpg'),
                 ],
@@ -369,7 +467,7 @@ class PropertyPortfolioTest extends TestCase
         Storage::fake('public');
 
         $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.store'), $this->propertyPayload([
+            ->post(route('admin.properties.store'), $this->propertyStorePayload([
                 'images' => [
                     UploadedFile::fake()->image('front.jpg'),
                     UploadedFile::fake()->image('kitchen.png'),
@@ -612,7 +710,7 @@ class PropertyPortfolioTest extends TestCase
     private function propertyPayload(array $overrides = []): array
     {
         return array_merge([
-            'name' => '12 High Street — Flat 2',
+            'name' => '12 High Street � Flat 2',
             'property_type_id' => $this->propertyType->id,
             'rental_mode' => 'whole',
             'address_line_1' => '12 High Street',
@@ -620,6 +718,17 @@ class PropertyPortfolioTest extends TestCase
             'postcode' => 'M1 1AE',
             'country' => 'United Kingdom',
         ], $overrides);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function propertyStorePayload(array $overrides = []): array
+    {
+        return array_merge($this->propertyPayload($overrides), [
+            'form_token' => app(OneTimeFormTokenService::class)->issue('property_create'),
+            'draft_token' => (string) Str::uuid(),
+        ]);
     }
 
     /**

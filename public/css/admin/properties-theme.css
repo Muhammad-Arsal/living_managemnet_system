@@ -3848,3 +3848,82 @@ a.lms-segmented__btn:hover {
   }
 }
 
+.lms-retained-files {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 0.75rem;
+  background: rgba(248, 250, 252, 0.9);
+  padding: 0.85rem 1rem;
+}
+
+.lms-retained-files__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.lms-retained-files__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+}
+
+.lms-retained-files__item + .lms-retained-files__item {
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.lms-retained-files__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: #64748b;
+  margin: 0;
+  cursor: pointer;
+}
+
+.lms-occupancy-trigger,
+.lms-occupancy-link {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.lms-occupancy-trigger:hover .lms-badge,
+.lms-occupancy-link:hover {
+  text-decoration: underline;
+}
+
+.lms-occupancy-link {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.lms-occupancy-person {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.lms-occupancy-person + .lms-occupancy-person {
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.lms-occupancy-person__name {
+  font-weight: 600;
+  color: #0f172a;
+  text-decoration: none;
+}
+
+.lms-occupancy-person__name:hover {
+  color: #0f766e;
+  text-decoration: underline;
+}
+
