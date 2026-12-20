@@ -6,6 +6,7 @@ use App\Models\Concerns\AuditsModelChanges;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Tenancy extends Model implements Auditable
@@ -74,6 +75,11 @@ class Tenancy extends Model implements Auditable
     public function supportSessionVisits(): HasMany
     {
         return $this->hasMany(SupportSessionVisit::class);
+    }
+
+    public function onboarding(): HasOne
+    {
+        return $this->hasOne(TenantOnboarding::class);
     }
 
     public function isCurrent(): bool

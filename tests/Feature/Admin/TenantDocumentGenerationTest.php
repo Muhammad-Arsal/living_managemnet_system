@@ -955,6 +955,7 @@ class TenantDocumentGenerationTest extends TestCase
                 'resident_name' => 'Jane Resident',
                 'address' => '12 High Street, Coventry, CV1 1AA, United Kingdom',
                 'nearest_exit_signature' => 'Jane Resident',
+                'support_worker_name' => 'Sam Support',
                 'dated' => now()->toDateString(),
             ],
             DocumentTemplateKey::MissingPersonForm => [

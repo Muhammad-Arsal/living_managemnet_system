@@ -32,6 +32,7 @@
         <p class="meta-row"><span class="label">Telephone Number:</span> {{ $f['telephone'] ?? '' }}</p>
         <p class="meta-row"><span class="label">Email Address:</span> {{ $f['email'] ?? '' }}</p>
         <p class="meta-row"><span class="label">Name of Support Worker:</span> {{ $f['support_worker'] ?? '' }}</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])
         <p class="meta-row"><span class="label">Date:</span> {{ $f['assessment_date'] ?? '' }}</p>
     </div>
 

@@ -44,7 +44,7 @@
                 @php [$text, $checked] = $renderStatement((string) $key, (string) $label); @endphp
                 <tr>
                     <td>{{ $checked ? '☑' : '☐' }} {{ $text }}</td>
-                    <td>____________________</td>
+                    <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['statement_'.$key.'_signature'] ?? ''])</td>
                 </tr>
             @endforeach
         </tbody>
@@ -53,5 +53,7 @@
     <div class="meta mt">
         <p class="meta-row"><span class="label">Name of support worker completing the form:</span> {{ $f['support_worker'] ?? '' }}</p>
         <p class="meta-row"><span class="label">Date of Completion:</span> {{ $f['date_of_completion'] ?? '' }}</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])
     </div>
 @endsection

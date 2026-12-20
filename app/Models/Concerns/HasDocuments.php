@@ -9,6 +9,6 @@ trait HasDocuments
 {
     public function documents(): MorphMany
     {
-        return $this->morphMany(Document::class, 'documentable')->latest();
+        return $this->morphMany(Document::class, 'documentable')->latest('updated_at')->latest('id');
     }
 }

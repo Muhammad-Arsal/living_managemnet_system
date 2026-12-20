@@ -23,7 +23,10 @@
                                 <p class="lms-page-header__subtitle">{{ $tenant->mobile_number }} · {{ $tenant->email }}</p>
                             </div>
                         </div>
-                        @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
+                            @include('backend::partials.onboarding-status-badge', ['tenant' => $tenant])
+                        </div>
                     </div>
                 </div>
                 <div class="card-body">
@@ -63,6 +66,32 @@
                             </dd>
                         </div>
                     </dl>
+
+                    <section class="lms-record__section">
+                        <div class="lms-record__section-head">
+                            <h6>Onboarding</h6>
+                        </div>
+                        @if ($tenant->canStartOnboarding())
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <div>
+                                    <p class="mb-1">{{ $tenant->onboardingStatus()->label() }}
+                                        @if ($tenant->currentOnboarding())
+                                            · {{ $tenant->currentOnboarding()->progress_percent }}%
+                                            @if ($tenant->currentOnboarding()->last_saved_at)
+                                                · last saved {{ $tenant->currentOnboarding()->last_saved_at->format('d M Y H:i') }}
+                                            @endif
+                                        @endif
+                                    </p>
+                                    <p class="text-muted small mb-0">Onboarding is linked to the current property assignment.</p>
+                                </div>
+                                <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $tenant->currentOnboarding()?->current_step ?? 1]) }}" class="btn btn-primary">
+                                    {{ $tenant->onboardingStatus()->actionLabel() }}
+                                </a>
+                            </div>
+                        @else
+                            <p class="text-muted mb-0">Assign a property before onboarding can begin.</p>
+                        @endif
+                    </section>
 
                     <section class="lms-record__section">
                         <div class="lms-record__section-head">

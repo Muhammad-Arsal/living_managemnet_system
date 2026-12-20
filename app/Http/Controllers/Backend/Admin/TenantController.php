@@ -78,8 +78,12 @@ class TenantController extends Controller
             'tenancies.room',
             'currentTenancy.property',
             'currentTenancy.room',
-            'documents',
+            'currentTenancy.onboarding',
+            'documents.onboardingSubmission',
+            'onboardings.tenancy.property',
         ]);
+
+        $tenant->setRelation('documents', $tenant->documents->sortByDesc('updated_at')->values());
 
         return view('backend::admin.tenants.show', compact('tenant'));
     }
@@ -91,8 +95,11 @@ class TenantController extends Controller
             'tenancies.room',
             'currentTenancy.property',
             'currentTenancy.room',
-            'documents',
+            'currentTenancy.onboarding',
+            'documents.onboardingSubmission',
+            'onboardings.tenancy.property',
         ]);
+        $tenant->setRelation('documents', $tenant->documents->sortByDesc('updated_at')->values());
         $assignableProperties = $this->propertyRepository->listAssignable();
         $statuses = TenantStatus::cases();
 

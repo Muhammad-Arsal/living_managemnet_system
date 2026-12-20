@@ -64,6 +64,7 @@
                                         <th>Tenant</th>
                                         <th class="d-none d-md-table-cell">Mobile</th>
                                         <th>Status</th>
+                                        <th>Onboarding</th>
                                         <th class="d-none d-lg-table-cell">Current property</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
@@ -84,11 +85,22 @@
                                             <td>
                                                 @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
                                             </td>
+                                            <td>
+                                                @include('backend::partials.onboarding-status-badge', ['tenant' => $tenant])
+                                            </td>
                                             <td class="d-none d-lg-table-cell">
                                                 {{ $tenant->currentTenancy?->property?->name ?? '—' }}
                                             </td>
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end">
+                                                    @if ($tenant->canStartOnboarding())
+                                                        <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $tenant->currentOnboarding()?->current_step ?? 1]) }}"
+                                                            class="lms-action-btn lms-action-btn--edit"
+                                                            title="{{ $tenant->onboardingStatus()->actionLabel() }}">
+                                                            <i class="iconify" data-icon="bx:bx-id-card"></i>
+                                                            <span>{{ $tenant->onboardingStatus()->actionLabel() }}</span>
+                                                        </a>
+                                                    @endif
                                                     @if (! $tenant->isCurrent())
                                                         <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}"
                                                             class="lms-action-btn lms-action-btn--edit"

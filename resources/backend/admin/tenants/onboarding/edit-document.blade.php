@@ -1,0 +1,99 @@
+@extends('backend::'.backend_panel().'.layouts.app')
+
+@section('title', 'Edit document · '.$tenant->full_name)
+
+@section('styles')
+    <link rel="stylesheet" href="{{ asset('css/admin/onboarding.css') }}?v={{ filemtime(public_path('css/admin/onboarding.css')) }}" />
+@endsection
+
+@php
+    $submission = $editingSubmission;
+    $code = $submission->document_code;
+    $form = collect($forms)->firstWhere('catalog.code', $code) ?? ($forms[0] ?? null);
+@endphp
+
+@section('content')
+    <div class="lms-onboard" id="lms-onboard">
+        <header class="lms-onboard__header">
+            <div>
+                <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'documents']) }}" class="lms-page-header__back">
+                    <i class="iconify" data-icon="bx:bx-chevron-left"></i>
+                    Documents
+                </a>
+                <h1 class="lms-onboard__title">Edit {{ $editingDocument->displayName() }}</h1>
+                <p class="lms-onboard__meta">{{ $tenant->full_name }} · {{ $code }} · previously submitted fields are restored below</p>
+            </div>
+        </header>
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form id="lms-onboard-form"
+              action="{{ panel_route('tenants.documents.generated.update', [$tenant, $editingDocument]) }}"
+              method="POST"
+              enctype="multipart/form-data"
+              class="lms-onboard-card"
+              novalidate>
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="intent" value="update">
+            <input type="hidden" name="lock_version" value="{{ $onboarding->lock_version }}">
+
+            <p class="text-muted">Updating this document regenerates the PDF. Tick the signature box if the tenant signature should appear at the bottom.</p>
+
+            @if ($form)
+                <div class="row g-3">
+                    @foreach ($form['meta'] as $key => $meta)
+                        @if (($meta['type'] ?? '') === 'signature')
+                            @continue
+                        @endif
+                        @include('backend::admin.tenants.documents.partials.field-input', [
+                            'key' => $key,
+                            'meta' => $meta,
+                            'fieldValues' => $form['values'],
+                            'fieldBag' => 'documents['.$code.']',
+                            'enforceRequired' => true,
+                        ])
+                    @endforeach
+                </div>
+
+                <div class="mt-4">
+                    @include('backend::admin.tenants.documents.partials.include-signature', [
+                        'signatureFieldName' => 'documents['.$code.'][include_signature]',
+                        'signatureFieldId' => 'include_signature_'.$code,
+                        'signatureErrorKey' => 'documents.'.$code.'.include_signature',
+                        'includeSignatureChecked' => (bool) old('documents.'.$code.'.include_signature', $form['include_signature'] ?? false),
+                    ])
+                </div>
+            @endif
+
+            @if ($code === 'RH22')
+                <div class="mt-4">
+                    <h2 class="h6">Replace supporting identification documents</h2>
+                    @foreach (app(\App\Support\OnboardingCatalog::class)->idDocumentItems() as $item => $label)
+                        <div class="mb-2">
+                            <label class="form-label" for="attach_{{ $item }}">{{ $item }} · {{ $label }}</label>
+                            <input type="file" class="form-control" id="attach_{{ $item }}" name="attachments[RH22][{{ $item }}]">
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Update Document</button>
+                <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'documents']) }}" class="lms-filter-btn lms-filter-btn--ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/backend/onboarding-wizard.js') }}?v={{ filemtime(public_path('js/backend/onboarding-wizard.js')) }}"></script>
+@endsection

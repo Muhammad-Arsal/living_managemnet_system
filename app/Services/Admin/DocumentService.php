@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Repositories\Contracts\DocumentRepositoryInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -78,6 +79,7 @@ class DocumentService
         string $binary,
         string $originalName,
         string $mimeType = 'application/pdf',
+        array $extra = [],
     ): Document {
         $disk = (string) config('documents.disk', 'local');
         $directory = $this->directory($documentable);
@@ -86,13 +88,54 @@ class DocumentService
 
         Storage::disk($disk)->put($path, $binary);
 
-        return $this->documentRepository->add($documentable, [
+        if (! Storage::disk($disk)->exists($path) || (int) Storage::disk($disk)->size($path) < 1) {
+            throw new \RuntimeException('Generated document could not be stored.');
+        }
+
+        return $this->documentRepository->add($documentable, array_merge([
             'original_name' => $originalName,
             'disk' => $disk,
             'path' => $path,
             'mime_type' => $mimeType,
             'size' => strlen($binary),
-        ]);
+        ], $extra));
+    }
+
+    public function replaceGenerated(Document $document, string $binary): Document
+    {
+        $diskName = (string) $document->disk;
+        $disk = Storage::disk($diskName);
+        $directory = trim(str_replace('\\', '/', dirname((string) $document->path)), '/');
+        $extension = pathinfo((string) $document->original_name, PATHINFO_EXTENSION) ?: 'pdf';
+        $newPath = ($directory !== '' && $directory !== '.' ? $directory.'/' : '').uniqid('generated_', true).'.'.$extension;
+
+        $disk->put($newPath, $binary);
+
+        if (! $disk->exists($newPath) || (int) $disk->size($newPath) < 1) {
+            $disk->delete($newPath);
+            throw new \RuntimeException('Replacement document could not be stored.');
+        }
+
+        $oldPath = (string) $document->path;
+
+        try {
+            $updated = $this->documentRepository->update($document, [
+                'path' => $newPath,
+                'mime_type' => 'application/pdf',
+                'size' => strlen($binary),
+            ]);
+        } catch (\Throwable $exception) {
+            $disk->delete($newPath);
+            throw $exception;
+        }
+
+        if ($oldPath !== '' && $oldPath !== $newPath) {
+            DB::afterCommit(function () use ($disk, $oldPath): void {
+                $disk->delete($oldPath);
+            });
+        }
+
+        return $updated;
     }
 
     public function download(Model $documentable, Document $document): StreamedResponse

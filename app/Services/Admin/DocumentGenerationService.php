@@ -366,6 +366,11 @@ class DocumentGenerationService
             'tenant.last_name' => (string) ($context['tenant']?->last_name ?? ''),
             'tenant.email' => (string) ($context['tenant']?->email ?? ''),
             'tenant.mobile_number' => (string) ($context['tenant']?->mobile_number ?? ''),
+            'tenant.date_of_birth' => $context['tenant']?->date_of_birth
+                ? $context['tenant']->date_of_birth->format('Y-m-d')
+                : '',
+            'tenant.national_insurance_number' => (string) ($context['tenant']?->national_insurance_number ?? ''),
+            'tenancy.location_label' => $context['tenancy']?->locationLabel() ?? '',
             'property.formatted_address' => $property ? $property->formattedAddress() : '',
             'property.postcode' => (string) ($property?->postcode ?? ''),
             'property.name' => (string) ($property?->name ?? ''),
@@ -385,11 +390,16 @@ class DocumentGenerationService
         return match ($source) {
             'today' => 'Today',
             'site_name', 'site_phone' => 'Site settings',
-            'tenant.full_name', 'tenant.first_name', 'tenant.last_name', 'tenant.email', 'tenant.mobile_number' => 'Tenant record',
+            'tenant.full_name', 'tenant.first_name', 'tenant.last_name', 'tenant.email', 'tenant.mobile_number', 'tenant.date_of_birth', 'tenant.national_insurance_number' => 'Tenant record',
             'property.formatted_address', 'property.postcode', 'property.name' => 'Property record',
-            'tenancy.started_on' => 'Tenancy record',
+            'tenancy.started_on', 'tenancy.location_label' => 'Tenancy record',
             default => 'System',
         };
+    }
+
+    public function filenameFor(DocumentTemplateKey $template, Tenant $tenant): string
+    {
+        return $this->buildFilename($template, $tenant);
     }
 
     private function buildFilename(DocumentTemplateKey $template, Tenant $tenant): string

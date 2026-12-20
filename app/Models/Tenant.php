@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\OnboardingStatus;
 use App\Enums\TenantStatus;
 use App\Models\Concerns\AuditsModelChanges;
 use App\Models\Concerns\HasDocuments;
@@ -55,6 +56,40 @@ class Tenant extends Model implements Auditable
     public function currentTenancy(): HasOne
     {
         return $this->hasOne(Tenancy::class)->whereNull('ended_on');
+    }
+
+    public function onboardings(): HasMany
+    {
+        return $this->hasMany(TenantOnboarding::class)->orderByDesc('started_at')->orderByDesc('id');
+    }
+
+    public function currentOnboarding(): ?TenantOnboarding
+    {
+        $tenancy = $this->relationLoaded('currentTenancy')
+            ? $this->currentTenancy
+            : $this->currentTenancy()->with('onboarding')->first();
+
+        if ($tenancy === null) {
+            return null;
+        }
+
+        if ($tenancy->relationLoaded('onboarding')) {
+            return $tenancy->onboarding;
+        }
+
+        return $tenancy->onboarding()->first();
+    }
+
+    public function onboardingStatus(): OnboardingStatus
+    {
+        $status = $this->currentOnboarding()?->status;
+
+        return $status instanceof OnboardingStatus ? $status : OnboardingStatus::NotStarted;
+    }
+
+    public function canStartOnboarding(): bool
+    {
+        return $this->isCurrent();
     }
 
     public function getFullNameAttribute(): string

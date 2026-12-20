@@ -23,7 +23,10 @@
                                 <p class="lms-page-header__subtitle">{{ $tenant->mobile_number }}</p>
                             </div>
                         </div>
-                        @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
+                            @include('backend::partials.onboarding-status-badge', ['tenant' => $tenant])
+                        </div>
                     </div>
                 </div>
                 <div class="card-body">
@@ -119,6 +122,14 @@
                                 </div>
                             </div>
                         @endif
+                    </section>
+
+                    <section class="lms-record__section">
+                        <div class="lms-record__section-head">
+                            <h6>Onboarding</h6>
+                        </div>
+                        <p class="mb-2">{{ $tenant->canStartOnboarding() ? $tenant->onboardingStatus()->label() : 'Not available until a property is assigned.' }}</p>
+                        <a href="{{ route('council.tenants.onboarding.show', $tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">View onboarding</a>
                     </section>
 
                     <section class="lms-record__section">

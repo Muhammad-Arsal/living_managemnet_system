@@ -21,6 +21,7 @@ use App\Repositories\Contracts\SiteSettingRepositoryInterface;
 use App\Repositories\Contracts\StaffRepositoryInterface;
 use App\Repositories\Contracts\SupportSessionVisitRepositoryInterface;
 use App\Repositories\Contracts\TenancyRepositoryInterface;
+use App\Repositories\Contracts\TenantOnboardingRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Repositories\Contracts\TicketPriorityRepositoryInterface;
 use App\Repositories\Contracts\TicketRepositoryInterface;
@@ -40,6 +41,7 @@ use App\Repositories\SiteSettingRepository;
 use App\Repositories\StaffRepository;
 use App\Repositories\SupportSessionVisitRepository;
 use App\Repositories\TenancyRepository;
+use App\Repositories\TenantOnboardingRepository;
 use App\Repositories\TenantRepository;
 use App\Repositories\TicketPriorityRepository;
 use App\Repositories\TicketRepository;
@@ -61,6 +63,7 @@ class RepositoryServiceProvider extends ServiceProvider
         TicketRepositoryInterface::class => TicketRepository::class,
         PropertyTypeRepositoryInterface::class => PropertyTypeRepository::class,
         TenantRepositoryInterface::class => TenantRepository::class,
+        TenantOnboardingRepositoryInterface::class => TenantOnboardingRepository::class,
         PropertyRepositoryInterface::class => PropertyRepository::class,
         RoomRepositoryInterface::class => RoomRepository::class,
         TenancyRepositoryInterface::class => TenancyRepository::class,

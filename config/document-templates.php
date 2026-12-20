@@ -1034,6 +1034,12 @@ return [
                     'source' => null,
                     'required' => false,
                 ],
+                'support_worker_name' => [
+                    'label' => 'Support Worker Name',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => false,
+                ],
             ],
         ],
 
@@ -1260,6 +1266,24 @@ return [
                     'source' => null,
                     'required' => true,
                 ],
+                'resident_signature' => [
+                    'label' => 'Resident Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'support_worker_name' => [
+                    'label' => 'Name of support worker completing Fire Safety Check',
+                    'type' => 'text',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'support_worker_signature' => [
+                    'label' => 'Support Worker Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
                 'dated' => [
                     'label' => 'Dated',
                     'type' => 'date',
@@ -1292,13 +1316,13 @@ return [
                 'date_of_birth' => [
                     'label' => 'Date of Birth',
                     'type' => 'date',
-                    'source' => null,
+                    'source' => 'tenant.date_of_birth',
                     'required' => true,
                 ],
                 'ni_number' => [
                     'label' => 'National Insurance Number',
                     'type' => 'text',
-                    'source' => null,
+                    'source' => 'tenant.national_insurance_number',
                     'required' => true,
                 ],
                 'authorisation_date' => [
@@ -1405,6 +1429,12 @@ return [
                 'likely_destinations' => [
                     'label' => 'Details of any areas / destinations likely to visit',
                     'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'support_worker_name' => [
+                    'label' => 'Support Worker Name',
+                    'type' => 'text',
                     'source' => null,
                     'required' => false,
                 ],
@@ -2654,6 +2684,12 @@ return [
                 'feedback' => [
                     'label' => 'If you have any concerns or compliments about the support you are receiving. Please provide feedback to us.',
                     'type' => 'textarea',
+                    'source' => null,
+                    'required' => false,
+                ],
+                'support_worker_name' => [
+                    'label' => 'Support Worker Name',
+                    'type' => 'text',
                     'source' => null,
                     'required' => false,
                 ],

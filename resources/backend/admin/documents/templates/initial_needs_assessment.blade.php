@@ -228,4 +228,10 @@
     @if (! empty($f['sexual_orientation_other']))
         <p class="meta-row"><span class="label">Other:</span> {{ $f['sexual_orientation_other'] }}</p>
     @endif
+
+    <div class="signature">
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])
+        <p class="meta-row"><span class="label">Support Worker Name:</span> {{ $f['support_worker_name'] ?? '' }}</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])
+    </div>
 @endsection

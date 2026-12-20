@@ -23,7 +23,10 @@
                         <h5 class="lms-page-header__title">{{ $tenant->full_name }}</h5>
                         <p class="lms-page-header__subtitle">{{ $tenant->email }}</p>
                     </div>
-                    @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
+                        @include('backend::partials.onboarding-status-badge', ['tenant' => $tenant])
+                    </div>
                 </div>
                 <div class="card-body">
                     @if ($current)
@@ -333,7 +336,7 @@
                             </div>
                             <div class="property-form-section">
                                 <h6 class="property-form-section__title">Saved documents</h6>
-                                @include('backend::admin.partials.documents-list', [
+                                @include('backend::admin.partials.tenant-documents-list', [
                                     'documents' => $tenant->documents,
                                     'viewRouteName' => backend_panel().'.tenants.documents.view',
                                     'downloadRouteName' => backend_panel().'.tenants.documents.download',
@@ -403,6 +406,17 @@
                 syncRooms();
             });
             syncRooms();
+        })();
+
+        (function () {
+            var modalEl = document.getElementById('renameDocumentModal');
+            if (!modalEl) return;
+            modalEl.addEventListener('show.bs.modal', function (event) {
+                var button = event.relatedTarget;
+                if (!button) return;
+                document.getElementById('renameDocumentForm').action = button.getAttribute('data-rename-url');
+                document.getElementById('renameDocumentName').value = button.getAttribute('data-rename-name') || '';
+            });
         })();
     </script>
 @endsection

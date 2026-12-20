@@ -39,6 +39,9 @@
     <div class="box">{{ $f['likely_destinations'] ?? '' }}</div>
 
     <div class="signature">
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])
         <p class="signature-line"><span class="label">Date Completed:</span> {{ $f['date_completed'] ?? '' }}</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])
+        <p class="meta-row"><span class="label">Support Worker Name:</span> {{ $f['support_worker_name'] ?? '' }}</p>
     </div>
 @endsection

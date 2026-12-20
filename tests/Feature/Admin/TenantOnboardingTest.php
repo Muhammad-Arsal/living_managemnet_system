@@ -1,0 +1,643 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Enums\DocumentTemplateKey;
+use App\Enums\OnboardingDocumentStatus;
+use App\Enums\OnboardingStatus;
+use App\Enums\SiteSettingKey;
+use App\Models\Admin;
+use App\Models\Council;
+use App\Models\Document;
+use App\Models\OnboardingDocumentSubmission;
+use App\Models\Property;
+use App\Models\PropertyType;
+use App\Models\SiteSetting;
+use App\Models\Staff;
+use App\Models\Tenancy;
+use App\Models\Tenant;
+use App\Models\TenantOnboarding;
+use App\Services\Admin\DocumentGenerationService;
+use App\Support\OnboardingCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class TenantOnboardingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Admin $admin;
+
+    protected Property $property;
+
+    protected Tenant $tenant;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $this->admin = $this->makeAdmin();
+        $type = PropertyType::query()->create([
+            'name' => 'Flat',
+            'slug' => 'flat',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+        SiteSetting::setValue(SiteSettingKey::SiteName->value, 'Rneyz Housing');
+        SiteSetting::setValue(SiteSettingKey::Phone->value, '02400000000');
+
+        $this->property = Property::query()->create([
+            'property_type_id' => $type->id,
+            'rental_mode' => 'whole',
+            'name' => 'Alpha House',
+            'address_line_1' => '12 High Street',
+            'city' => 'Coventry',
+            'postcode' => 'CV1 1AA',
+            'country' => 'United Kingdom',
+        ]);
+
+        $this->tenant = Tenant::query()->create([
+            'first_name' => 'Jane',
+            'last_name' => 'Resident',
+            'mobile_number' => '07123456789',
+            'email' => 'jane.resident@example.com',
+            'date_of_birth' => '1990-01-01',
+        ]);
+
+        $this->storeTenantSignature();
+    }
+
+    public function test_tenant_without_property_cannot_begin_onboarding(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.index'))
+            ->assertOk()
+            ->assertSee('Onboarding')
+            ->assertDontSee('Onboard Tenant');
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', $this->tenant))
+            ->assertRedirect(route('admin.tenants.show', $this->tenant));
+
+        $this->assertDatabaseCount('tenant_onboardings', 0);
+    }
+
+    public function test_assigning_a_property_enables_onboarding_and_uses_the_required_sequence(): void
+    {
+        $this->assignProperty();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.index'))
+            ->assertOk()
+            ->assertSee('Not Started')
+            ->assertSee('Onboard Tenant');
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', $this->tenant))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'RH22',
+                'RH4',
+                'RH1',
+                'RH8, RH9, RH10',
+                'RH2',
+                'RH21',
+                'RH3',
+                'RH7',
+                'RH6',
+                'RH5',
+                'RH19',
+                'RH11',
+            ])
+            ->assertSee('ID Documents')
+            ->assertSee('Jane Resident');
+
+        $this->assertDatabaseCount('tenant_onboardings', 1);
+        $this->assertSame(14, OnboardingDocumentSubmission::query()->count());
+    }
+
+    public function test_partial_progress_is_saved_and_resume_restores_the_correct_step(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $this->completeStep(1, 'RH22');
+        $this->completeStep(2, 'RH4');
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 3]), [
+                'intent' => 'save',
+                'documents' => [
+                    'RH1' => [
+                        'surname' => 'Resident',
+                        'first_name' => 'Jane',
+                        'completed_by' => 'Partial Saver',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $onboarding = TenantOnboarding::query()->first();
+        $this->assertSame(OnboardingStatus::InProgress, $onboarding->status);
+        $this->assertSame(3, $onboarding->current_step);
+
+        $rh1 = OnboardingDocumentSubmission::query()->where('document_code', 'RH1')->first();
+        $this->assertSame(OnboardingDocumentStatus::InProgress, $rh1->status);
+        $this->assertSame('Partial Saver', $rh1->form_data['completed_by']);
+        $this->assertSame(OnboardingDocumentStatus::Completed, OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first()->status);
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 1]), [
+                'intent' => 'save',
+                'documents' => [
+                    'RH22' => $this->fieldsFor('RH22'),
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(OnboardingDocumentStatus::Completed, OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first()->status);
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 3]), [
+                'intent' => 'save',
+                'documents' => [
+                    'RH1' => [
+                        'surname' => 'Resident',
+                        'first_name' => 'Jane',
+                        'completed_by' => 'Partial Saver',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        auth('admin')->logout();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.index'))
+            ->assertOk()
+            ->assertSee('Continue Onboarding');
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', $this->tenant))
+            ->assertOk()
+            ->assertSee('Partial Saver')
+            ->assertSee('Resident Need Assessment')
+            ->assertSee('In Progress');
+    }
+
+    public function test_onboarding_offers_the_same_include_signature_checkbox_as_document_generation(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 3]))
+            ->assertOk()
+            ->assertDontSee('Draw the signature in the box', false)
+            ->assertDontSee('data-signature-pad', false)
+            ->assertDontSee('name="documents[RH1][resident_signature]"', false)
+            ->assertDontSee('name="documents[RH1][support_worker_signature]"', false)
+            ->assertSee('Include signature at the bottom of the document')
+            ->assertSee('name="documents[RH1][include_signature]"', false)
+            ->assertDontSee('name="documents[RH1][include_signature]" value="1" checked', false);
+
+        $this->tenant->update(['signature_path' => null]);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 3]))
+            ->assertOk()
+            ->assertSee('No signature image is on file for this tenant.')
+            ->assertSee('Include signature at the bottom of the document');
+
+        $fields = $this->fieldsFor('RH4');
+        $fields['include_signature'] = '1';
+
+        $this->actingAs($this->admin, 'admin')
+            ->from(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 2]))
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 2]), [
+                'intent' => 'continue',
+                'documents' => [
+                    'RH4' => $fields,
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('documents.RH4.include_signature');
+
+        $this->assertNotSame(
+            OnboardingDocumentStatus::Completed,
+            OnboardingDocumentSubmission::query()->where('document_code', 'RH4')->first()->status
+        );
+
+        $this->storeTenantSignature();
+        $signed = $this->fieldsFor('RH1');
+        $signed['include_signature'] = '1';
+
+        $this->completeStep(1, 'RH22');
+        $this->completeStep(2, 'RH4');
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 3]), [
+                'intent' => 'continue',
+                'documents' => [
+                    'RH1' => $signed,
+                ],
+            ])
+            ->assertRedirect();
+
+        $rh1 = OnboardingDocumentSubmission::query()->where('document_code', 'RH1')->first();
+        $this->assertSame(OnboardingDocumentStatus::Completed, $rh1->status);
+        $this->assertTrue((bool) $rh1->form_data['include_signature']);
+        $this->assertNull($rh1->form_data['resident_signature']);
+        $this->assertNull($rh1->form_data['support_worker_signature']);
+    }
+
+    public function test_save_and_continue_requires_mandatory_fields(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $this->actingAs($this->admin, 'admin')
+            ->from(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 1]))
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 1]), [
+                'intent' => 'continue',
+                'documents' => [
+                    'RH22' => [
+                        'resident_name' => '',
+                    ],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors();
+
+        $rh22 = OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first();
+        $this->assertNotSame(OnboardingDocumentStatus::Completed, $rh22->status);
+        $this->assertNull($rh22->document_id);
+    }
+
+    public function test_failed_save_and_continue_keeps_partially_entered_fields(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $this->actingAs($this->admin, 'admin')
+            ->from(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 1]))
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 1]), [
+                'intent' => 'continue',
+                'documents' => [
+                    'RH22' => [
+                        'previous_rp_landlord' => 'Kept Landlord',
+                    ],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors();
+
+        $rh22 = OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first();
+        $this->assertSame('Kept Landlord', $rh22->form_data['previous_rp_landlord']);
+        $this->assertSame(OnboardingDocumentStatus::InProgress, $rh22->status);
+    }
+
+    public function test_rh8_is_guidance_only_and_rh10_and_rh6_are_conditional(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 1]))
+            ->assertOk()
+            ->assertDontSee('/onboarding/guidance', false)
+            ->assertDontSee('id="rh8GuidancePanel"', false);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 4]))
+            ->assertOk()
+            ->assertSee('View Guidance')
+            ->assertSee('RISK ASSESSMENT GUIDANCE (RH - 8)')
+            ->assertSee('Do you have concerns about the accuracy of the risk assessment information provided by the tenant?')
+            ->assertDontSee('name="rh10_concerns" value="yes" checked', false)
+            ->assertDontSee('<iframe', false);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.guidance', $this->tenant))
+            ->assertOk();
+
+        $this->completeStep(1, 'RH22');
+        $this->completeStep(2, 'RH4');
+        $this->completeStep(3, 'RH1');
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 4]), [
+                'intent' => 'continue',
+                'rh10_concerns' => 'no',
+                'documents' => [
+                    'RH9' => $this->fieldsFor('RH9'),
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(
+            OnboardingDocumentStatus::NotApplicable,
+            OnboardingDocumentSubmission::query()->where('document_code', 'RH10')->first()->status
+        );
+        $this->assertSame(
+            OnboardingDocumentStatus::NotApplicable,
+            OnboardingDocumentSubmission::query()->where('document_code', 'RH8')->first()->status
+        );
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 9]))
+            ->assertOk()
+            ->assertSee('Has the client had a month during which they received no benefit?');
+    }
+
+    public function test_full_onboarding_completion_creates_documents_that_can_be_edited_and_renamed(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        foreach ([1 => 'RH22', 2 => 'RH4', 3 => 'RH1'] as $step => $code) {
+            $this->completeStep($step, $code);
+        }
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 4]), [
+                'intent' => 'continue',
+                'rh10_concerns' => 'no',
+                'documents' => ['RH9' => $this->fieldsFor('RH9')],
+            ])
+            ->assertRedirect();
+
+        foreach ([5 => 'RH2', 6 => 'RH21', 7 => 'RH3', 8 => 'RH7'] as $step => $code) {
+            $this->completeStep($step, $code);
+        }
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 9]), [
+                'intent' => 'continue',
+                'rh6_no_benefit_month' => 'no',
+            ])
+            ->assertRedirect();
+
+        foreach ([10 => 'RH5', 11 => 'RH19', 12 => 'RH11'] as $step => $code) {
+            $this->completeStep($step, $code);
+        }
+
+        $onboarding = TenantOnboarding::query()->first();
+        $this->assertSame(OnboardingStatus::Completed, $onboarding->status);
+        $this->assertSame(100, $onboarding->progress_percent);
+        $this->assertNotNull($onboarding->completed_at);
+        $this->assertSame('Admin User', $onboarding->completed_by_name);
+
+        $document = Document::query()->where('reference_code', 'RH22')->first();
+        $this->assertNotNull($document);
+        $originalPath = $document->path;
+        $originalId = $document->id;
+
+        $this->actingAs($this->admin, 'admin')
+            ->put(route('admin.tenants.documents.update', [$this->tenant, $document]), [
+                'name' => 'Jane ID Checklist',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('Jane ID Checklist', $document->fresh()->name);
+
+        $updatedFields = $this->fieldsFor('RH22');
+        $updatedFields['previous_rp_landlord'] = 'Updated Landlord';
+
+        $this->actingAs($this->admin, 'admin')
+            ->put(route('admin.tenants.documents.generated.update', [$this->tenant, $document]), [
+                'intent' => 'update',
+                'lock_version' => $onboarding->fresh()->lock_version,
+                'documents' => ['RH22' => $updatedFields],
+            ])
+            ->assertRedirect(route('admin.tenants.edit', ['tenant' => $this->tenant, 'tab' => 'documents']));
+
+        $document->refresh();
+        $this->assertSame($originalId, $document->id);
+        $this->assertSame('Jane ID Checklist', $document->name);
+        $this->assertNotSame($originalPath, $document->path);
+        $this->assertSame(1, Document::query()->where('reference_code', 'RH22')->count());
+        $this->assertSame('Updated Landlord', OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first()->form_data['previous_rp_landlord']);
+        Storage::disk('local')->assertExists($document->path);
+        Storage::disk('local')->assertMissing($originalPath);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.edit', ['tenant' => $this->tenant, 'tab' => 'documents']))
+            ->assertOk()
+            ->assertSee('Jane ID Checklist')
+            ->assertSee('RH22');
+    }
+
+    public function test_duplicate_onboarding_records_are_prevented_and_history_is_kept_after_a_move(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+        $firstId = TenantOnboarding::query()->value('id');
+
+        $this->startOnboarding();
+        $this->assertSame(1, TenantOnboarding::query()->count());
+        $this->assertSame($firstId, TenantOnboarding::query()->value('id'));
+
+        $this->tenant->currentTenancy->update(['ended_on' => now()->toDateString()]);
+        $this->tenant->update(['status' => 'past']);
+
+        $nextProperty = Property::query()->create([
+            'property_type_id' => $this->property->property_type_id,
+            'rental_mode' => 'whole',
+            'name' => 'Beta House',
+            'address_line_1' => '8 Station Road',
+            'city' => 'Coventry',
+            'postcode' => 'CV2 2BB',
+            'country' => 'United Kingdom',
+        ]);
+
+        Tenancy::query()->create([
+            'property_id' => $nextProperty->id,
+            'tenant_id' => $this->tenant->id,
+            'started_on' => now()->toDateString(),
+        ]);
+        $this->tenant->update(['status' => 'current']);
+
+        $this->startOnboarding();
+        $this->assertSame(2, TenantOnboarding::query()->count());
+        $this->assertDatabaseHas('tenant_onboardings', ['id' => $firstId]);
+    }
+
+    public function test_staff_can_onboard_and_council_or_guest_cannot_manage_onboarding(): void
+    {
+        $this->assignProperty();
+        $staff = $this->makeStaff();
+        $council = $this->makeCouncil();
+
+        $this->actingAs($staff, 'staff')
+            ->get(route('staff.tenants.onboarding.show', $this->tenant))
+            ->assertOk()
+            ->assertSee('ID Documents');
+
+        $this->post(route('admin.tenants.onboarding.start', $this->tenant))
+            ->assertRedirect();
+
+        $this->actingAs($council, 'council')
+            ->get(route('council.tenants.onboarding.show', $this->tenant))
+            ->assertOk()
+            ->assertSee('Onboarding');
+
+        $this->actingAs($council, 'council')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 1]), [
+                'intent' => 'save',
+            ])
+            ->assertRedirect();
+    }
+
+    public function test_changing_a_conditional_decision_recalculates_without_deleting_saved_answers(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 9]), [
+                'intent' => 'save',
+                'rh6_no_benefit_month' => 'yes',
+                'documents' => [
+                    'RH6' => [
+                        'claimant_name' => 'Jane Resident',
+                        'period_from' => now()->subMonth()->toDateString(),
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 9]), [
+                'intent' => 'save',
+                'rh6_no_benefit_month' => 'no',
+            ])
+            ->assertRedirect();
+
+        $submission = OnboardingDocumentSubmission::query()->where('document_code', 'RH6')->first();
+        $this->assertSame(OnboardingDocumentStatus::NotApplicable, $submission->status);
+        $this->assertSame('Jane Resident', $submission->form_data['claimant_name']);
+    }
+
+    private function storeTenantSignature(): void
+    {
+        $path = 'tenants/signatures/jane.png';
+        Storage::disk('public')->put($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+        $this->tenant->update(['signature_path' => $path]);
+        $this->tenant->refresh();
+    }
+
+    private function assignProperty(): void
+    {
+        Tenancy::query()->create([
+            'property_id' => $this->property->id,
+            'tenant_id' => $this->tenant->id,
+            'started_on' => now()->subDays(2)->toDateString(),
+        ]);
+        $this->tenant->update(['status' => 'current']);
+        $this->tenant->refresh();
+    }
+
+    private function startOnboarding(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.start', $this->tenant))
+            ->assertRedirect();
+    }
+
+    private function completeStep(int $step, string $code): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => $step]), [
+                'intent' => 'continue',
+                'documents' => [
+                    $code => $this->fieldsFor($code),
+                ],
+            ])
+            ->assertRedirect();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function fieldsFor(string $code): array
+    {
+        $template = app(OnboardingCatalog::class)->templateKey($code);
+        $this->assertInstanceOf(DocumentTemplateKey::class, $template);
+
+        $fields = [];
+        foreach (app(DocumentGenerationService::class)->fieldDefinitions($template) as $key => $definition) {
+            $type = (string) ($definition['type'] ?? 'text');
+
+            if ($type === 'signature') {
+                continue;
+            }
+
+            if ($type === 'checkboxes') {
+                $fields[$key] = [array_key_first($definition['options'] ?? ['yes' => 'Yes'])];
+                continue;
+            }
+
+            if ($type === 'score_row') {
+                $row = [];
+                foreach (array_keys($definition['columns'] ?? []) as $column) {
+                    $row[$column] = $column === 'initial' ? '3' : '';
+                }
+                $fields[$key] = $row;
+                continue;
+            }
+
+            if (in_array($type, ['radio', 'select'], true)) {
+                $fields[$key] = (string) array_key_first($definition['options'] ?? ['Yes' => 'Yes']);
+                continue;
+            }
+
+            $fields[$key] = $type === 'date' ? now()->toDateString() : 'Completed '.$key;
+        }
+
+        return $fields;
+    }
+
+    private function makeAdmin(): Admin
+    {
+        $admin = Admin::query()->create([
+            'name' => 'Admin User',
+            'email' => 'admin@example.com',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+        $admin->profile()->create([]);
+
+        return $admin;
+    }
+
+    private function makeStaff(): Staff
+    {
+        $staff = Staff::query()->create([
+            'name' => 'Staff User',
+            'email' => 'staff.onboard@example.com',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+        $staff->profile()->create([]);
+
+        return $staff;
+    }
+
+    private function makeCouncil(): Council
+    {
+        $council = Council::query()->create([
+            'name' => 'Council User',
+            'email' => 'council.onboard@example.com',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+        $council->profile()->create([]);
+
+        return $council;
+    }
+}

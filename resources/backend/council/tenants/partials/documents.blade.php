@@ -7,7 +7,12 @@
                 </span>
                 <div class="lms-docs__copy">
                     <p class="lms-docs__name" title="{{ $document->displayName() }}">{{ $document->displayName() }}</p>
-                    <p class="lms-docs__meta">{{ $document->extensionLabel() }} · {{ $document->formattedSize() }}@if ($document->created_at) · {{ $document->created_at->format('d M Y') }}@endif</p>
+                    <p class="lms-docs__meta">
+                        {{ $document->reference_code ?: $document->extensionLabel() }}
+                        · {{ $document->formattedSize() }}
+                        @if ($document->onboardingSubmission) · {{ $document->onboardingSubmission->status->label() }} @endif
+                        @if ($document->updated_at) · {{ $document->updated_at->format('d M Y H:i') }}@endif
+                    </p>
                 </div>
                 <div class="lms-docs__actions">
                     <a href="{{ route('council.tenants.documents.view', [$tenant, $document]) }}" class="lms-docs__btn" target="_blank" rel="noopener">

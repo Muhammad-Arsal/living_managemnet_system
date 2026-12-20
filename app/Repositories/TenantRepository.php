@@ -14,7 +14,7 @@ class TenantRepository implements TenantRepositoryInterface
         $allowed = ['first_name', 'last_name', 'email', 'postcode'];
 
         return Tenant::query()
-            ->with(['currentTenancy.property'])
+            ->with(['currentTenancy.property', 'currentTenancy.room', 'currentTenancy.onboarding'])
             ->when(
                 $search !== null && $search !== '' && $column !== null && in_array($column, $allowed, true),
                 function ($query) use ($column, $search) {
@@ -67,7 +67,7 @@ class TenantRepository implements TenantRepositoryInterface
     public function paginateForCouncil(?string $search, int $perPage = 15): LengthAwarePaginator
     {
         return Tenant::query()
-            ->with('currentTenancy')
+            ->with(['currentTenancy.property', 'currentTenancy.onboarding'])
             ->when($search !== null && $search !== '', function ($query) use ($search) {
                 $like = '%'.$search.'%';
 
@@ -99,7 +99,9 @@ class TenantRepository implements TenantRepositoryInterface
             'currentTenancy.room',
             'tenancies.property',
             'tenancies.room',
-            'documents',
+            'documents.onboardingSubmission',
+            'currentTenancy.onboarding.submissions',
+            'onboardings.tenancy.property',
         ]);
     }
 

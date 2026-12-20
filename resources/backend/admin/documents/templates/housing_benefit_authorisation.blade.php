@@ -30,6 +30,7 @@
     <p>Kind regards</p>
 
     <div class="signature">
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Signature', 'value' => $f['resident_signature'] ?? ''])
         <p class="meta-row"><span class="label">Date:</span> {{ $f['authorisation_date'] ?? '' }}</p>
     </div>
 @endsection

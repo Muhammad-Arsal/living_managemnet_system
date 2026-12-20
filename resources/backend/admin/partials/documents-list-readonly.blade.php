@@ -4,9 +4,9 @@
             <thead>
                 <tr>
                     <th>Name</th>
-                    <th class="d-none d-md-table-cell">Type</th>
-                    <th>Size</th>
-                    <th class="d-none d-lg-table-cell">Uploaded</th>
+                    <th class="d-none d-md-table-cell">Reference</th>
+                    <th>Status</th>
+                    <th class="d-none d-lg-table-cell">Updated</th>
                     <th class="text-end">Actions</th>
                 </tr>
             </thead>
@@ -26,11 +26,17 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="d-none d-md-table-cell">
-                            <span class="lms-file__type">{{ $document->extensionLabel() }}</span>
+                        <td class="d-none d-md-table-cell">{{ $document->reference_code ?: $document->extensionLabel() }}</td>
+                        <td>
+                            @if ($document->onboardingSubmission)
+                                <span class="lms-badge {{ $document->onboardingSubmission->status->badgeClass() }}">
+                                    <span class="lms-badge__dot"></span>{{ $document->onboardingSubmission->status->label() }}
+                                </span>
+                            @else
+                                {{ $document->formattedSize() }}
+                            @endif
                         </td>
-                        <td>{{ $document->formattedSize() }}</td>
-                        <td class="d-none d-lg-table-cell">{{ $document->created_at?->format('d M Y') }}</td>
+                        <td class="d-none d-lg-table-cell">{{ $document->updated_at?->format('d M Y H:i') }}</td>
                         <td class="text-end">
                             <div class="lms-actions justify-content-end">
                                 <a href="{{ route($viewRouteName, [$parent, $document]) }}"

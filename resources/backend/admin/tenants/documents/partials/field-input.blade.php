@@ -4,10 +4,13 @@
     $options = $meta['options'] ?? [];
     $columns = $meta['columns'] ?? [];
     $required = (bool) ($meta['required'] ?? false);
+    $fieldBag = $fieldBag ?? 'fields';
+    $errorKey = ($errorBag ?? null) ?: preg_replace('/\[(.*?)\]/', '.$1', $fieldBag).'.'.$key;
+    $inputId = 'field_'.str_replace(['[', ']', '.'], '_', $fieldBag.'_'.$key);
     $rawValue = $fieldValues[$key] ?? (in_array($type, ['checkboxes', 'score_row'], true) ? [] : '');
 
-    if (old('fields.'.$key) !== null) {
-        $rawValue = old('fields.'.$key);
+    if (old($errorKey) !== null) {
+        $rawValue = old($errorKey);
         if (in_array($type, ['checkboxes', 'score_row'], true)) {
             $status = filled($rawValue) ? 'editable' : ($required ? 'missing' : 'editable');
         } else {
@@ -20,10 +23,13 @@
     $selected = is_array($rawValue) ? $rawValue : [];
     $scoreValues = is_array($rawValue) ? $rawValue : [];
     $scalar = is_array($rawValue) ? '' : (string) $rawValue;
+    $disabled = ! empty($readOnly);
+    $htmlRequired = array_key_exists('htmlRequired', get_defined_vars()) ? (bool) $htmlRequired : $required;
+    $enforceRequired = $enforceRequired ?? true;
 @endphp
 
 <div class="col-12 @if (! in_array($type, ['textarea', 'checkboxes', 'radio', 'score_row', 'signature'], true)) col-md-6 @endif">
-    <label class="form-label d-flex flex-wrap align-items-center gap-2" @if (! in_array($type, ['checkboxes', 'radio', 'score_row', 'signature'], true)) for="field_{{ $key }}" @endif>
+    <label class="form-label d-flex flex-wrap align-items-center gap-2" @if (! in_array($type, ['checkboxes', 'radio', 'score_row', 'signature'], true)) for="{{ $inputId }}" @endif>
         <span>{{ $meta['label'] }} @if ($required) <span class="text-danger">*</span> @endif</span>
         <span class="lms-field-badge lms-field-badge--{{ $status }}">
             @if ($status === 'prefilled')
@@ -37,54 +43,65 @@
     </label>
 
     @if ($type === 'signature')
-        <div class="lms-signature-pad @error('fields.'.$key) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
+        <div class="lms-signature-pad @error($errorKey) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
              data-signature-pad>
             <canvas aria-label="{{ $meta['label'] }}"></canvas>
-            <input type="hidden" name="fields[{{ $key }}]" id="field_{{ $key }}" value="{{ $scalar }}" @if ($required) required @endif>
+            <input type="hidden" name="{{ $fieldBag }}[{{ $key }}]" id="{{ $inputId }}" value="{{ $scalar }}" @if ($required && $enforceRequired) required @endif @disabled($disabled)>
             <div class="lms-signature-pad__actions">
-                <button type="button" class="lms-filter-btn lms-filter-btn--ghost" data-signature-clear>Clear</button>
+                @unless ($disabled)
+                    <button type="button" class="lms-filter-btn lms-filter-btn--ghost" data-signature-clear>Clear</button>
+                @endunless
                 <span class="text-muted small">Draw the signature in the box. Required before the document can be completed.</span>
             </div>
         </div>
     @elseif ($type === 'score_row')
-        <div class="lms-score-row @error('fields.'.$key) is-invalid @enderror">
+        <div class="lms-score-row @error($errorKey) is-invalid @enderror">
             @foreach ($columns as $columnKey => $columnLabel)
                 <div class="lms-score-row__cell">
-                    <label class="form-label small mb-1" for="field_{{ $key }}_{{ $columnKey }}">{{ $columnLabel }}</label>
+                    <label class="form-label small mb-1" for="{{ $inputId }}_{{ $columnKey }}">{{ $columnLabel }}</label>
                     <input
                         type="text"
-                        name="fields[{{ $key }}][{{ $columnKey }}]"
-                        id="field_{{ $key }}_{{ $columnKey }}"
+                        name="{{ $fieldBag }}[{{ $key }}][{{ $columnKey }}]"
+                        id="{{ $inputId }}_{{ $columnKey }}"
                         value="{{ $scoreValues[$columnKey] ?? '' }}"
-                        class="form-control"
+                        class="form-control @error($errorKey.'.'.$columnKey) is-invalid @enderror"
+                        @disabled($disabled)
                     >
+                    @error($errorKey.'.'.$columnKey)
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
                 </div>
             @endforeach
         </div>
     @elseif ($type === 'checkboxes')
-        <div class="lms-option-grid @error('fields.'.$key) is-invalid @enderror @if ($status === 'missing') is-invalid @endif" role="group" aria-label="{{ $meta['label'] }}">
+        <div class="lms-option-grid @error($errorKey) is-invalid @enderror @if ($status === 'missing') is-invalid @endif" role="group" aria-label="{{ $meta['label'] }}">
+            @unless ($disabled)
+                <input type="hidden" name="{{ $fieldBag }}[{{ $key }}][]" value="">
+            @endunless
             @foreach ($options as $optionValue => $optionLabel)
                 <label class="lms-option-chip">
                     <input
                         type="checkbox"
-                        name="fields[{{ $key }}][]"
+                        name="{{ $fieldBag }}[{{ $key }}][]"
                         value="{{ $optionValue }}"
                         @checked(in_array((string) $optionValue, array_map('strval', $selected), true))
+                        @disabled($disabled)
                     >
                     <span>{{ $optionLabel }}</span>
                 </label>
             @endforeach
         </div>
     @elseif ($type === 'radio')
-        <div class="lms-option-grid lms-option-grid--radio @error('fields.'.$key) is-invalid @enderror @if ($status === 'missing') is-invalid @endif" role="radiogroup" aria-label="{{ $meta['label'] }}">
+        <div class="lms-option-grid lms-option-grid--radio @error($errorKey) is-invalid @enderror @if ($status === 'missing') is-invalid @endif" role="radiogroup" aria-label="{{ $meta['label'] }}">
             @foreach ($options as $optionValue => $optionLabel)
                 <label class="lms-option-chip">
                     <input
                         type="radio"
-                        name="fields[{{ $key }}]"
+                        name="{{ $fieldBag }}[{{ $key }}]"
                         value="{{ $optionValue }}"
                         @checked($scalar === (string) $optionValue)
-                        @if ($required) required @endif
+                        @if ($required && $enforceRequired) required @endif
+                        @disabled($disabled)
                     >
                     <span>{{ $optionLabel }}</span>
                 </label>
@@ -92,10 +109,11 @@
         </div>
     @elseif ($type === 'select')
         <select
-            name="fields[{{ $key }}]"
-            id="field_{{ $key }}"
-            class="form-select @error('fields.'.$key) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
-            @if ($required) required @endif
+            name="{{ $fieldBag }}[{{ $key }}]"
+            id="{{ $inputId }}"
+            class="form-select @error($errorKey) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
+            @if ($required && $enforceRequired) required @endif
+            @disabled($disabled)
         >
             <option value="">Select…</option>
             @foreach ($options as $optionValue => $optionLabel)
@@ -104,33 +122,36 @@
         </select>
     @elseif ($type === 'textarea')
         <textarea
-            name="fields[{{ $key }}]"
-            id="field_{{ $key }}"
+            name="{{ $fieldBag }}[{{ $key }}]"
+            id="{{ $inputId }}"
             rows="3"
-            class="form-control @error('fields.'.$key) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
-            @if ($required) required @endif
+            class="form-control @error($errorKey) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
+            @if ($required && $enforceRequired) required @endif
+            @disabled($disabled)
         >{{ $scalar }}</textarea>
     @elseif ($type === 'date')
         <input
             type="date"
-            name="fields[{{ $key }}]"
-            id="field_{{ $key }}"
+            name="{{ $fieldBag }}[{{ $key }}]"
+            id="{{ $inputId }}"
             value="{{ $scalar }}"
-            class="form-control @error('fields.'.$key) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
-            @if ($required) required @endif
+            class="form-control @error($errorKey) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
+            @if ($required && $enforceRequired) required @endif
+            @disabled($disabled)
         >
     @else
         <input
             type="text"
-            name="fields[{{ $key }}]"
-            id="field_{{ $key }}"
+            name="{{ $fieldBag }}[{{ $key }}]"
+            id="{{ $inputId }}"
             value="{{ $scalar }}"
-            class="form-control @error('fields.'.$key) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
-            @if ($required) required @endif
+            class="form-control @error($errorKey) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
+            @if ($required && $enforceRequired) required @endif
+            @disabled($disabled)
         >
     @endif
 
-    @error('fields.'.$key)
+    @error($errorKey)
         <div class="invalid-feedback d-block">{{ $message }}</div>
     @enderror
 </div>

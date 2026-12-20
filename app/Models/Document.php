@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\AuditsModelChanges;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -21,7 +22,20 @@ class Document extends Model implements Auditable
         'mime_type',
         'size',
         'category',
+        'template_key',
+        'reference_code',
+        'onboarding_submission_id',
     ];
+
+    public function onboardingSubmission(): BelongsTo
+    {
+        return $this->belongsTo(OnboardingDocumentSubmission::class, 'onboarding_submission_id');
+    }
+
+    public function isOnboardingGenerated(): bool
+    {
+        return $this->onboarding_submission_id !== null;
+    }
 
     protected function casts(): array
     {

@@ -44,12 +44,15 @@
     </table>
 
     <p>I the Resident have received Fire Safety Induction Training and understand my duties:</p>
+    @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])
 
     <p class="mt">I the Support Worker have checked for the residents understanding of:</p>
     <p>a) What action to take if they discover an emergency</p>
     <p>b) Their responsibilities in the event of an emergency</p>
 
     <div class="meta">
+        <p class="meta-row"><span class="label">Name of support worker completing Fire Safety Check:</span> {{ $f['support_worker_name'] ?? '' }}</p>
+        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])
         <p class="meta-row"><span class="label">Dated:</span> {{ $f['dated'] ?? '' }}</p>
     </div>
 @endsection

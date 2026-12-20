@@ -43,6 +43,7 @@
                                         <th>Tenant Name</th>
                                         <th>Mobile Number</th>
                                         <th>Status</th>
+                                        <th>Onboarding</th>
                                         <th class="text-end">Action</th>
                                     </tr>
                                 </thead>
@@ -60,6 +61,9 @@
                                             <td>{{ $tenant->mobile_number }}</td>
                                             <td>
                                                 @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
+                                            </td>
+                                            <td>
+                                                @include('backend::partials.onboarding-status-badge', ['tenant' => $tenant])
                                             </td>
                                             <td class="text-end">
                                                 <a href="{{ route('council.tenants.show', $tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">

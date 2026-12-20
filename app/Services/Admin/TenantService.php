@@ -18,6 +18,7 @@ class TenantService
         private readonly TenantRepositoryInterface $tenantRepository,
         private readonly TenancyRepositoryInterface $tenancyRepository,
         private readonly DocumentService $documentService,
+        private readonly TenantOnboardingService $onboardingService,
     ) {}
 
     public function store(array $data): Tenant
@@ -68,6 +69,7 @@ class TenantService
 
     public function deleteDocument(Tenant $tenant, Document $document): void
     {
+        $this->onboardingService->handleDocumentDeleted($document);
         $this->documentService->delete($tenant, $document);
     }
 
