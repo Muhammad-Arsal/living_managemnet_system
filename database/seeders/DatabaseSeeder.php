@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             ReferralSeeder::class,
             MaintenanceSeeder::class,
             SupportVisitSeeder::class,
+            TenantOnboardingSeeder::class,
         ]);
     }
 }

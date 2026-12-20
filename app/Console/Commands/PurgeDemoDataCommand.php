@@ -22,7 +22,7 @@ class PurgeDemoDataCommand extends Command
 {
     protected $signature = 'demo:purge {--force : Run without confirmation}';
 
-    protected $description = 'Remove dummy records created by DemoDataSeeder / ReferralSeeder / MaintenanceSeeder / SupportVisitSeeder / PortalAccountSeeder';
+    protected $description = 'Remove dummy records created by DemoDataSeeder / ReferralSeeder / MaintenanceSeeder / SupportVisitSeeder / TenantOnboardingSeeder / PortalAccountSeeder';
 
     /** @var list<string> */
     private array $tenantEmails = [
