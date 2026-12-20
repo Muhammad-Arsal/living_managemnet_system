@@ -38,6 +38,7 @@ class StoreTenantRequest extends FormRequest
             'status' => ['required', Rule::enum(TenantStatus::class)],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
             'national_insurance_number' => ['nullable', 'string', 'max:15', 'regex:/^[A-Za-z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-Da-d]$/'],
+            'signature' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], $this->documentRules());
     }
 

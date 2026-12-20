@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Backend\Admin\Tenant;
 
 use App\Enums\DocumentTemplateKey;
+use App\Models\Tenant;
 use App\Services\Admin\DocumentGenerationService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class GenerateDocumentRequest extends FormRequest
 {
@@ -23,6 +25,10 @@ class GenerateDocumentRequest extends FormRequest
         if ($template?->isStatic() && ! $this->has('fields')) {
             $this->merge(['fields' => []]);
         }
+
+        $this->merge([
+            'include_signature' => $this->boolean('include_signature'),
+        ]);
     }
 
     /**
@@ -39,6 +45,7 @@ class GenerateDocumentRequest extends FormRequest
             'template' => ['required', Rule::enum(DocumentTemplateKey::class)],
             'tenancy_id' => ['nullable', 'integer', 'exists:tenancies,id'],
             'fields' => [$template?->isStatic() ? 'nullable' : 'required', 'array'],
+            'include_signature' => ['sometimes', 'boolean'],
         ];
 
         if ($template === null || $template->isStatic()) {
@@ -96,6 +103,24 @@ class GenerateDocumentRequest extends FormRequest
         return $rules;
     }
 
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if (! $this->boolean('include_signature')) {
+                return;
+            }
+
+            $tenant = $this->route('tenant');
+
+            if (! $tenant instanceof Tenant || ! $tenant->hasSignature()) {
+                $validator->errors()->add(
+                    'include_signature',
+                    'Upload a signature image on the tenant record before including it on this document.'
+                );
+            }
+        });
+    }
+
     /**
      * @return array<string, string>
      */
@@ -104,6 +129,7 @@ class GenerateDocumentRequest extends FormRequest
         $attributes = [
             'template' => 'document template',
             'tenancy_id' => 'property context',
+            'include_signature' => 'include signature',
         ];
 
         $templateValue = $this->input('template');

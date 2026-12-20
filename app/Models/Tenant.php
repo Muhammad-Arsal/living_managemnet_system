@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Tenant extends Model implements Auditable
@@ -24,6 +25,7 @@ class Tenant extends Model implements Auditable
         'status',
         'date_of_birth',
         'national_insurance_number',
+        'signature_path',
         'address_line_1',
         'address_line_2',
         'address_line_3',
@@ -100,6 +102,40 @@ class Tenant extends Model implements Auditable
     public function formattedAddress(): ?string
     {
         return $this->currentTenancy?->property?->formattedAddress();
+    }
+
+    public function hasSignature(): bool
+    {
+        $path = $this->signature_path;
+
+        return is_string($path) && $path !== '' && Storage::disk('public')->exists($path);
+    }
+
+    public function getSignatureUrlAttribute(): ?string
+    {
+        if (! $this->hasSignature()) {
+            return null;
+        }
+
+        return '/storage/'.ltrim((string) $this->signature_path, '/');
+    }
+
+    public function signatureDataUri(): ?string
+    {
+        if (! $this->hasSignature()) {
+            return null;
+        }
+
+        $path = (string) $this->signature_path;
+        $contents = Storage::disk('public')->get($path);
+
+        if (! is_string($contents) || $contents === '') {
+            return null;
+        }
+
+        $mime = Storage::disk('public')->mimeType($path) ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode($contents);
     }
 
     public function scopeCurrent(Builder $query): Builder

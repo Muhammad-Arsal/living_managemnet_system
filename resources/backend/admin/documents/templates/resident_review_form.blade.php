@@ -39,14 +39,4 @@
     <p class="meta-row"><span class="label">Is there anything else you would like to discuss?</span> @include('backend::admin.documents.templates.partials.yes-no', ['value' => $f['anything_else'] ?? null])</p>
     <p class="label">If yes, please give details below:</p>
     <div class="box">{{ $f['anything_else_details'] ?? '' }}</div>
-
-    <div class="signature">
-        <p class="meta-row"><span class="label">Support Worker Name:</span> {{ $f['support_worker_name'] ?? '' }}</p>
-        <table class="signature-boxes">
-            <tr>
-                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])</td>
-                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])</td>
-            </tr>
-        </table>
-    </div>
 @endsection

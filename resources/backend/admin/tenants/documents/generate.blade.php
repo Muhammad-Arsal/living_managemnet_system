@@ -232,8 +232,18 @@
                 alert.textContent = '';
             }
 
+            function missingRequiredSignature(form) {
+                var include = form.querySelector('[name="include_signature"]');
+                return include && include.checked && form.getAttribute('data-has-signature') !== '1';
+            }
+
             function openPreview(form) {
                 hidePreviewAlert();
+
+                if (missingRequiredSignature(form)) {
+                    showPreviewAlert('Upload a signature image on the tenant record before including it on this document.');
+                    return;
+                }
 
                 if (!form.checkValidity()) {
                     var invalid = firstInvalidField(form);
@@ -335,6 +345,11 @@
 
                 form.addEventListener('submit', function (event) {
                     hidePreviewAlert();
+                    if (missingRequiredSignature(form)) {
+                        event.preventDefault();
+                        showPreviewAlert('Upload a signature image on the tenant record before including it on this document.');
+                        return;
+                    }
                     if (!form.checkValidity()) {
                         event.preventDefault();
                         form.reportValidity();

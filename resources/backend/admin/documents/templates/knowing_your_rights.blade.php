@@ -54,13 +54,4 @@
         <p class="meta-row"><span class="label">Name of support worker completing the form:</span> {{ $f['support_worker'] ?? '' }}</p>
         <p class="meta-row"><span class="label">Date of Completion:</span> {{ $f['date_of_completion'] ?? '' }}</p>
     </div>
-
-    <div class="signature">
-        <table class="signature-boxes">
-            <tr>
-                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])</td>
-                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])</td>
-            </tr>
-        </table>
-    </div>
 @endsection

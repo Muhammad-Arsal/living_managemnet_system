@@ -5,12 +5,18 @@
                   action="{{ panel_route('tenants.documents.generate.store', $tenant) }}"
                   id="document-generate-form"
                   class="lms-docgen__form"
+                  data-has-signature="{{ ! empty($tenantHasSignature) ? '1' : '0' }}"
                   novalidate>
                 @csrf
                 <input type="hidden" name="template" value="{{ $selectedTemplate->value }}">
 
-                <div class="lms-docgen__step lms-docgen__anchor" id="docgen-step-actions">
-                    <h6 class="property-form-section__title">2. Download PDF</h6>
+                <div class="lms-docgen__step lms-docgen__anchor" id="docgen-step-signature">
+                    <h6 class="property-form-section__title">2. Signature</h6>
+                    @include('backend::admin.tenants.documents.partials.include-signature')
+                </div>
+
+                <div class="lms-docgen__step" id="docgen-step-actions">
+                    <h6 class="property-form-section__title">3. Download PDF</h6>
                     <p class="text-muted small mb-3">This document has no fields to fill. Download the PDF as-is and it will be saved to this tenant's documents.</p>
                     <div id="document-preview-alert" class="alert alert-warning d-none" role="alert"></div>
                     <div class="d-flex flex-wrap gap-2">
@@ -30,6 +36,7 @@
                   action="{{ panel_route('tenants.documents.generate.store', $tenant) }}"
                   id="document-generate-form"
                   class="lms-docgen__form"
+                  data-has-signature="{{ ! empty($tenantHasSignature) ? '1' : '0' }}"
                   novalidate>
                 @csrf
                 <input type="hidden" name="template" value="{{ $selectedTemplate->value }}">
@@ -79,8 +86,13 @@
                     </div>
                 </div>
 
+                <div class="lms-docgen__step" id="docgen-step-signature">
+                    <h6 class="property-form-section__title">4. Signature</h6>
+                    @include('backend::admin.tenants.documents.partials.include-signature')
+                </div>
+
                 <div class="lms-docgen__step" id="docgen-step-actions">
-                    <h6 class="property-form-section__title">4. Preview &amp; generate</h6>
+                    <h6 class="property-form-section__title">5. Preview &amp; generate</h6>
                     <p class="text-muted small mb-3">Preview the document in a new tab, then generate a PDF saved to this tenant’s documents.</p>
                     <div id="document-preview-alert" class="alert alert-warning d-none" role="alert"></div>
                     <div class="d-flex flex-wrap gap-2">

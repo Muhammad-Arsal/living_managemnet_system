@@ -85,7 +85,7 @@
 
                     <div class="tab-content">
                         <div class="tab-pane fade @if ($activeTab === 'overview') show active @endif" id="tenant-overview">
-                            <form action="{{ panel_route('tenants.update', $tenant) }}" method="POST">
+                            <form action="{{ panel_route('tenants.update', $tenant) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 @method('PUT')
                                 <div class="property-form-section">
@@ -124,6 +124,7 @@
                                         @include('backend::admin.partials.tenant-status-field')
                                     </div>
                                 </div>
+                                @include('backend::admin.partials.tenant-signature-field', ['tenant' => $tenant])
                                 <div class="property-form-section">
                                     <h6 class="property-form-section__title">Address</h6>
                                     @if ($current)

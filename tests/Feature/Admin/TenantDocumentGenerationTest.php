@@ -459,6 +459,71 @@ class TenantDocumentGenerationTest extends TestCase
             ->assertRedirect();
     }
 
+    public function test_generate_form_offers_include_signature_checkbox_and_hides_removed_signature_fields(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.documents.generate', [
+                'tenant' => $this->tenant,
+                'template' => DocumentTemplateKey::HousingBenefitAuthorisation->value,
+            ]))
+            ->assertOk()
+            ->assertSee('Include signature at the bottom of the document')
+            ->assertDontSee('name="fields[resident_signature]"', false)
+            ->assertDontSee('name="fields[support_worker_signature]"', false)
+            ->assertDontSee('name="fields[support_worker_name]"', false);
+    }
+
+    public function test_preview_includes_tenant_signature_when_requested(): void
+    {
+        Storage::fake('public');
+
+        $path = 'tenants/signatures/jane.png';
+        Storage::disk('public')->put($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+        $this->tenant->update(['signature_path' => $path]);
+
+        $payload = $this->validPayload(DocumentTemplateKey::HousingBenefitAuthorisation);
+        $payload['include_signature'] = '1';
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.documents.generate.preview', $this->tenant), $payload)
+            ->assertOk()
+            ->assertSee('class="tenant-signature"', false)
+            ->assertSee('Resident signature', false);
+    }
+
+    public function test_preview_omits_tenant_signature_when_checkbox_is_unchecked(): void
+    {
+        Storage::fake('public');
+
+        $path = 'tenants/signatures/jane.png';
+        Storage::disk('public')->put($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+        $this->tenant->update(['signature_path' => $path]);
+
+        $payload = $this->validPayload(DocumentTemplateKey::HousingBenefitAuthorisation);
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.documents.generate.preview', $this->tenant), $payload)
+            ->assertOk()
+            ->assertDontSee('class="tenant-signature"', false);
+    }
+
+    public function test_include_signature_requires_an_uploaded_tenant_signature(): void
+    {
+        $payload = $this->validPayload(DocumentTemplateKey::HousingBenefitAuthorisation);
+        $payload['include_signature'] = '1';
+
+        $this->actingAs($this->admin, 'admin')
+            ->from(route('admin.tenants.documents.generate', [
+                'tenant' => $this->tenant,
+                'template' => DocumentTemplateKey::HousingBenefitAuthorisation->value,
+            ]))
+            ->post(route('admin.tenants.documents.generate.store', $this->tenant), $payload)
+            ->assertRedirect()
+            ->assertSessionHasErrors('include_signature');
+
+        $this->assertSame(0, Document::query()->count());
+    }
+
     /**
      * @return array<string, array{0: string}>
      */
@@ -855,7 +920,6 @@ class TenantDocumentGenerationTest extends TestCase
                 'date_of_birth' => '1990-01-01',
                 'ni_number' => 'AB123456C',
                 'authorisation_date' => now()->toDateString(),
-                'support_worker_name' => 'Sam Support',
             ],
             DocumentTemplateKey::StaffRiskAssessment => [
                 'resident_name' => 'Jane Resident',
@@ -891,7 +955,6 @@ class TenantDocumentGenerationTest extends TestCase
                 'resident_name' => 'Jane Resident',
                 'address' => '12 High Street, Coventry, CV1 1AA, United Kingdom',
                 'nearest_exit_signature' => 'Jane Resident',
-                'support_worker_name' => 'Sam Support',
                 'dated' => now()->toDateString(),
             ],
             DocumentTemplateKey::MissingPersonForm => [
@@ -911,10 +974,7 @@ class TenantDocumentGenerationTest extends TestCase
                 'build' => 'medium',
                 'distinguishing_marks' => 'Small scar on left hand',
                 'likely_destinations' => 'City centre',
-                'resident_signature' => 'Jane Resident',
                 'date_completed' => now()->toDateString(),
-                'support_worker_signature' => 'Sam Support',
-                'support_worker_name' => 'Sam Support',
             ],
             DocumentTemplateKey::SupportSessionRecord => [
                 'resident_name' => 'Jane Resident',
@@ -931,8 +991,6 @@ class TenantDocumentGenerationTest extends TestCase
                 'resident_happy_reason' => 'Helpful session',
                 'can_be_evidenced' => 'Yes',
                 'session_duration' => '2 hours',
-                'resident_signature' => 'Jane Resident',
-                'support_worker_signature' => 'Sam Support',
             ],
             DocumentTemplateKey::SupportContactLog => [
                 'resident_name' => 'Jane Resident',

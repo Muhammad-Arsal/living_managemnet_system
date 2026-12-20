@@ -165,14 +165,5 @@
     <h2>DECLARATION</h2>
     <p>I confirm that this Move-On Plan has been discussed with me and I understand the goals and actions agreed.</p>
     <p class="signature-line"><span class="label">Resident Name:</span> {{ $f['resident_name'] ?? '' }}</p>
-    <p class="signature-line"><span class="label">Support Worker Name:</span> {{ $f['support_worker'] ?? '' }}</p>
-    <table class="signature-boxes">
-        <tr>
-            <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])</td>
-            <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])</td>
-        </tr>
-        <tr>
-            <td colspan="2">@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Manager Signature', 'value' => $f['manager_signature'] ?? ''])</td>
-        </tr>
-    </table>
+    @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Manager Signature', 'value' => $f['manager_signature'] ?? ''])
 @endsection

@@ -92,7 +92,6 @@
     @endfor
 
     <div class="signature">
-        @include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])
         <p class="signature-line"><span class="label">Date:</span> {{ $f['assessment_date'] ?? '' }}</p>
     </div>
 @endsection

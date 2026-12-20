@@ -74,9 +74,23 @@
         ul.option-list li { margin: 0 0 4px; }
         .center { text-align: center; }
         .mt { margin-top: 16px; }
+        .tenant-signature {
+            margin-top: 28px;
+            page-break-inside: avoid;
+        }
+        .tenant-signature img {
+            max-height: 70px;
+            max-width: 240px;
+        }
     </style>
 </head>
 <body>
     @yield('content')
+    @if (! empty($includeSignature) && ! empty($signatureDataUri))
+        <div class="tenant-signature">
+            <p class="label">Resident signature</p>
+            <img src="{{ $signatureDataUri }}" alt="Resident signature">
+        </div>
+    @endif
 </body>
 </html>

@@ -4009,3 +4009,23 @@ a.lms-segmented__btn:hover {
   margin-top: 0.65rem;
 }
 
+.lms-tenant-signature,
+.lms-tenant-signature__image {
+  display: block;
+  max-width: 16rem;
+}
+
+.lms-tenant-signature {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.75rem;
+}
+
+.lms-tenant-signature img,
+.lms-tenant-signature__image {
+  max-height: 5.5rem;
+  width: auto;
+  max-width: 100%;
+}
+

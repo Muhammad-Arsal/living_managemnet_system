@@ -57,6 +57,7 @@ class TenantDocumentGenerationController extends Controller
             'property' => $context['property'],
             'fieldValues' => $fieldValues,
             'fieldMeta' => $resolved['meta'],
+            'tenantHasSignature' => $tenant->hasSignature(),
         ];
 
         if ($request->boolean('partial')) {
@@ -78,7 +79,12 @@ class TenantDocumentGenerationController extends Controller
                 $request->validated('fields') ?? []
             );
 
-        $html = $this->documentGenerationService->renderHtml($template, $fields);
+        $html = $this->documentGenerationService->renderHtml(
+            $template,
+            $fields,
+            $tenant,
+            $request->boolean('include_signature')
+        );
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
@@ -100,7 +106,8 @@ class TenantDocumentGenerationController extends Controller
             $document = $this->documentGenerationService->generateAndStore(
                 $tenant,
                 $template,
-                $fields
+                $fields,
+                $request->boolean('include_signature')
             );
         } catch (\Throwable $exception) {
             report($exception);

@@ -44,13 +44,4 @@
     <p>@include('backend::admin.documents.templates.partials.yes-no', ['value' => $f['can_be_evidenced'] ?? null])</p>
 
     <p class="meta-row"><span class="label">How long did the support session take to complete?</span> {{ $f['session_duration'] ?? '' }}</p>
-
-    <div class="signature">
-        <table class="signature-boxes">
-            <tr>
-                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Resident Signature', 'value' => $f['resident_signature'] ?? ''])</td>
-                <td>@include('backend::admin.documents.templates.partials.signature-box', ['label' => 'Support Worker Signature', 'value' => $f['support_worker_signature'] ?? ''])</td>
-            </tr>
-        </table>
-    </div>
 @endsection

@@ -52,6 +52,7 @@
                                 @include('backend::admin.partials.tenant-status-field')
                             </div>
                         </div>
+                        @include('backend::admin.partials.tenant-signature-field')
                         <div class="property-form-section">
                             <h6 class="property-form-section__title">Documents</h6>
                             @include('backend::admin.partials.documents-field')

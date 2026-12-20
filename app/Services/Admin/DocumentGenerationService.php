@@ -257,21 +257,33 @@ class DocumentGenerationService
     /**
      * @param  array<string, mixed>  $fields
      */
-    public function renderHtml(DocumentTemplateKey $template, array $fields): string
-    {
+    public function renderHtml(
+        DocumentTemplateKey $template,
+        array $fields,
+        ?Tenant $tenant = null,
+        bool $includeSignature = false,
+    ): string {
+        $signatureDataUri = $includeSignature ? $tenant?->signatureDataUri() : null;
+
         return view($template->view(), [
             'fields' => $this->presentFields($template, $fields),
             'definitions' => $this->fieldDefinitions($template),
             'template' => $template,
+            'includeSignature' => $includeSignature && is_string($signatureDataUri) && $signatureDataUri !== '',
+            'signatureDataUri' => $signatureDataUri,
         ])->render();
     }
 
     /**
      * @param  array<string, mixed>  $fields
      */
-    public function generatePdf(DocumentTemplateKey $template, array $fields): string
-    {
-        return Pdf::loadHTML($this->renderHtml($template, $fields))
+    public function generatePdf(
+        DocumentTemplateKey $template,
+        array $fields,
+        ?Tenant $tenant = null,
+        bool $includeSignature = false,
+    ): string {
+        return Pdf::loadHTML($this->renderHtml($template, $fields, $tenant, $includeSignature))
             ->setPaper('a4')
             ->output();
     }
@@ -283,8 +295,9 @@ class DocumentGenerationService
         Tenant $tenant,
         DocumentTemplateKey $template,
         array $fields,
+        bool $includeSignature = false,
     ): Document {
-        $pdf = $this->generatePdf($template, $fields);
+        $pdf = $this->generatePdf($template, $fields, $tenant, $includeSignature);
         $originalName = $this->buildFilename($template, $tenant);
 
         return $this->documentService->storeGenerated($tenant, $pdf, $originalName, 'application/pdf');

@@ -52,6 +52,16 @@
                             <dt>National Insurance number</dt>
                             <dd>{{ $tenant->national_insurance_number ?? '—' }}</dd>
                         </div>
+                        <div>
+                            <dt>Signature</dt>
+                            <dd>
+                                @if ($tenant->signature_url)
+                                    <img src="{{ $tenant->signature_url }}" alt="{{ $tenant->full_name }} signature" class="lms-tenant-signature__image">
+                                @else
+                                    —
+                                @endif
+                            </dd>
+                        </div>
                     </dl>
 
                     <section class="lms-record__section">

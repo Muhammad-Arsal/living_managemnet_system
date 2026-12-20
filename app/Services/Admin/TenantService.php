@@ -7,7 +7,9 @@ use App\Models\Document;
 use App\Models\Tenant;
 use App\Repositories\Contracts\TenancyRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class TenantService
@@ -22,6 +24,7 @@ class TenantService
     {
         return DB::transaction(function () use ($data) {
             $tenant = $this->tenantRepository->create($this->payload($data));
+            $this->syncSignature($tenant, $data);
             $this->documentService->storeMany(
                 $tenant,
                 $data['documents'] ?? [],
@@ -29,7 +32,7 @@ class TenantService
                 array_values($data['document_names'] ?? []),
             );
 
-            return $tenant->load('documents');
+            return $tenant->refresh()->load('documents');
         });
     }
 
@@ -41,7 +44,10 @@ class TenantService
             $payload['status'] = TenantStatus::Current->value;
         }
 
-        return $this->tenantRepository->update($tenant, $payload);
+        $tenant = $this->tenantRepository->update($tenant, $payload);
+        $this->syncSignature($tenant, $data);
+
+        return $tenant->refresh();
     }
 
     /**
@@ -75,8 +81,42 @@ class TenantService
 
         DB::transaction(function () use ($tenant) {
             $this->documentService->deleteAll($tenant);
+            $this->deleteSignatureFile($tenant->signature_path);
             $this->tenantRepository->delete($tenant);
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function syncSignature(Tenant $tenant, array $data): void
+    {
+        $file = $data['signature'] ?? null;
+        $remove = filter_var($data['remove_signature'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        if ($file instanceof UploadedFile) {
+            $this->deleteSignatureFile($tenant->signature_path);
+            $path = $file->store('tenants/signatures', 'public');
+            $this->tenantRepository->update($tenant, [
+                'signature_path' => is_string($path) && $path !== '' ? $path : null,
+            ]);
+
+            return;
+        }
+
+        if ($remove && $tenant->signature_path) {
+            $this->deleteSignatureFile($tenant->signature_path);
+            $this->tenantRepository->update($tenant, [
+                'signature_path' => null,
+            ]);
+        }
+    }
+
+    private function deleteSignatureFile(?string $path): void
+    {
+        if (is_string($path) && $path !== '') {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     /**
