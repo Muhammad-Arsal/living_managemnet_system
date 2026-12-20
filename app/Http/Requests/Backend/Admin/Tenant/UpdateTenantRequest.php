@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Backend\Admin\Tenant;
 
+use App\Enums\TenantStatus;
 use App\Models\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,6 +12,26 @@ class UpdateTenantRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        /** @var Tenant|null $tenant */
+        $tenant = $this->route('tenant');
+
+        if ($tenant?->isCurrent()) {
+            $this->merge([
+                'status' => TenantStatus::Current->value,
+            ]);
+
+            return;
+        }
+
+        if (! $this->filled('status') && $tenant !== null) {
+            $this->merge([
+                'status' => $tenant->occupancyStatus()->value,
+            ]);
+        }
     }
 
     /**
@@ -26,6 +47,7 @@ class UpdateTenantRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:100'],
             'mobile_number' => ['required', 'string', 'max:32'],
             'email' => ['required', 'email', 'max:255', Rule::unique('tenants', 'email')->ignore($tenant)],
+            'status' => ['required', Rule::enum(TenantStatus::class)],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
             'national_insurance_number' => ['nullable', 'string', 'max:15', 'regex:/^[A-Za-z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-Da-d]$/'],
         ];

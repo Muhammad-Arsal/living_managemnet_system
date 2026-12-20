@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend\Admin;
 
+use App\Enums\TenantStatus;
 use App\Http\Controllers\Concerns\UsesBackendPanel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Admin\Document\UpdateDocumentNameRequest;
@@ -56,7 +57,9 @@ class TenantController extends Controller
 
     public function create(): View
     {
-        return view('backend::admin.tenants.create');
+        $statuses = TenantStatus::cases();
+
+        return view('backend::admin.tenants.create', compact('statuses'));
     }
 
     public function store(StoreTenantRequest $request): RedirectResponse
@@ -91,8 +94,9 @@ class TenantController extends Controller
             'documents',
         ]);
         $assignableProperties = $this->propertyRepository->listAssignable();
+        $statuses = TenantStatus::cases();
 
-        return view('backend::admin.tenants.edit', compact('tenant', 'assignableProperties'));
+        return view('backend::admin.tenants.edit', compact('tenant', 'assignableProperties', 'statuses'));
     }
 
     public function update(UpdateTenantRequest $request, Tenant $tenant): RedirectResponse

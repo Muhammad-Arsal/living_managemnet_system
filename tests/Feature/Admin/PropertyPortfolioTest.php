@@ -75,6 +75,7 @@ class PropertyPortfolioTest extends TestCase
         $this->assertDatabaseHas('tenants', [
             'email' => 'jane.tenant@example.com',
             'mobile_number' => '07123456789',
+            'status' => 'looking',
             'date_of_birth' => '1990-05-15',
             'national_insurance_number' => 'QQ123456C',
         ]);
@@ -157,12 +158,90 @@ class PropertyPortfolioTest extends TestCase
             ->assertDontSee('return confirm(', false);
     }
 
-    public function test_new_tenant_is_past_until_assigned(): void
+    public function test_new_tenant_is_looking_until_assigned(): void
     {
         $tenant = $this->createTenant();
 
         $this->assertFalse($tenant->isCurrent());
-        $this->assertSame('Past', $tenant->statusLabel());
+        $this->assertTrue($tenant->isLooking());
+        $this->assertSame('Looking', $tenant->statusLabel());
+    }
+
+    public function test_admin_can_set_tenant_status_when_creating(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.create'))
+            ->assertOk()
+            ->assertSee('name="status"', false)
+            ->assertSee('Looking')
+            ->assertSee('Past')
+            ->assertSee('Current');
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.store'), $this->tenantPayload([
+                'status' => 'past',
+            ]))
+            ->assertRedirect(route('admin.tenants.index'));
+
+        $this->assertDatabaseHas('tenants', [
+            'email' => 'jane.tenant@example.com',
+            'status' => 'past',
+        ]);
+    }
+
+    public function test_assigning_and_ending_tenancy_updates_tenant_status_automatically(): void
+    {
+        $tenant = $this->createTenant();
+        $property = $this->createProperty();
+
+        $this->assertSame('looking', $tenant->status->value);
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.tenancies.store', $tenant), [
+                'property_id' => $property->id,
+                'started_on' => '2026-01-01',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('current', $tenant->fresh()->status->value);
+        $this->assertSame('Current', $tenant->fresh()->statusLabel());
+
+        $this->actingAs($this->admin, 'admin')
+            ->put(route('admin.tenants.tenancies.end', $tenant), [
+                'ended_on' => '2026-06-01',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('past', $tenant->fresh()->status->value);
+        $this->assertSame('Past', $tenant->fresh()->statusLabel());
+        $this->assertFalse($tenant->fresh()->isLooking());
+    }
+
+    public function test_looking_status_is_not_applied_automatically_after_tenancy_ends(): void
+    {
+        $tenant = $this->createTenant(['status' => 'past']);
+        $property = $this->createProperty();
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.tenancies.store', $tenant), [
+                'property_id' => $property->id,
+                'started_on' => '2026-01-01',
+            ]);
+
+        $this->actingAs($this->admin, 'admin')
+            ->put(route('admin.tenants.tenancies.end', $tenant), [
+                'ended_on' => '2026-06-01',
+            ]);
+
+        $this->assertSame('past', $tenant->fresh()->status->value);
+
+        $this->actingAs($this->admin, 'admin')
+            ->put(route('admin.tenants.update', $tenant), $this->tenantPayload([
+                'status' => 'looking',
+            ]))
+            ->assertRedirect();
+
+        $this->assertSame('looking', $tenant->fresh()->status->value);
     }
 
     public function test_admin_can_create_property_with_multiple_images(): void
@@ -577,6 +656,7 @@ class PropertyPortfolioTest extends TestCase
         $property->refresh();
 
         $this->assertTrue($tenant->isCurrent());
+        $this->assertSame('Current', $tenant->statusLabel());
         $this->assertTrue($property->isOccupied());
         $this->assertDatabaseHas('tenancies', [
             'tenant_id' => $tenant->id,
@@ -637,6 +717,7 @@ class PropertyPortfolioTest extends TestCase
         $this->assertNull($tenancy->active_room_id);
 
         $this->assertFalse($tenant->fresh()->isCurrent());
+        $this->assertSame('Past', $tenant->fresh()->statusLabel());
         $this->assertFalse($property->fresh()->isOccupied());
         $this->assertSame(1, $property->tenancies()->count());
     }
@@ -776,6 +857,7 @@ class PropertyPortfolioTest extends TestCase
             'last_name' => 'Tenant',
             'mobile_number' => '07123456789',
             'email' => 'jane.tenant@example.com',
+            'status' => 'looking',
         ], $overrides);
     }
 

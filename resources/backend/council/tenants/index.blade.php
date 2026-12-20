@@ -59,11 +59,7 @@
                                             </td>
                                             <td>{{ $tenant->mobile_number }}</td>
                                             <td>
-                                                @if ($tenant->isCurrent())
-                                                    <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Current</span>
-                                                @else
-                                                    <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Past</span>
-                                                @endif
+                                                @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
                                             </td>
                                             <td class="text-end">
                                                 <a href="{{ route('council.tenants.show', $tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">

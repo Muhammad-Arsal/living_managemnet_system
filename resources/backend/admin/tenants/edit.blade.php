@@ -23,11 +23,7 @@
                         <h5 class="lms-page-header__title">{{ $tenant->full_name }}</h5>
                         <p class="lms-page-header__subtitle">{{ $tenant->email }}</p>
                     </div>
-                    @if ($tenant->isCurrent())
-                        <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Current</span>
-                    @else
-                        <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Past</span>
-                    @endif
+                    @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
                 </div>
                 <div class="card-body">
                     @if ($current)
@@ -125,6 +121,7 @@
                                             <input type="text" class="form-control @error('national_insurance_number') is-invalid @enderror" id="national_insurance_number" name="national_insurance_number" value="{{ old('national_insurance_number', $tenant->national_insurance_number) }}" placeholder="QQ 12 34 56 C" autocomplete="off">
                                             @error('national_insurance_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         </div>
+                                        @include('backend::admin.partials.tenant-status-field')
                                     </div>
                                 </div>
                                 <div class="property-form-section">

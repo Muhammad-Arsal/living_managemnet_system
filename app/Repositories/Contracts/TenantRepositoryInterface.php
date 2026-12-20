@@ -16,6 +16,8 @@ interface TenantRepositoryInterface
 
     public function countPast(): int;
 
+    public function countLooking(): int;
+
     public function recent(int $limit = 5): Collection;
 
     public function paginateForCouncil(?string $search, int $perPage = 15): LengthAwarePaginator;

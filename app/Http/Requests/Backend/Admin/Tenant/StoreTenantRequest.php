@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Backend\Admin\Tenant;
 
+use App\Enums\TenantStatus;
 use App\Http\Requests\Concerns\ValidatesDocuments;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,15 @@ class StoreTenantRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->filled('status')) {
+            $this->merge([
+                'status' => TenantStatus::Looking->value,
+            ]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -25,6 +35,7 @@ class StoreTenantRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:100'],
             'mobile_number' => ['required', 'string', 'max:32'],
             'email' => ['required', 'email', 'max:255', Rule::unique('tenants', 'email')],
+            'status' => ['required', Rule::enum(TenantStatus::class)],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
             'national_insurance_number' => ['nullable', 'string', 'max:15', 'regex:/^[A-Za-z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-Da-d]$/'],
         ], $this->documentRules());

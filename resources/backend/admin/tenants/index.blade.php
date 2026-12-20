@@ -10,7 +10,7 @@
                     <div class="lms-page-header__copy">
                         <p class="lms-page-header__eyebrow">Occupancy</p>
                         <h5 class="lms-page-header__title">Tenants</h5>
-                        <p class="lms-page-header__subtitle">Current status is derived from an active tenancy, not a stored flag.</p>
+                        <p class="lms-page-header__subtitle">Looking tenants are waiting to be housed. Assigning a property sets Current; ending a tenancy sets Past.</p>
                     </div>
                     <a href="{{ panel_route('tenants.create') }}" class="btn btn-primary lms-btn-add">
                         <i class="iconify" data-icon="bx:bx-plus"></i>
@@ -39,6 +39,7 @@
                             <label for="status" class="form-label">Status</label>
                             <select name="status" id="status" class="form-select">
                                 <option value="">All</option>
+                                <option value="looking" @selected(request('status') === 'looking')>Looking</option>
                                 <option value="current" @selected(request('status') === 'current')>Current</option>
                                 <option value="past" @selected(request('status') === 'past')>Past</option>
                             </select>
@@ -81,11 +82,7 @@
                                             </td>
                                             <td class="d-none d-md-table-cell">{{ $tenant->mobile_number }}</td>
                                             <td>
-                                                @if ($tenant->isCurrent())
-                                                    <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Current</span>
-                                                @else
-                                                    <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Past</span>
-                                                @endif
+                                                @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
                                             </td>
                                             <td class="d-none d-lg-table-cell">
                                                 {{ $tenant->currentTenancy?->property?->name ?? '—' }}

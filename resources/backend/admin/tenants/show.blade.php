@@ -24,11 +24,7 @@
                             </div>
                         </div>
                         <div class="d-flex flex-wrap gap-2 align-items-center">
-                            @if ($tenant->isCurrent())
-                                <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Current</span>
-                            @else
-                                <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Past</span>
-                            @endif
+                            @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
                             <a href="{{ panel_route('tenants.edit', $tenant) }}" class="btn btn-primary lms-btn-add">
                                 <i class="iconify" data-icon="bx:bx-edit-alt"></i>
                                 Edit

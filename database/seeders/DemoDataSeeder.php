@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\RentalMode;
+use App\Enums\TenantStatus;
 use App\Enums\TicketParticipantRole;
 use App\Enums\TicketStatus;
 use App\Models\Property;
@@ -228,6 +229,9 @@ class DemoDataSeeder extends Seeder
                 'last_name' => $row['last_name'],
                 'mobile_number' => $row['mobile'],
                 'email' => $row['email'],
+                'status' => str_starts_with($row['key'], 'past_')
+                    ? TenantStatus::Past
+                    : TenantStatus::Looking,
                 'city' => $row['city'],
                 'country' => 'United Kingdom',
             ]);
@@ -414,13 +418,19 @@ class DemoDataSeeder extends Seeder
         ?string $endedOn = null,
         ?Room $room = null,
     ): Tenancy {
-        return Tenancy::query()->create([
+        $tenancy = Tenancy::query()->create([
             'tenant_id' => $tenant->id,
             'property_id' => $property->id,
             'room_id' => $room?->id,
             'started_on' => $startedOn,
             'ended_on' => $endedOn,
         ]);
+
+        $tenant->update([
+            'status' => $endedOn === null ? TenantStatus::Current : TenantStatus::Past,
+        ]);
+
+        return $tenancy;
     }
 
     /**

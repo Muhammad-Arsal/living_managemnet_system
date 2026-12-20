@@ -38,7 +38,7 @@ class CouncilTenantAccessTest extends TestCase
             ->assertSee('Alice Harper')
             ->assertSee('07111111111')
             ->assertSee('View Details')
-            ->assertSee('Past')
+            ->assertSee('Looking')
             ->assertSee(route('council.tenants.show', $tenant), false)
             ->assertDontSee('alice.harper@example.com')
             ->assertDontSee('Add Tenant')

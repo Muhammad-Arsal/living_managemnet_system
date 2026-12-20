@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Enums\TenantStatus;
 use App\Models\Document;
 use App\Models\Tenant;
 use App\Repositories\Contracts\TenancyRepositoryInterface;
@@ -34,7 +35,13 @@ class TenantService
 
     public function update(Tenant $tenant, array $data): Tenant
     {
-        return $this->tenantRepository->update($tenant, $this->payload($data));
+        $payload = $this->payload($data);
+
+        if ($tenant->isCurrent()) {
+            $payload['status'] = TenantStatus::Current->value;
+        }
+
+        return $this->tenantRepository->update($tenant, $payload);
     }
 
     /**
@@ -83,11 +90,17 @@ class TenantService
             $ni = strtoupper(preg_replace('/\s+/', '', $ni) ?: '') ?: null;
         }
 
+        $status = $data['status'] ?? TenantStatus::Looking->value;
+        if ($status instanceof TenantStatus) {
+            $status = $status->value;
+        }
+
         return [
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'mobile_number' => $data['mobile_number'],
             'email' => $data['email'],
+            'status' => $status,
             'date_of_birth' => $data['date_of_birth'] ?? null,
             'national_insurance_number' => $ni,
         ];

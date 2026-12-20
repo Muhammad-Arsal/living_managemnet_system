@@ -25,6 +25,7 @@ class CouncilDashboardService
         return [
             'tenants' => $this->tenants->countAll(),
             'currentTenants' => $this->tenants->countCurrent(),
+            'lookingTenants' => $this->tenants->countLooking(),
             'pastTenants' => $this->tenants->countPast(),
             'documents' => $this->documents->countForType((new Tenant)->getMorphClass()),
             'openTickets' => $this->tickets->countByStatus(TicketStatus::Open->value, $council),

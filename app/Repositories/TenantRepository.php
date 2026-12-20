@@ -29,6 +29,7 @@ class TenantRepository implements TenantRepositoryInterface
             )
             ->when($status === 'current', fn ($query) => $query->current())
             ->when($status === 'past', fn ($query) => $query->past())
+            ->when($status === 'looking', fn ($query) => $query->looking())
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
@@ -47,6 +48,11 @@ class TenantRepository implements TenantRepositoryInterface
     public function countPast(): int
     {
         return Tenant::query()->past()->count();
+    }
+
+    public function countLooking(): int
+    {
+        return Tenant::query()->looking()->count();
     }
 
     public function recent(int $limit = 5): Collection

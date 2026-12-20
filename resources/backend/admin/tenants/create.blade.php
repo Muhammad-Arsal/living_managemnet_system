@@ -10,7 +10,7 @@
                     <div class="lms-page-header__copy">
                         <p class="lms-page-header__eyebrow">Occupancy</p>
                         <h5 class="lms-page-header__title">Create tenant</h5>
-                        <p class="lms-page-header__subtitle">Add contact details and optional documents. Address comes from the assigned property.</p>
+                        <p class="lms-page-header__subtitle">Add contact details, status, and optional documents. Address comes from the assigned property.</p>
                     </div>
                 </div>
                 <div class="card-body">
@@ -49,6 +49,7 @@
                                     <input type="text" class="form-control @error('national_insurance_number') is-invalid @enderror" id="national_insurance_number" name="national_insurance_number" value="{{ old('national_insurance_number') }}" placeholder="QQ 12 34 56 C" autocomplete="off">
                                     @error('national_insurance_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
+                                @include('backend::admin.partials.tenant-status-field')
                             </div>
                         </div>
                         <div class="property-form-section">

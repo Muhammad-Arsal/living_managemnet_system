@@ -28,7 +28,7 @@
             'icon' => 'bx:bx-history',
             'label' => 'Past',
             'value' => $summary['pastTenants'],
-            'meta' => 'No active tenancy',
+            'meta' => 'Tenancy ended',
         ])
         @include('backend::partials.stat-card', [
             'href' => route('council.tenants.index'),
@@ -81,11 +81,7 @@
                                     <td>{{ $tenant->full_name }}</td>
                                     <td>{{ $tenant->mobile_number }}</td>
                                     <td>
-                                        @if ($tenant->isCurrent())
-                                            <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Current</span>
-                                        @else
-                                            <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Past</span>
-                                        @endif
+                                        @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
                                     </td>
                                     <td class="text-end">
                                         <a href="{{ route('council.tenants.show', $tenant) }}" class="lms-page-header__back">View Details</a>

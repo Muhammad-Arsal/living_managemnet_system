@@ -36,6 +36,7 @@ class AdminDashboardService
         return [
             'tenants' => $this->tenants->countAll(),
             'currentTenants' => $this->tenants->countCurrent(),
+            'lookingTenants' => $this->tenants->countLooking(),
             'pastTenants' => $this->tenants->countPast(),
             'properties' => $this->properties->countAll(),
             'occupiedProperties' => $this->properties->countOccupied(),

@@ -3,11 +3,13 @@
 namespace App\Services\Admin;
 
 use App\Enums\RentalMode;
+use App\Enums\TenantStatus;
 use App\Models\Property;
 use App\Models\Room;
 use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Repositories\Contracts\TenancyRepositoryInterface;
+use App\Repositories\Contracts\TenantRepositoryInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +18,7 @@ class TenancyService
 {
     public function __construct(
         private readonly TenancyRepositoryInterface $tenancyRepository,
+        private readonly TenantRepositoryInterface $tenantRepository,
     ) {}
 
     public function assignWhole(Property $property, Tenant $tenant, string $startedOn, int $visitsPerWeek = 0): Tenancy
@@ -44,7 +47,7 @@ class TenancyService
 
         try {
             return DB::transaction(function () use ($property, $tenant, $startedOn, $visitsPerWeek) {
-                return $this->tenancyRepository->create([
+                $tenancy = $this->tenancyRepository->create([
                     'property_id' => $property->id,
                     'room_id' => null,
                     'tenant_id' => $tenant->id,
@@ -52,6 +55,12 @@ class TenancyService
                     'ended_on' => null,
                     'visits_per_week' => $visitsPerWeek,
                 ]);
+
+                $this->tenantRepository->update($tenant, [
+                    'status' => TenantStatus::Current->value,
+                ]);
+
+                return $tenancy;
             });
         } catch (QueryException) {
             throw ValidationException::withMessages([
@@ -92,7 +101,7 @@ class TenancyService
 
         try {
             return DB::transaction(function () use ($property, $room, $tenant, $startedOn, $visitsPerWeek) {
-                return $this->tenancyRepository->create([
+                $tenancy = $this->tenancyRepository->create([
                     'property_id' => $property->id,
                     'room_id' => $room->id,
                     'tenant_id' => $tenant->id,
@@ -100,6 +109,12 @@ class TenancyService
                     'ended_on' => null,
                     'visits_per_week' => $visitsPerWeek,
                 ]);
+
+                $this->tenantRepository->update($tenant, [
+                    'status' => TenantStatus::Current->value,
+                ]);
+
+                return $tenancy;
             });
         } catch (QueryException) {
             throw ValidationException::withMessages([
@@ -213,7 +228,18 @@ class TenancyService
             ]);
         }
 
-        return $this->tenancyRepository->end($tenancy, $endedOn);
+        return DB::transaction(function () use ($tenancy, $endedOn) {
+            $ended = $this->tenancyRepository->end($tenancy, $endedOn);
+            $tenant = $ended->tenant;
+
+            if ($tenant !== null) {
+                $this->tenantRepository->update($tenant, [
+                    'status' => TenantStatus::Past->value,
+                ]);
+            }
+
+            return $ended;
+        });
     }
 
     private function assertTenantAvailable(Tenant $tenant): void

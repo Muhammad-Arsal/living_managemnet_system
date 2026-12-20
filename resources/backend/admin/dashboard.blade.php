@@ -14,7 +14,7 @@
             'icon' => 'bx:bx-user-circle',
             'label' => 'Tenants',
             'value' => $summary['tenants'],
-            'meta' => $summary['currentTenants'].' current · '.$summary['pastTenants'].' past',
+            'meta' => $summary['currentTenants'].' current · '.$summary['lookingTenants'].' looking · '.$summary['pastTenants'].' past',
         ])
         @include('backend::partials.stat-card', [
             'href' => route('admin.properties.index'),
@@ -157,11 +157,7 @@
                                             </td>
                                             <td>{{ $tenant->mobile_number }}</td>
                                             <td>
-                                                @if ($tenant->isCurrent())
-                                                    <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Current</span>
-                                                @else
-                                                    <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Past</span>
-                                                @endif
+                                                @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
                                             </td>
                                         </tr>
                                     @endforeach

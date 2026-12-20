@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TenantStatus;
 use App\Models\Concerns\AuditsModelChanges;
 use App\Models\Concerns\HasDocuments;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +21,7 @@ class Tenant extends Model implements Auditable
         'last_name',
         'mobile_number',
         'email',
+        'status',
         'date_of_birth',
         'national_insurance_number',
         'address_line_1',
@@ -31,10 +33,15 @@ class Tenant extends Model implements Auditable
         'country',
     ];
 
+    protected $attributes = [
+        'status' => 'looking',
+    ];
+
     protected function casts(): array
     {
         return [
             'date_of_birth' => 'date',
+            'status' => TenantStatus::class,
         ];
     }
 
@@ -67,9 +74,27 @@ class Tenant extends Model implements Auditable
         return $this->currentTenancy()->exists();
     }
 
+    public function occupancyStatus(): TenantStatus
+    {
+        if ($this->isCurrent()) {
+            return TenantStatus::Current;
+        }
+
+        $status = $this->status instanceof TenantStatus
+            ? $this->status
+            : TenantStatus::tryFrom((string) $this->status);
+
+        return $status ?? TenantStatus::Looking;
+    }
+
     public function statusLabel(): string
     {
-        return $this->isCurrent() ? 'Current' : 'Past';
+        return $this->occupancyStatus()->label();
+    }
+
+    public function isLooking(): bool
+    {
+        return $this->occupancyStatus() === TenantStatus::Looking;
     }
 
     public function formattedAddress(): ?string
@@ -79,11 +104,21 @@ class Tenant extends Model implements Auditable
 
     public function scopeCurrent(Builder $query): Builder
     {
-        return $query->whereHas('currentTenancy');
+        return $query->where(function (Builder $inner) {
+            $inner->where('status', TenantStatus::Current)
+                ->orWhereHas('currentTenancy');
+        });
     }
 
     public function scopePast(Builder $query): Builder
     {
-        return $query->whereDoesntHave('currentTenancy');
+        return $query->where('status', TenantStatus::Past)
+            ->whereDoesntHave('currentTenancy');
+    }
+
+    public function scopeLooking(Builder $query): Builder
+    {
+        return $query->where('status', TenantStatus::Looking)
+            ->whereDoesntHave('currentTenancy');
     }
 }

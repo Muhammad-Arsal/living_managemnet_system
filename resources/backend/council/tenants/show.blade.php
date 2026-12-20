@@ -23,11 +23,7 @@
                                 <p class="lms-page-header__subtitle">{{ $tenant->mobile_number }}</p>
                             </div>
                         </div>
-                        @if ($tenant->isCurrent())
-                            <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Current</span>
-                        @else
-                            <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Past</span>
-                        @endif
+                        @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
                     </div>
                 </div>
                 <div class="card-body">
