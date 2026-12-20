@@ -8,7 +8,7 @@
             <div class="card lms-page-card">
                 <div class="card-header lms-page-header">
                     <div class="lms-page-header__copy">
-                        <a href="{{ panel_route('properties.edit', ['property' => $property, 'tab' => 'maintenance']) }}" class="lms-page-header__back">
+                        <a href="{{ panel_route('properties.show', $property) }}" class="lms-page-header__back">
                             <i class="iconify" data-icon="bx:bx-chevron-left"></i>
                             {{ $property->name }}
                         </a>
@@ -16,17 +16,11 @@
                         <h5 class="lms-page-header__title">{{ \Illuminate\Support\Str::limit($job->description, 90) }}</h5>
                         <p class="lms-page-header__subtitle">{{ $property->formattedAddress() }} · Covered by {{ $property->maintenance_responsibility->label() }}</p>
                     </div>
-                    <div class="d-flex flex-wrap gap-2 align-items-center">
-                        @if ($job->isOutstanding())
-                            <span class="lms-badge {{ $job->priority->badgeClass() }}"><span class="lms-badge__dot"></span>{{ $job->priority->label() }}</span>
-                        @else
-                            <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Completed</span>
-                        @endif
-                        <a href="{{ panel_route('maintenance.edit', [$property, $job]) }}" class="btn btn-primary lms-btn-add">
-                            <i class="iconify" data-icon="bx:bx-edit-alt"></i>
-                            Edit
-                        </a>
-                    </div>
+                    @if ($job->isOutstanding())
+                        <span class="lms-badge {{ $job->priority->badgeClass() }}"><span class="lms-badge__dot"></span>{{ $job->priority->label() }}</span>
+                    @else
+                        <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Completed</span>
+                    @endif
                 </div>
                 <div class="card-body">
                     <div class="property-form-section">
@@ -119,17 +113,6 @@
                             @endif
                         </div>
                     @endif
-
-                    <div class="property-form-actions">
-                        <form action="{{ panel_route('maintenance.destroy', [$property, $job]) }}" method="POST" data-confirm-title="Remove job" data-confirm-body="Remove {{ $job->reference }} from this property? The audit log keeps a record." data-confirm-submit="Remove">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="lms-action-btn lms-action-btn--delete">
-                                <i class="iconify" data-icon="bx:bx-trash"></i>
-                                <span>Remove job</span>
-                            </button>
-                        </form>
-                    </div>
                 </div>
             </div>
         </div>

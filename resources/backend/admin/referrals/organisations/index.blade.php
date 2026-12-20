@@ -84,7 +84,7 @@
                                             </td>
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end flex-wrap">
-                                                    <a href="{{ panel_route('referrals.organisations.edit', $organisation) }}" class="lms-action-btn lms-action-btn--view">
+                                                    <a href="{{ panel_route('referrals.organisations.show', $organisation) }}" class="lms-action-btn lms-action-btn--view">
                                                         <i class="iconify" data-icon="bx:bx-show"></i>
                                                         <span>View</span>
                                                     </a>

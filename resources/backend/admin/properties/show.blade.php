@@ -28,19 +28,13 @@
                                 <p class="lms-page-header__subtitle">{{ $property->formattedAddress() }}</p>
                             </div>
                         </div>
-                        <div class="d-flex flex-wrap gap-2 align-items-center">
-                            @if ($property->isPartiallyOccupied())
-                                <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>Partial</span>
-                            @elseif ($property->isOccupied())
-                                <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>{{ $property->isPerRoom() ? 'Fully occupied' : 'Occupied' }}</span>
-                            @else
-                                <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Vacant</span>
-                            @endif
-                            <a href="{{ panel_route('properties.edit', $property) }}" class="btn btn-primary lms-btn-add">
-                                <i class="iconify" data-icon="bx:bx-edit-alt"></i>
-                                Edit
-                            </a>
-                        </div>
+                        @if ($property->isPartiallyOccupied())
+                            <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>Partial</span>
+                        @elseif ($property->isOccupied())
+                            <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>{{ $property->isPerRoom() ? 'Fully occupied' : 'Occupied' }}</span>
+                        @else
+                            <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Vacant</span>
+                        @endif
                     </div>
                 </div>
                 <div class="card-body">
@@ -77,10 +71,7 @@
                             <span>{{ $property->isPerRoom() ? $property->occupiedRoomCount().'/'.$property->roomCount() : ($current ? '1' : '0') }}</span>
                         </div>
                         @if ($property->isPerRoom())
-                            @php
-                                $occupiedRooms = $property->rooms->filter(fn ($room) => $room->currentTenancy?->tenant);
-                            @endphp
-                            @if ($occupiedRooms->isNotEmpty())
+                            @if ($property->rooms->isNotEmpty())
                                 <div class="table-responsive lms-table-shell">
                                     <table class="table table-hover lms-data-table align-middle mb-0">
                                         <thead>
@@ -92,25 +83,33 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            @foreach ($occupiedRooms as $room)
+                                            @foreach ($property->rooms as $room)
                                                 @php $tenancy = $room->currentTenancy; @endphp
                                                 <tr>
                                                     <td>{{ $room->name }}</td>
                                                     <td>
-                                                        <div class="lms-person">
-                                                            <span class="lms-person__initials">{{ $tenancy->tenant->initials }}</span>
-                                                            <div class="lms-person__meta">
-                                                                <span class="lms-person__name">{{ $tenancy->tenant->full_name }}</span>
-                                                                <span class="lms-person__email">{{ $tenancy->tenant->email }}</span>
+                                                        @if ($tenancy?->tenant)
+                                                            <div class="lms-person">
+                                                                <span class="lms-person__initials">{{ $tenancy->tenant->initials }}</span>
+                                                                <div class="lms-person__meta">
+                                                                    <span class="lms-person__name">{{ $tenancy->tenant->full_name }}</span>
+                                                                    <span class="lms-person__email">{{ $tenancy->tenant->email }}</span>
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        @else
+                                                            <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Vacant</span>
+                                                        @endif
                                                     </td>
-                                                    <td class="d-none d-md-table-cell">{{ $tenancy->started_on?->format('d M Y') }}</td>
+                                                    <td class="d-none d-md-table-cell">{{ $tenancy?->started_on?->format('d M Y') ?? '—' }}</td>
                                                     <td class="text-end">
-                                                        <a href="{{ panel_route('tenants.show', $tenancy->tenant) }}" class="lms-action-btn lms-action-btn--view" title="View">
-                                                            <i class="iconify" data-icon="bx:bx-show"></i>
-                                                            <span>View</span>
-                                                        </a>
+                                                        @if ($tenancy?->tenant)
+                                                            <a href="{{ panel_route('tenants.show', $tenancy->tenant) }}" class="lms-action-btn lms-action-btn--view" title="View">
+                                                                <i class="iconify" data-icon="bx:bx-show"></i>
+                                                                <span>View</span>
+                                                            </a>
+                                                        @else
+                                                            —
+                                                        @endif
                                                     </td>
                                                 </tr>
                                             @endforeach
@@ -121,8 +120,8 @@
                                 <div class="lms-record-empty">
                                     <span class="lms-record-empty__icon"><i class="iconify" data-icon="bx:bx-door-open"></i></span>
                                     <div>
-                                        <p class="lms-record-empty__title">No rooms occupied</p>
-                                        <p class="lms-record-empty__text">{{ $property->roomCount() }} room(s) are currently vacant.</p>
+                                        <p class="lms-record-empty__title">No rooms recorded</p>
+                                        <p class="lms-record-empty__text">This property has no rooms on file.</p>
                                     </div>
                                 </div>
                             @endif
@@ -138,6 +137,20 @@
                                 </div>
                                 <a href="{{ panel_route('tenants.show', $current->tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">View tenant</a>
                             </div>
+                            <dl class="lms-facts mt-3">
+                                <div>
+                                    <dt>Support visits / week</dt>
+                                    <dd>
+                                        @if ((int) $current->visits_per_week === 0)
+                                            None
+                                        @elseif ((int) $current->visits_per_week === 1)
+                                            1 time a week
+                                        @else
+                                            {{ $current->visits_per_week }} times a week
+                                        @endif
+                                    </dd>
+                                </div>
+                            </dl>
                         @else
                             <div class="lms-record-empty">
                                 <span class="lms-record-empty__icon"><i class="iconify" data-icon="bx:bx-home-alt"></i></span>
@@ -204,6 +217,61 @@
                                 <div>
                                     <p class="lms-record-empty__title">No images</p>
                                     <p class="lms-record-empty__text">No photos have been uploaded for this property.</p>
+                                </div>
+                            </div>
+                        @endif
+                    </section>
+
+                    <section class="lms-record__section">
+                        <div class="lms-record__section-head">
+                            <h6>Maintenance</h6>
+                            <span>{{ $outstandingMaintenance }} open</span>
+                        </div>
+                        @if ($maintenanceJobs->count() > 0)
+                            <div class="table-responsive lms-table-shell">
+                                <table class="table table-hover lms-data-table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Reference</th>
+                                            <th>Date</th>
+                                            <th class="d-none d-md-table-cell">Type</th>
+                                            <th>Description</th>
+                                            <th>Status</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($maintenanceJobs as $job)
+                                            <tr>
+                                                <td>{{ $job->reference }}</td>
+                                                <td>{{ $job->reported_at->format('d M Y') }}</td>
+                                                <td class="d-none d-md-table-cell">{{ $job->type->label() }}</td>
+                                                <td>{{ \Illuminate\Support\Str::limit($job->description, 80) }}</td>
+                                                <td>
+                                                    @if ($job->isOutstanding())
+                                                        <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>Open</span>
+                                                    @else
+                                                        <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>Done</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-end">
+                                                    <a href="{{ panel_route('maintenance.show', [$property, $job]) }}" class="lms-action-btn lms-action-btn--view">
+                                                        <i class="iconify" data-icon="bx:bx-show"></i>
+                                                        <span>View</span>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="mt-3">{{ $maintenanceJobs->links() }}</div>
+                        @else
+                            <div class="lms-record-empty">
+                                <span class="lms-record-empty__icon"><i class="iconify" data-icon="bx:bx-wrench"></i></span>
+                                <div>
+                                    <p class="lms-record-empty__title">No maintenance logged</p>
+                                    <p class="lms-record-empty__text">Nothing has been recorded for this property yet.</p>
                                 </div>
                             </div>
                         @endif

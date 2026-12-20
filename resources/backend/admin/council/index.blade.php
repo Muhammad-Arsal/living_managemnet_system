@@ -110,7 +110,7 @@
                                             </td>
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end">
-                                                    <a href="{{ panel_route('council.edit', $council) }}"
+                                                    <a href="{{ panel_route('council.show', $council) }}"
                                                         class="lms-action-btn lms-action-btn--view"
                                                         title="View council member">
                                                         <i class="iconify" data-icon="bx:bx-show"></i>

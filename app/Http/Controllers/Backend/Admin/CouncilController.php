@@ -55,6 +55,13 @@ class CouncilController extends Controller
             ->with('success', 'Council member created successfully. A welcome email with a set-password link has been sent.');
     }
 
+    public function show(Council $council): View
+    {
+        $council->loadMissing('profile');
+
+        return view('backend::admin.council.show', compact('council'));
+    }
+
     public function edit(Council $council): View
     {
         return view('backend::admin.council.edit', compact('council'));

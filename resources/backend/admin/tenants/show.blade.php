@@ -23,13 +23,7 @@
                                 <p class="lms-page-header__subtitle">{{ $tenant->mobile_number }} · {{ $tenant->email }}</p>
                             </div>
                         </div>
-                        <div class="d-flex flex-wrap gap-2 align-items-center">
-                            @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
-                            <a href="{{ panel_route('tenants.edit', $tenant) }}" class="btn btn-primary lms-btn-add">
-                                <i class="iconify" data-icon="bx:bx-edit-alt"></i>
-                                Edit
-                            </a>
-                        </div>
+                        @include('backend::partials.tenant-status-badge', ['tenant' => $tenant])
                     </div>
                 </div>
                 <div class="card-body">
@@ -82,6 +76,18 @@
                                 <div>
                                     <dt>Address</dt>
                                     <dd>{{ $current->property->formattedAddress() }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Support visits / week</dt>
+                                    <dd>
+                                        @if ((int) $current->visits_per_week === 0)
+                                            None
+                                        @elseif ((int) $current->visits_per_week === 1)
+                                            1 time a week
+                                        @else
+                                            {{ $current->visits_per_week }} times a week
+                                        @endif
+                                    </dd>
                                 </div>
                             </dl>
                         @else

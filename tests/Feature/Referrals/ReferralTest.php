@@ -48,6 +48,16 @@ class ReferralTest extends TestCase
         $this->assertSame($admin->id, $organisation->notes()->first()->author_id);
 
         $this->actingAs($admin, 'admin')
+            ->get(route('admin.referrals.organisations.show', $organisation))
+            ->assertOk()
+            ->assertSee('Shona Sutherland')
+            ->assertSee('They send regular referrals.')
+            ->assertSee('What they have said')
+            ->assertDontSee('Save changes')
+            ->assertDontSee('Add note')
+            ->assertDontSee(route('admin.referrals.organisations.edit', $organisation), false);
+
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.referrals.organisations.edit', $organisation))
             ->assertOk()
             ->assertSee('Shona Sutherland')
@@ -182,10 +192,19 @@ class ReferralTest extends TestCase
             ->assertOk()
             ->assertSee('Amina Khan')
             ->assertSee('James Owen')
+            ->assertSee(route('staff.referrals.people.show', ReferralPerson::query()->where('name', 'Amina Khan')->first()), false)
             ->assertSee(route('staff.referrals.people.edit', ReferralPerson::query()->where('name', 'Amina Khan')->first()), false)
             ->assertDontSee(route('admin.referrals.people.edit', ReferralPerson::query()->where('name', 'Amina Khan')->first()), false);
 
         $person = ReferralPerson::query()->where('name', 'Amina Khan')->firstOrFail();
+
+        $this->actingAs($staff, 'staff')
+            ->get(route('staff.referrals.people.show', $person))
+            ->assertOk()
+            ->assertSee('Amina Khan')
+            ->assertSee('Needs to leave this week')
+            ->assertDontSee('Save changes')
+            ->assertDontSee(route('staff.referrals.people.edit', $person), false);
 
         $this->actingAs($staff, 'staff')
             ->delete(route('staff.referrals.people.destroy', $person))

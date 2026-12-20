@@ -10,5 +10,5 @@ Route::prefix('staff')->name('staff.')->middleware('auth:staff')->group(function
         ->name('staff.send-password-reset-email');
     Route::post('staff/{staff}/send-welcome-email', [StaffController::class, 'sendWelcomeEmail'])
         ->name('staff.send-welcome-email');
-    Route::resource('staff', StaffController::class)->except(['show']);
+    Route::resource('staff', StaffController::class);
 });

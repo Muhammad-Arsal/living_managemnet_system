@@ -95,7 +95,7 @@
                                     @foreach ($summary['dueSupportVisitTenancies'] as $tenancy)
                                         <tr>
                                             <td>
-                                                <a href="{{ route('staff.tenants.edit', $tenancy->tenant) }}">{{ $tenancy->tenant?->full_name }}</a>
+                                                <a href="{{ route('staff.tenants.show', $tenancy->tenant) }}">{{ $tenancy->tenant?->full_name }}</a>
                                             </td>
                                             <td>
                                                 <div>{{ $tenancy->property?->name }}</div>
@@ -146,7 +146,7 @@
                                     @foreach ($summary['recentTenants'] as $tenant)
                                         <tr>
                                             <td>
-                                                <a href="{{ route('staff.tenants.edit', $tenant) }}">{{ $tenant->full_name }}</a>
+                                                <a href="{{ route('staff.tenants.show', $tenant) }}">{{ $tenant->full_name }}</a>
                                             </td>
                                             <td>{{ $tenant->mobile_number }}</td>
                                             <td>

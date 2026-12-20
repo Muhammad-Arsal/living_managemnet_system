@@ -78,6 +78,27 @@ class StaffOperationalAccessTest extends TestCase
         $this->actingAs($staff, 'staff')
             ->get(route('staff.council.index'))
             ->assertOk();
+
+        $this->actingAs($staff, 'staff')
+            ->get(route('staff.staff.show', $staff))
+            ->assertOk()
+            ->assertSee($staff->name)
+            ->assertDontSee('Update Staff')
+            ->assertDontSee(route('staff.staff.edit', $staff), false);
+
+        $tenant = Tenant::query()->create([
+            'first_name' => 'View',
+            'last_name' => 'Only',
+            'mobile_number' => '07000000000',
+            'email' => 'view.only@example.com',
+        ]);
+
+        $this->actingAs($staff, 'staff')
+            ->get(route('staff.tenants.show', $tenant))
+            ->assertOk()
+            ->assertSee('View Only')
+            ->assertDontSee('Update Tenant')
+            ->assertDontSee(route('staff.tenants.edit', $tenant), false);
     }
 
     public function test_staff_cannot_open_or_change_settings_routes(): void

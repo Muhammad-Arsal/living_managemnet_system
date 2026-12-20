@@ -95,7 +95,10 @@ class PropertyController extends Controller
             'tenancies.room',
         ]);
 
-        return view('backend::admin.properties.show', compact('property'));
+        $maintenanceJobs = $this->maintenance->forProperty($property);
+        $outstandingMaintenance = $this->maintenance->countOutstandingForProperty($property);
+
+        return view('backend::admin.properties.show', compact('property', 'maintenanceJobs', 'outstandingMaintenance'));
     }
 
     public function store(StorePropertyRequest $request): RedirectResponse

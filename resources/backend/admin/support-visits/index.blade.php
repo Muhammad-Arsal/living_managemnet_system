@@ -35,7 +35,7 @@
                                     @foreach ($dueTenancies as $tenancy)
                                         <tr>
                                             <td>
-                                                <a href="{{ panel_route('tenants.edit', $tenancy->tenant) }}">{{ $tenancy->tenant?->full_name }}</a>
+                                                <a href="{{ panel_route('tenants.show', $tenancy->tenant) }}">{{ $tenancy->tenant?->full_name }}</a>
                                             </td>
                                             <td>
                                                 <div>{{ $tenancy->property?->name }}</div>

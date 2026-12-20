@@ -417,16 +417,18 @@ class PropertyPortfolioTest extends TestCase
             ->assertOk()
             ->assertSee($property->name)
             ->assertSee($tenant->full_name)
-            ->assertSee(route('admin.properties.edit', $property), false)
-            ->assertDontSee('name="name"', false);
+            ->assertDontSee(route('admin.properties.edit', $property), false)
+            ->assertDontSee('name="name"', false)
+            ->assertDontSee('Update Property');
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.show', $tenant))
             ->assertOk()
             ->assertSee($tenant->full_name)
             ->assertSee($property->name)
-            ->assertSee(route('admin.tenants.edit', $tenant), false)
-            ->assertDontSee('name="first_name"', false);
+            ->assertDontSee(route('admin.tenants.edit', $tenant), false)
+            ->assertDontSee('name="first_name"', false)
+            ->assertDontSee('Update Tenant');
     }
 
     public function test_admin_can_create_property_with_documents(): void

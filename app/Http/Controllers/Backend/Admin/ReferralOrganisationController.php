@@ -55,6 +55,15 @@ class ReferralOrganisationController extends Controller
             ->with('success', 'Referral organisation saved.');
     }
 
+    public function show(ReferralOrganisation $referralOrganisation): View
+    {
+        $organisation = $this->organisations->present($referralOrganisation);
+
+        return view('backend::admin.referrals.organisations.show', [
+            'organisation' => $organisation,
+        ]);
+    }
+
     public function edit(ReferralOrganisation $referralOrganisation): View
     {
         $organisation = $this->organisations->present($referralOrganisation);

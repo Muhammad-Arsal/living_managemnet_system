@@ -62,6 +62,15 @@ class ReferralPersonController extends Controller
             ->with('success', 'Referral person added to the waiting list.');
     }
 
+    public function show(ReferralPerson $referralPerson): View
+    {
+        $referralPerson->loadMissing('organisation');
+
+        return view('backend::admin.referrals.people.show', [
+            'person' => $referralPerson,
+        ]);
+    }
+
     public function edit(ReferralPerson $referralPerson): View
     {
         return view('backend::admin.referrals.people.edit', [

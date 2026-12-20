@@ -133,6 +133,13 @@ class MaintenanceJobTest extends TestCase
             ->assertDontSee(route('admin.maintenance.show', [$property, $job]), false);
 
         $this->actingAs($staff, 'staff')
+            ->get(route('staff.maintenance.show', [$property, $job]))
+            ->assertOk()
+            ->assertSee('Front door lock is stiff.')
+            ->assertDontSee('Remove job')
+            ->assertDontSee(route('staff.maintenance.edit', [$property, $job]), false);
+
+        $this->actingAs($staff, 'staff')
             ->get(route('staff.maintenance.edit', [$property, $job]))
             ->assertOk()
             ->assertSee('Tick this when the work is finished. The time is saved automatically, and the job leaves the outstanding list.');

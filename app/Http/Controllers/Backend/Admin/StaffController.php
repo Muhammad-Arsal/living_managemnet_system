@@ -55,6 +55,13 @@ class StaffController extends Controller
             ->with('success', 'Staff created successfully. A welcome email with a set-password link has been sent.');
     }
 
+    public function show(Staff $staff): View
+    {
+        $staff->loadMissing('profile');
+
+        return view('backend::admin.staff.show', compact('staff'));
+    }
+
     public function edit(Staff $staff): View
     {
         $staff->loadMissing('profile');

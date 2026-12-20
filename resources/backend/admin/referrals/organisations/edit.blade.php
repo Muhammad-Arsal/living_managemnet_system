@@ -99,7 +99,7 @@
                     @forelse ($organisation->people as $person)
                         <div class="d-flex flex-wrap justify-content-between gap-2 {{ $loop->last ? '' : 'border-bottom pb-3 mb-3' }}">
                             <div>
-                                <a href="{{ panel_route('referrals.people.edit', $person) }}" class="fw-semibold">{{ $person->name }}</a>
+                                <a href="{{ panel_route('referrals.people.show', $person) }}" class="fw-semibold">{{ $person->name }}</a>
                                 <div class="small text-muted">
                                     {{ $person->gender->label() }} · {{ $person->accommodation->label() }}
                                     @if ($person->move_in_by)
