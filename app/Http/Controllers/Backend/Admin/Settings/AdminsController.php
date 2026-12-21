@@ -56,6 +56,8 @@ class AdminsController extends Controller
 
     public function edit(Admin $admin): View
     {
+        $admin->loadMissing('profile');
+
         return view('backend::admin.settings.admins.edit', compact('admin'));
     }
 

@@ -152,7 +152,7 @@
       eventContent: function (arg) {
         // Keep FullCalendar's default list-row layout.
         if (arg.view.type.indexOf('list') === 0) {
-          return;
+          return true;
         }
 
         var props = arg.event.extendedProps || {};
@@ -180,8 +180,25 @@
                 escapeHtml(monthBits.length ? monthBits.join(' · ') : fallback) +
               '</div>' +
             '</div>';
+        } else if (arg.view.type === 'timeGridWeek') {
+          // Week columns are narrow: stack time, type, then the note.
+          var weekHeading = timeText || typeName || fallback;
+          var weekType = timeText && typeName ? typeName : '';
+
+          html =
+            '<div class="lms-diary-event__frame lms-diary-event__frame--split">' +
+              '<div class="lms-diary-event__meta">' +
+                '<div class="lms-diary-event__heading">' + escapeHtml(weekHeading) + '</div>' +
+                (weekType
+                  ? '<div class="lms-diary-event__type">' + escapeHtml(weekType) + '</div>'
+                  : '') +
+              '</div>' +
+              (note
+                ? '<div class="lms-diary-event__note">' + escapeHtml(note) + '</div>'
+                : '') +
+            '</div>';
         } else {
-          // Day/week: "01:00 — Meeting" on the left, note uses the open right side.
+          // Day: "01:00 — Meeting" on the left, note uses the open right side.
           var heading = typeName || fallback;
           if (timeText) {
             heading = timeText + ' — ' + heading;
@@ -199,6 +216,11 @@
         }
 
         return { html: html };
+      },
+      eventWillUnmount: function (info) {
+        if (diaryTipTarget === info.el) {
+          hideDiaryTip();
+        }
       },
       eventDidMount: function (info) {
         var props = info.event.extendedProps || {};
@@ -220,7 +242,9 @@
         if (props.in_series) {
           parts.push('Recurring');
         }
-        info.el.setAttribute('title', parts.join(' · '));
+        info.el.removeAttribute('title');
+        info.el.setAttribute('data-diary-tip', parts.join(' · '));
+        bindDiaryTip(info.el);
 
         if (info.view.type === 'dayGridMonth' || info.view.type.indexOf('timeGrid') === 0) {
           styleSoftEvent(info.el, info.event.backgroundColor || '#64748B');
@@ -243,6 +267,7 @@
     };
 
     calendar.render();
+    bindDiaryTipDismiss(calendarEl);
     window.requestAnimationFrame(function () {
       calendar.setOption('height', calendarHeight());
       calendar.updateSize();
@@ -346,6 +371,7 @@
         disableMobile: true,
         animate: false,
         static: false,
+        monthSelectorType: 'dropdown',
         dateFormat: 'Y-m-d\\TH:i',
         altInput: true,
         altFormat: 'D j M Y · h:i K',
@@ -353,21 +379,20 @@
         // Keep picker on body so it does not expand the modal and jump the scroll.
         appendTo: document.body,
         onReady: function (selectedDates, dateStr, instance) {
+          enhanceFlatpickrYearSelect(instance);
           enhanceFlatpickrTimeSpinner(instance);
           preventPickerFocusScroll(instance);
         },
         onOpen: function (selectedDates, dateStr, instance) {
           var lock = lockScrollPosition();
-          setModalScrollLocked(true);
+          if (instance._lmsFillYears) {
+            instance._lmsFillYears();
+          }
           enhanceFlatpickrTimeSpinner(instance);
           syncFlatpickrTimeSpinner(instance);
-          if (instance.calendarContainer) {
-            instance.calendarContainer.style.zIndex = '2000';
-          }
+          pinPickerToViewport(instance);
           restoreScrollPosition(lock);
-        },
-        onClose: function () {
-          setModalScrollLocked(anyPickerOpen());
+          schedulePinOpenPickers();
         },
         onValueUpdate: function (selectedDates, dateStr, instance) {
           syncFlatpickrTimeSpinner(instance);
@@ -395,42 +420,28 @@
         allowInput: false,
         disableMobile: true,
         animate: false,
+        monthSelectorType: 'dropdown',
         dateFormat: 'Y-m-d',
         altInput: true,
         altFormat: 'D j M Y',
         altInputClass: 'form-control lms-diary-input lms-diary-date-input',
         appendTo: document.body,
         onReady: function (selectedDates, dateStr, instance) {
+          enhanceFlatpickrYearSelect(instance);
           preventPickerFocusScroll(instance);
         },
         onOpen: function (selectedDates, dateStr, instance) {
           var lock = lockScrollPosition();
-          setModalScrollLocked(true);
-          if (instance.calendarContainer) {
-            instance.calendarContainer.style.zIndex = '2000';
+          if (instance._lmsFillYears) {
+            instance._lmsFillYears();
           }
+          pinPickerToViewport(instance);
           restoreScrollPosition(lock);
-        },
-        onClose: function () {
-          setModalScrollLocked(anyPickerOpen());
+          schedulePinOpenPickers();
         }
       });
 
       bindPickerScrollSync();
-    }
-
-    function anyPickerOpen() {
-      return [pickers.start, pickers.end, pickers.until].some(function (picker) {
-        return picker && picker.isOpen;
-      });
-    }
-
-    function setModalScrollLocked(locked) {
-      var modalBody = modalEl.querySelector('.modal-body');
-      if (!modalBody) {
-        return;
-      }
-      modalBody.classList.toggle('is-picker-open', !!locked);
     }
 
     function bindPickerScrollSync() {
@@ -468,17 +479,54 @@
               return;
             }
 
-            if (typeof picker._positionCalendar === 'function') {
-              picker._positionCalendar();
-            }
+            pinPickerToViewport(picker);
           });
         });
       }
 
-      // Floating picker is on document.body, so modal scroll must reposition or close it.
+      // Picker stays on document.body (fixed), so any page/modal scroll must re-pin it to the field.
       modalBody.addEventListener('scroll', syncOpenPickers, { passive: true });
+      window.addEventListener('scroll', syncOpenPickers, { passive: true });
       window.addEventListener('resize', syncOpenPickers);
       modalEl.addEventListener('hide.bs.modal', hidePickers);
+    }
+
+    function schedulePinOpenPickers() {
+      window.requestAnimationFrame(function () {
+        [pickers.start, pickers.end, pickers.until].forEach(pinPickerToViewport);
+      });
+    }
+
+    function pinPickerToViewport(picker) {
+      if (!picker || !picker.isOpen || !picker.calendarContainer) {
+        return;
+      }
+
+      var anchor = picker.altInput || picker.input;
+      var cal = picker.calendarContainer;
+      if (!anchor) {
+        return;
+      }
+
+      var rect = anchor.getBoundingClientRect();
+      var calHeight = cal.offsetHeight || 360;
+      var calWidth = cal.offsetWidth || 320;
+      var gap = 4;
+      var top = rect.bottom + gap;
+      if (top + calHeight > window.innerHeight - 8 && rect.top - gap - calHeight > 8) {
+        top = rect.top - gap - calHeight;
+      }
+
+      var left = rect.left;
+      if (left + calWidth > window.innerWidth - 8) {
+        left = Math.max(8, window.innerWidth - calWidth - 8);
+      }
+
+      cal.style.position = 'fixed';
+      cal.style.top = Math.round(top) + 'px';
+      cal.style.left = Math.round(Math.max(8, left)) + 'px';
+      cal.style.right = 'auto';
+      cal.style.zIndex = '2000';
     }
 
     function lockScrollPosition() {
@@ -521,6 +569,54 @@
       instance.altInput.addEventListener('focus', function () {
         restoreScrollPosition(lockScrollPosition());
       });
+    }
+
+    function enhanceFlatpickrYearSelect(instance) {
+      if (!instance || !instance.calendarContainer || instance._lmsYearSelect) {
+        return;
+      }
+
+      var wrapper = instance.calendarContainer.querySelector('.flatpickr-current-month .numInputWrapper');
+      if (!wrapper || !instance.currentYearElement) {
+        return;
+      }
+
+      var select = document.createElement('select');
+      select.className = 'lms-fp-year-select';
+      select.setAttribute('aria-label', 'Year');
+
+      function fillYears() {
+        var nowYear = new Date().getFullYear();
+        var minYear = instance.config.minDate ? instance.config.minDate.getFullYear() : nowYear - 20;
+        var maxYear = instance.config.maxDate ? instance.config.maxDate.getFullYear() : nowYear + 15;
+        minYear = Math.min(minYear, instance.currentYear);
+        maxYear = Math.max(maxYear, instance.currentYear);
+        var selected = String(instance.currentYear);
+        select.innerHTML = '';
+        for (var year = minYear; year <= maxYear; year += 1) {
+          var option = document.createElement('option');
+          option.value = String(year);
+          option.textContent = String(year);
+          option.selected = String(year) === selected;
+          select.appendChild(option);
+        }
+      }
+
+      fillYears();
+      wrapper.hidden = true;
+      wrapper.parentNode.insertBefore(select, wrapper.nextSibling);
+
+      select.addEventListener('mousedown', function (event) {
+        event.stopPropagation();
+      });
+      select.addEventListener('change', function () {
+        instance.changeYear(parseInt(select.value, 10));
+      });
+
+      instance.config.onMonthChange.push(fillYears);
+      instance.config.onYearChange.push(fillYears);
+      instance._lmsYearSelect = select;
+      instance._lmsFillYears = fillYears;
     }
 
     function enhanceFlatpickrTimeSpinner(instance) {
@@ -824,7 +920,6 @@
           picker.close();
         }
       });
-      setModalScrollLocked(false);
     }
 
     function bindForm() {
@@ -1509,6 +1604,92 @@
     var rounded = Math.floor(total / step) * step;
     snapped.setHours(Math.floor(rounded / 60), rounded % 60, 0, 0);
     return snapped;
+  }
+
+  var diaryTipEl = null;
+  var diaryTipTimer = null;
+  var diaryTipTarget = null;
+  var diaryTipX = 0;
+  var diaryTipY = 0;
+
+  function hideDiaryTip() {
+    if (diaryTipTimer) {
+      window.clearTimeout(diaryTipTimer);
+      diaryTipTimer = null;
+    }
+    diaryTipTarget = null;
+    if (diaryTipEl) {
+      diaryTipEl.hidden = true;
+    }
+  }
+
+  function placeDiaryTip() {
+    var tip = diaryTipEl;
+    var tipRect = tip.getBoundingClientRect();
+    var left = diaryTipX + 12;
+    var top = diaryTipY + 16;
+
+    if (left + tipRect.width > window.innerWidth - 8) {
+      left = diaryTipX - tipRect.width - 12;
+    }
+    if (left < 8) {
+      left = 8;
+    }
+    if (top + tipRect.height > window.innerHeight - 8) {
+      top = diaryTipY - tipRect.height - 12;
+    }
+    if (top < 8) {
+      top = 8;
+    }
+
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+  }
+
+  function bindDiaryTip(el) {
+    if (el.dataset.diaryTipBound) {
+      return;
+    }
+    el.dataset.diaryTipBound = '1';
+    el.addEventListener('mouseenter', function (event) {
+      var text = el.getAttribute('data-diary-tip');
+      if (!text) {
+        return;
+      }
+      hideDiaryTip();
+      diaryTipTarget = el;
+      diaryTipX = event.clientX;
+      diaryTipY = event.clientY;
+      diaryTipTimer = window.setTimeout(function () {
+        if (diaryTipTarget !== el) {
+          return;
+        }
+        if (!diaryTipEl) {
+          diaryTipEl = document.createElement('div');
+          diaryTipEl.className = 'lms-diary-tip';
+          diaryTipEl.setAttribute('role', 'tooltip');
+          document.body.appendChild(diaryTipEl);
+        }
+        diaryTipEl.hidden = false;
+        diaryTipEl.textContent = text;
+        placeDiaryTip();
+      }, 150);
+    });
+    el.addEventListener('mousemove', function (event) {
+      diaryTipX = event.clientX;
+      diaryTipY = event.clientY;
+      if (diaryTipTarget === el && diaryTipEl && !diaryTipEl.hidden) {
+        placeDiaryTip();
+      }
+    });
+    el.addEventListener('mouseleave', hideDiaryTip);
+    el.addEventListener('mousedown', hideDiaryTip);
+  }
+
+  function bindDiaryTipDismiss(calendarEl) {
+    calendarEl.addEventListener('scroll', hideDiaryTip, true);
+    window.addEventListener('scroll', hideDiaryTip, true);
+    window.addEventListener('resize', hideDiaryTip);
   }
 
   function styleSoftEvent(el, color) {

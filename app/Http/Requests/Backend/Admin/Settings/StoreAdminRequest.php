@@ -21,6 +21,17 @@ class StoreAdminRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('admins', 'email')],
             'is_active' => ['sometimes', 'boolean'],
+            'diary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'diary_color.regex' => 'Choose a valid diary colour (for example #2563EB).',
         ];
     }
 

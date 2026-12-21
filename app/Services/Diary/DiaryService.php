@@ -7,6 +7,7 @@ use App\Enums\DiaryEditScope;
 use App\Enums\DiaryNotificationPreference;
 use App\Enums\DiaryRecurrenceFrequency;
 use App\Jobs\SendDiaryAssignmentNotificationsJob;
+use App\Models\Admin;
 use App\Models\DiaryEntry;
 use App\Models\Staff;
 use App\Repositories\Contracts\AdminRepositoryInterface;
@@ -341,41 +342,40 @@ class DiaryService
     }
 
     /**
-     * Diary colours follow staff, not event type.
-     * Prefer the staff creator; otherwise the first assigned staff member.
+     * Diary colours follow the creator. Staff-created events keep the staff colour;
+     * admin-created events use the admin colour. Assigned staff are only a fallback.
      */
     private function calendarColorFor(DiaryEntry $entry): string
     {
-        $staff = $this->staffColourSource($entry);
+        $creator = $entry->creator;
+
+        if ($creator instanceof Admin || $creator instanceof Staff) {
+            return $this->diaryColorFor($creator);
+        }
+
+        $entry->loadMissing('assignedStaff.profile');
+        $staff = $entry->assignedStaff->first();
 
         if ($staff instanceof Staff) {
-            $staff->loadMissing('profile');
-            $staffColor = strtoupper(trim((string) ($staff->profile?->diary_color ?? '')));
-
-            if (preg_match('/^#[0-9A-F]{6}$/', $staffColor) === 1) {
-                return $staffColor;
-            }
-
-            return $this->defaultDiaryColorForStaff((int) $staff->getKey());
+            return $this->diaryColorFor($staff);
         }
 
         return '#64748B';
     }
 
-    private function staffColourSource(DiaryEntry $entry): ?Staff
+    private function diaryColorFor(Admin|Staff $person): string
     {
-        $creator = $entry->creator;
+        $person->loadMissing('profile');
+        $color = strtoupper(trim((string) ($person->profile?->diary_color ?? '')));
 
-        if ($creator instanceof Staff) {
-            return $creator;
+        if (preg_match('/^#[0-9A-F]{6}$/', $color) === 1) {
+            return $color;
         }
 
-        $entry->loadMissing('assignedStaff.profile');
-
-        return $entry->assignedStaff->first();
+        return $this->defaultDiaryColor((int) $person->getKey());
     }
 
-    private function defaultDiaryColorForStaff(int $staffId): string
+    private function defaultDiaryColor(int $personId): string
     {
         $palette = [
             '#2563EB',
@@ -388,7 +388,7 @@ class DiaryService
             '#14B8A6',
         ];
 
-        return $palette[($staffId - 1) % count($palette)];
+        return $palette[($personId - 1) % count($palette)];
     }
 
     private function readableTextColor(string $hex): string
