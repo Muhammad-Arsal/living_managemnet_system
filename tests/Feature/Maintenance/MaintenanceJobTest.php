@@ -74,7 +74,7 @@ class MaintenanceJobTest extends TestCase
             ->get(route('admin.properties.edit', $property))
             ->assertOk()
             ->assertSee('Maintenance')
-            ->assertSee('Maintenance covered by Us')
+            ->assertSee('Maintenance covered by Future With Rneyz Housing')
             ->assertSee($job->reference);
 
         $this->actingAs($admin, 'admin')
