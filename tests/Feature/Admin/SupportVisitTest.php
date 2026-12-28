@@ -7,6 +7,7 @@ use App\Models\Admin;
 use App\Models\Document;
 use App\Models\Property;
 use App\Models\PropertyType;
+use App\Models\Staff;
 use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Services\Support\SupportDutyService;
@@ -120,6 +121,8 @@ class SupportVisitTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('Support visits due', false)
+            ->assertSee('My support visits', false)
+            ->assertSee('Company support visits', false)
             ->assertSee('Jane Resident', false);
 
         $this->actingAs($this->admin, 'admin')
@@ -186,6 +189,65 @@ class SupportVisitTest extends TestCase
         $this->assertSame(now()->toDateString(), $this->tenancy->support_plan_reviewed_on->toDateString());
     }
 
+    public function test_staff_can_open_own_and_company_support_visits(): void
+    {
+        $worker = $this->makeStaff('worker@example.com', 'Alex Worker');
+        $other = $this->makeStaff('other@example.com', 'Sam Other');
+
+        $this->tenancy->forceFill(['support_staff_id' => $worker->id])->save();
+
+        $otherTenant = Tenant::query()->create([
+            'first_name' => 'Other',
+            'last_name' => 'Resident',
+            'email' => 'other.resident@example.com',
+            'mobile_number' => '07000000000',
+        ]);
+        $otherProperty = Property::query()->create([
+            'property_type_id' => $this->propertyType->id,
+            'rental_mode' => 'whole',
+            'name' => 'Elm House',
+            'address_line_1' => '3 Elm Road',
+            'city' => 'Coventry',
+            'postcode' => 'CV1 3CC',
+            'country' => 'United Kingdom',
+        ]);
+        Tenancy::query()->create([
+            'tenant_id' => $otherTenant->id,
+            'property_id' => $otherProperty->id,
+            'started_on' => now()->subWeek()->toDateString(),
+            'visits_per_week' => 1,
+            'housing_checks_per_week' => 0,
+            'support_staff_id' => $other->id,
+            'support_plan_reviewed_on' => now()->toDateString(),
+            'risk_assessment_reviewed_on' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($worker, 'staff')
+            ->get(route('staff.dashboard'))
+            ->assertOk()
+            ->assertSee('My support visits', false)
+            ->assertSee('Company support visits', false)
+            ->assertSee('Support sessions', false);
+
+        $this->actingAs($worker, 'staff')
+            ->get(route('staff.support-visits.mine'))
+            ->assertOk()
+            ->assertSee('Jane Resident', false)
+            ->assertDontSee('Other Resident', false);
+
+        $this->actingAs($worker, 'staff')
+            ->get(route('staff.support-visits.company'))
+            ->assertOk()
+            ->assertSee('Alex Worker', false)
+            ->assertSee('Sam Other', false);
+
+        $this->actingAs($worker, 'staff')
+            ->get(route('staff.support-visits.worker', $other))
+            ->assertOk()
+            ->assertSee('Other Resident', false)
+            ->assertDontSee('Jane Resident', false);
+    }
+
     public function test_support_visit_reminder_command_marks_week_sent(): void
     {
         Mail::fake();
@@ -207,5 +269,18 @@ class SupportVisitTest extends TestCase
         $admin->profile()->create([]);
 
         return $admin;
+    }
+
+    private function makeStaff(string $email, string $name): Staff
+    {
+        $staff = Staff::query()->create([
+            'name' => $name,
+            'email' => $email,
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+        $staff->profile()->create([]);
+
+        return $staff;
     }
 }

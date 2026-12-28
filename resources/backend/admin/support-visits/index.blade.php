@@ -12,6 +12,10 @@
                         <h5 class="lms-page-header__title">{{ $pageTitle ?? 'Support work due' }}</h5>
                         <p class="lms-page-header__subtitle">{{ $pageSubtitle ?? '' }}</p>
                     </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ panel_route('support-visits.mine') }}" class="lms-filter-btn lms-filter-btn--ghost">My support visits</a>
+                        <a href="{{ panel_route('support-visits.company') }}" class="lms-filter-btn lms-filter-btn--ghost">Company support visits</a>
+                    </div>
                 </div>
                 <div class="card-body">
                     <div class="lms-stat-grid mb-4">
