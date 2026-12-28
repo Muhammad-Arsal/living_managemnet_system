@@ -64,6 +64,10 @@
                             <dd>{{ $council->profile?->bio ?: '—' }}</dd>
                         </div>
                     </dl>
+
+                    @include('backend::partials.record-edit-footer', [
+                        'editUrl' => panel_route('council.edit', $council),
+                    ])
                 </div>
             </div>
         </div>

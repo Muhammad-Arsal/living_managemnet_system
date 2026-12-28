@@ -213,6 +213,10 @@
                             'parent' => $tenant,
                         ])
                     </section>
+
+                    @include('backend::partials.record-edit-footer', [
+                        'editUrl' => panel_route('tenants.edit', $tenant),
+                    ])
                 </div>
             </div>
         </div>

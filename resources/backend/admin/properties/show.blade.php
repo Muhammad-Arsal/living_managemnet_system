@@ -312,6 +312,10 @@
                             'parent' => $property,
                         ])
                     </section>
+
+                    @include('backend::partials.record-edit-footer', [
+                        'editUrl' => panel_route('properties.edit', $property),
+                    ])
                 </div>
             </div>
         </div>

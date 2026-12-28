@@ -80,6 +80,10 @@
                             </div>
                         @endif
                     </section>
+
+                    @include('backend::partials.record-edit-footer', [
+                        'editUrl' => panel_route('referrals.people.edit', $person),
+                    ])
                 </div>
             </div>
         </div>

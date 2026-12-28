@@ -55,7 +55,8 @@ class ReferralTest extends TestCase
             ->assertSee('What they have said')
             ->assertDontSee('Save changes')
             ->assertDontSee('Add note')
-            ->assertDontSee(route('admin.referrals.organisations.edit', $organisation), false);
+            ->assertSee(route('admin.referrals.organisations.edit', $organisation), false)
+            ->assertSee('Edit');
 
         $this->actingAs($admin, 'admin')
             ->get(route('admin.referrals.organisations.edit', $organisation))
@@ -204,7 +205,8 @@ class ReferralTest extends TestCase
             ->assertSee('Amina Khan')
             ->assertSee('Needs to leave this week')
             ->assertDontSee('Save changes')
-            ->assertDontSee(route('staff.referrals.people.edit', $person), false);
+            ->assertSee(route('staff.referrals.people.edit', $person), false)
+            ->assertSee('Edit');
 
         $this->actingAs($staff, 'staff')
             ->delete(route('staff.referrals.people.destroy', $person))

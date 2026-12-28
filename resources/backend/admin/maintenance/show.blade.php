@@ -113,6 +113,9 @@
                             @endif
                         </div>
                     @endif
+                    @include('backend::partials.record-edit-footer', [
+                        'editUrl' => panel_route('maintenance.edit', [$property, $job]),
+                    ])
                 </div>
             </div>
         </div>

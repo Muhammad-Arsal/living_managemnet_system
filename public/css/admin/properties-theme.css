@@ -4061,6 +4061,16 @@ a.lms-segmented__btn:hover {
   max-width: 100%;
 }
 
+.lms-record__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.35rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
 .lms-doc-folders {
   display: flex;
   flex-direction: column;

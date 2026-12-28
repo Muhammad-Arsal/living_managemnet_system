@@ -80,6 +80,10 @@
                             <dd>{{ $staff->profile?->bio ?: '—' }}</dd>
                         </div>
                     </dl>
+
+                    @include('backend::partials.record-edit-footer', [
+                        'editUrl' => panel_route('staff.edit', $staff),
+                    ])
                 </div>
             </div>
         </div>

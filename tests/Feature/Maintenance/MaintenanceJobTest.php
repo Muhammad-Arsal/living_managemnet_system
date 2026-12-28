@@ -137,7 +137,8 @@ class MaintenanceJobTest extends TestCase
             ->assertOk()
             ->assertSee('Front door lock is stiff.')
             ->assertDontSee('Remove job')
-            ->assertDontSee(route('staff.maintenance.edit', [$property, $job]), false);
+            ->assertSee(route('staff.maintenance.edit', [$property, $job]), false)
+            ->assertSee('Edit');
 
         $this->actingAs($staff, 'staff')
             ->get(route('staff.maintenance.edit', [$property, $job]))

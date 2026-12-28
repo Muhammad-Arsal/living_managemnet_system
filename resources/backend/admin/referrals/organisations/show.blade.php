@@ -79,6 +79,10 @@
                             </div>
                         @endif
                     </section>
+
+                    @include('backend::partials.record-edit-footer', [
+                        'editUrl' => panel_route('referrals.organisations.edit', $organisation),
+                    ])
                 </div>
             </div>
         </div>

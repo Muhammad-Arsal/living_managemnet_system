@@ -84,7 +84,8 @@ class StaffOperationalAccessTest extends TestCase
             ->assertOk()
             ->assertSee($staff->name)
             ->assertDontSee('Update Staff')
-            ->assertDontSee(route('staff.staff.edit', $staff), false);
+            ->assertSee(route('staff.staff.edit', $staff), false)
+            ->assertSee('Edit');
 
         $tenant = Tenant::query()->create([
             'first_name' => 'View',

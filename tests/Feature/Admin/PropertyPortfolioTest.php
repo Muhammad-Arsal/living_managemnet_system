@@ -394,7 +394,8 @@ class PropertyPortfolioTest extends TestCase
             ->assertOk()
             ->assertSee($property->name)
             ->assertSee($tenant->full_name)
-            ->assertDontSee(route('admin.properties.edit', $property), false)
+            ->assertSee(route('admin.properties.edit', $property), false)
+            ->assertSee('Edit')
             ->assertDontSee('name="name"', false)
             ->assertDontSee('Update Property');
 
@@ -403,7 +404,8 @@ class PropertyPortfolioTest extends TestCase
             ->assertOk()
             ->assertSee($tenant->full_name)
             ->assertSee($property->name)
-            ->assertDontSee(route('admin.tenants.edit', $tenant), false)
+            ->assertSee(route('admin.tenants.edit', $tenant), false)
+            ->assertSee('Edit')
             ->assertDontSee('name="first_name"', false)
             ->assertDontSee('Update Tenant');
     }
