@@ -29,7 +29,7 @@
                             </div>
                         </div>
                         @if ($property->isPartiallyOccupied())
-                            <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>Partial</span>
+                            <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>{{ $property->occupancySummary() }}</span>
                         @elseif ($property->isOccupied())
                             <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>{{ $property->isPerRoom() ? 'Fully occupied' : 'Occupied' }}</span>
                         @else

@@ -214,10 +214,19 @@ class Property extends Model implements Auditable
     public function occupancySummary(): string
     {
         if ($this->isPerRoom()) {
-            return $this->occupiedRoomCount().' of '.$this->roomCount().' rooms occupied';
+            return $this->occupiedRoomCount().' occupied, '.$this->emptyRoomCount().' empty';
         }
 
         return $this->occupancyLabel();
+    }
+
+    public function emptyRoomCount(): int
+    {
+        if (! $this->isPerRoom()) {
+            return $this->isVacant() ? 1 : 0;
+        }
+
+        return max(0, $this->roomCount() - $this->occupiedRoomCount());
     }
 
     public function formattedAddress(): string

@@ -347,7 +347,16 @@ class RoomTenancyTest extends TestCase
         $property->refresh()->load('rooms.currentTenancy');
         $this->assertTrue($property->isPartiallyOccupied());
         $this->assertSame('Partially occupied', $property->occupancyLabel());
-        $this->assertSame('1 of 2 rooms occupied', $property->occupancySummary());
+        $this->assertSame('1 occupied, 1 empty', $property->occupancySummary());
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.properties.index'))
+            ->assertOk()
+            ->assertSee('1 occupied, 1 empty')
+            ->assertSee($tenant->full_name)
+            ->assertSee($tenant->mobile_number)
+            ->assertSee('Room 2')
+            ->assertSee('"vacant":true', false);
     }
 
     public function test_vacant_rooms_show_onboard_tenant(): void

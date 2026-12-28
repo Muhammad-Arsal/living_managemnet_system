@@ -103,11 +103,18 @@
                                                         foreach ($property->rooms as $room) {
                                                             $tenancy = $room->currentTenancy;
                                                             if (! $tenancy?->tenant) {
+                                                                $occupants[] = [
+                                                                    'vacant' => true,
+                                                                    'name' => 'Vacant',
+                                                                    'location' => $room->name,
+                                                                ];
                                                                 continue;
                                                             }
                                                             $occupants[] = [
+                                                                'vacant' => false,
                                                                 'name' => $tenancy->tenant->full_name,
                                                                 'email' => $tenancy->tenant->email,
+                                                                'phone' => $tenancy->tenant->mobile_number,
                                                                 'location' => $room->name,
                                                                 'started' => $tenancy->started_on?->format('d M Y'),
                                                                 'url' => panel_route('tenants.show', $tenancy->tenant),
@@ -116,8 +123,10 @@
                                                     } elseif ($property->currentTenancy?->tenant) {
                                                         $tenancy = $property->currentTenancy;
                                                         $occupants[] = [
+                                                            'vacant' => false,
                                                             'name' => $tenancy->tenant->full_name,
                                                             'email' => $tenancy->tenant->email,
+                                                            'phone' => $tenancy->tenant->mobile_number,
                                                             'location' => 'Whole property',
                                                             'started' => $tenancy->started_on?->format('d M Y'),
                                                             'url' => panel_route('tenants.show', $tenancy->tenant),
@@ -133,7 +142,7 @@
                                                     data-occupants='@json($occupants)'
                                                     title="View who lives here">
                                                     @if ($property->isPartiallyOccupied())
-                                                        <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>Partial</span>
+                                                        <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>{{ $property->occupancySummary() }}</span>
                                                     @elseif ($property->isOccupied())
                                                         <span class="lms-badge lms-badge--success"><span class="lms-badge__dot"></span>{{ $property->isPerRoom() ? 'Fully occupied' : 'Occupied' }}</span>
                                                     @else
@@ -295,14 +304,35 @@
                     return;
                 }
 
+                function escapeHtml(value) {
+                    return String(value || '').replace(/[&<>"']/g, function(character) {
+                        return ({
+                            '&': '&amp;',
+                            '<': '&lt;',
+                            '>': '&gt;',
+                            '"': '&quot;',
+                            "'": '&#39;'
+                        })[character];
+                    });
+                }
+
                 body.innerHTML = occupants.map(function(occupant) {
-                    var meta = [occupant.location, occupant.started ? ('since ' + occupant.started) : null]
+                    if (occupant.vacant) {
+                        return '<div class="lms-occupancy-person lms-occupancy-person--vacant">' +
+                            '<div class="lms-occupancy-person__meta">' +
+                            '<div class="lms-occupancy-person__name">Vacant</div>' +
+                            '<div class="small text-muted">' + escapeHtml(occupant.location || 'Room') + '</div>' +
+                            '</div></div>';
+                    }
+
+                    var details = [occupant.phone, occupant.email, occupant.location, occupant.started ? ('since ' + occupant.started) : null]
                         .filter(Boolean)
+                        .map(escapeHtml)
                         .join(' · ');
                     return '<div class="lms-occupancy-person">' +
                         '<div class="lms-occupancy-person__meta">' +
-                        '<a href="' + (occupant.url || '#') + '" class="lms-occupancy-person__name">' + (occupant.name || 'Tenant') + '</a>' +
-                        '<div class="small text-muted">' + (occupant.email || '') + (meta ? (' · ' + meta) : '') + '</div>' +
+                        '<a href="' + escapeHtml(occupant.url || '#') + '" class="lms-occupancy-person__name">' + escapeHtml(occupant.name || 'Tenant') + '</a>' +
+                        '<div class="small text-muted">' + details + '</div>' +
                         '</div></div>';
                 }).join('');
             });

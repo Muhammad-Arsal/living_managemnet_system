@@ -3946,6 +3946,12 @@ a.lms-segmented__btn:hover {
   cursor: pointer;
 }
 
+.lms-occupancy-trigger .lms-badge {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.25;
+}
+
 .lms-occupancy-trigger:hover .lms-badge,
 .lms-occupancy-link:hover {
   text-decoration: underline;
@@ -3976,6 +3982,11 @@ a.lms-segmented__btn:hover {
 .lms-occupancy-person__name:hover {
   color: #0f766e;
   text-decoration: underline;
+}
+
+.lms-occupancy-person--vacant .lms-occupancy-person__name {
+  color: #64748b;
+  font-weight: 600;
 }
 
 .lms-file--named {
