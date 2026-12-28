@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\Document;
 use App\Support\DocumentFolderGrouper;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class DocumentFolderGrouperTest extends TestCase
 {
