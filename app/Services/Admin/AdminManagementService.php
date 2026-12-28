@@ -21,6 +21,8 @@ class AdminManagementService
             'email' => $data['email'],
             'password' => Str::password(32),
             'is_active' => $data['is_active'] ?? true,
+        ], [
+            'diary_color' => $this->normaliseDiaryColor($data['diary_color'] ?? null) ?? '#2563EB',
         ]);
 
         $this->adminMailService->sendWelcomeWithPasswordSetup($admin);
@@ -44,7 +46,19 @@ class AdminManagementService
             $payload['email_verified_at'] = null;
         }
 
-        return $this->adminRepository->update($admin, $payload);
+        $profileData = [];
+        if (array_key_exists('diary_color', $data)) {
+            $profileData['diary_color'] = $this->normaliseDiaryColor($data['diary_color']);
+        }
+
+        return $this->adminRepository->updateWithProfile($admin, $payload, $profileData);
+    }
+
+    private function normaliseDiaryColor(mixed $value): ?string
+    {
+        $color = strtoupper(trim((string) $value));
+
+        return preg_match('/^#[0-9A-F]{6}$/', $color) === 1 ? $color : null;
     }
 
     public function delete(Admin $admin): void

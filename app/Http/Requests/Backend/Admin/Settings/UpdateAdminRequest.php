@@ -30,6 +30,17 @@ class UpdateAdminRequest extends FormRequest
             ],
             'password' => ['nullable', 'confirmed', StrongPassword::rule()],
             'is_active' => ['sometimes', 'boolean'],
+            'diary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'diary_color.regex' => 'Choose a valid diary colour (for example #2563EB).',
         ];
     }
 

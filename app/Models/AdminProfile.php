@@ -17,6 +17,7 @@ class AdminProfile extends Model implements Auditable
         'avatar',
         'job_title',
         'bio',
+        'diary_color',
     ];
 
     public function admin(): BelongsTo

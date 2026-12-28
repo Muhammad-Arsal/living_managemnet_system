@@ -99,6 +99,106 @@ class DiaryCalendarDisplayTest extends TestCase
         $this->assertNotSame(strtoupper($this->eventType->color), strtoupper($match['backgroundColor']));
     }
 
+    public function test_admin_diary_color_is_used_on_calendar_events(): void
+    {
+        $admin = $this->makeAdmin('colour.admin.creator@example.com', '#7C3AED');
+
+        $entry = DiaryEntry::query()->create([
+            'event_type_id' => $this->eventType->id,
+            'creator_type' => $admin->getMorphClass(),
+            'creator_id' => $admin->id,
+            'start_at' => '2027-01-06 10:00:00',
+            'end_at' => '2027-01-06 11:00:00',
+            'note' => 'Admin colour check',
+            'is_private' => false,
+            'notification' => 'none',
+            'is_recurring' => false,
+        ]);
+
+        $events = $this->actingAs($admin, 'admin')
+            ->getJson(route('admin.diary.events', [
+                'start' => '2027-01-04T00:00:00',
+                'end' => '2027-01-11T00:00:00',
+                'mode' => 'personal',
+            ]))
+            ->assertOk()
+            ->json();
+
+        $match = collect($events)->firstWhere('id', (string) $entry->id);
+
+        $this->assertNotNull($match);
+        $this->assertSame('#7C3AED', strtoupper($match['backgroundColor']));
+        $this->assertSame('#7C3AED', strtoupper($match['borderColor']));
+    }
+
+    public function test_admin_created_event_keeps_admin_color_when_staff_are_assigned(): void
+    {
+        $admin = $this->makeAdmin('colour.admin.assign@example.com', '#7C3AED');
+        $staff = $this->makeStaff('colour.staff.assigned@example.com', '#E11D48');
+
+        $entry = DiaryEntry::query()->create([
+            'event_type_id' => $this->eventType->id,
+            'creator_type' => $admin->getMorphClass(),
+            'creator_id' => $admin->id,
+            'start_at' => '2027-01-06 10:00:00',
+            'end_at' => '2027-01-06 11:00:00',
+            'note' => 'Admin colour with staff',
+            'is_private' => false,
+            'notification' => 'none',
+            'is_recurring' => false,
+        ]);
+        $entry->assignedStaff()->sync([$staff->id]);
+
+        $events = $this->actingAs($admin, 'admin')
+            ->getJson(route('admin.diary.events', [
+                'start' => '2027-01-04T00:00:00',
+                'end' => '2027-01-11T00:00:00',
+                'mode' => 'personal',
+            ]))
+            ->assertOk()
+            ->json();
+
+        $match = collect($events)->firstWhere('id', (string) $entry->id);
+
+        $this->assertNotNull($match);
+        $this->assertSame('#7C3AED', strtoupper($match['backgroundColor']));
+    }
+
+    public function test_admin_can_set_own_diary_color_on_profile(): void
+    {
+        $admin = $this->makeAdmin('profile.colour.admin@example.com');
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.profile.update'), [
+                'name' => $admin->name,
+                'email' => $admin->email,
+                'phone' => '07000000000',
+                'job_title' => 'Manager',
+                'bio' => 'Hello',
+                'diary_color' => '#0EA5E9',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('#0EA5E9', $admin->fresh()->profile->diary_color);
+    }
+
+    public function test_admin_can_set_admin_diary_color_when_editing_admin(): void
+    {
+        $actor = $this->makeAdmin('colour.admin.editor@example.com');
+        $admin = $this->makeAdmin('colour.admin.target@example.com', '#2563EB');
+
+        $this->actingAs($actor, 'admin')
+            ->put(route('admin.settings.admins.update', $admin), [
+                'name' => $admin->name,
+                'email' => $admin->email,
+                'is_active' => 1,
+                'diary_color' => '#F97316',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('#F97316', $admin->fresh()->profile->diary_color);
+    }
+
     public function test_admin_can_set_staff_diary_color_when_editing_staff(): void
     {
         $admin = $this->makeAdmin('colour.admin.edit@example.com');
@@ -134,7 +234,7 @@ class DiaryCalendarDisplayTest extends TestCase
         $this->assertSame('#0EA5E9', $staff->fresh()->profile->diary_color);
     }
 
-    private function makeAdmin(string $email): Admin
+    private function makeAdmin(string $email, ?string $diaryColor = null): Admin
     {
         $admin = Admin::query()->create([
             'name' => 'Admin '.$email,
@@ -142,7 +242,9 @@ class DiaryCalendarDisplayTest extends TestCase
             'password' => 'password',
             'is_active' => true,
         ]);
-        $admin->profile()->create([]);
+        $admin->profile()->create([
+            'diary_color' => $diaryColor,
+        ]);
 
         return $admin;
     }

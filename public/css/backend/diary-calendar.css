@@ -394,6 +394,24 @@
   color: inherit;
 }
 
+.lms-diary-tip {
+  position: fixed;
+  z-index: 1080;
+  max-width: 280px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #fff;
+  background: #1e293b;
+  border-radius: 0.4rem;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+  pointer-events: none;
+}
+
+.lms-diary-tip[hidden] {
+  display: none !important;
+}
+
 /* Event pills */
 
 .lms-diary .fc .lms-diary-event {
@@ -456,12 +474,72 @@
   line-height: 1.35;
   opacity: 0.92;
   white-space: normal;
-  word-break: break-word;
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
+}
+
+/* Week columns are too narrow for time/type beside the note. */
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-col-events {
+  margin: 0 0.2rem;
+}
+
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event,
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .fc-event-main,
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event.fc-timegrid-event-short .fc-event-main {
+  overflow: hidden;
+}
+
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .fc-event-main,
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event.fc-timegrid-event-short .fc-event-main {
+  padding: 0.22rem 0.28rem 0.22rem 0.32rem !important;
+}
+
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .lms-diary-event__frame--split {
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .lms-diary-event__meta {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .lms-diary-event__heading,
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .lms-diary-event__type,
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .lms-diary-event__note,
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event.fc-timegrid-event-short .lms-diary-event__heading,
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event.fc-timegrid-event-short .lms-diary-event__note {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .lms-diary-event__heading {
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .lms-diary-event__type {
+  font-size: 0.64rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event .lms-diary-event__note,
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event.fc-timegrid-event-short .lms-diary-event__note,
+.lms-diary .fc .fc-timeGridWeek-view .fc-timegrid-event.fc-timegrid-event-short .lms-diary-event__heading {
+  font-size: 0.66rem;
+  line-height: 1.15;
 }
 
 .lms-diary .fc .fc-timegrid-event.fc-timegrid-event-short .fc-event-main {
@@ -667,10 +745,6 @@
   background: #fff;
 }
 
-.lms-diary-modal__body.is-picker-open {
-  overflow: hidden !important;
-}
-
 .lms-diary-top-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, 1fr));
@@ -795,28 +869,83 @@
 }
 
 .flatpickr-months {
-  padding: 0.35rem 0.25rem 0;
+  position: relative;
+  align-items: center;
+  padding: 0.7rem 0.55rem 0.4rem;
 }
 
 .flatpickr-months .flatpickr-month {
-  height: 2.6rem;
+  height: 2.5rem;
   color: #0f172a;
   fill: #0f172a;
+  overflow: visible;
 }
 
 .flatpickr-current-month {
-  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: calc(100% - 4.4rem);
+  left: 2.2rem;
+  padding: 0;
+  font-size: 0.92rem;
   font-weight: 700;
-  padding-top: 0.45rem;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.lms-fp-year-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 2.15rem;
+  margin: 0;
+  padding: 0 1.55rem 0 0.65rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.55rem;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2364748b' d='M1.2 1.2 6 6l4.8-4.8'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  color: #0f172a;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.flatpickr-current-month .flatpickr-monthDropdown-months {
+  max-width: 8.2rem;
+}
+
+.lms-fp-year-select {
+  width: 5.4rem;
+}
+
+.flatpickr-current-month .numInputWrapper {
+  display: none !important;
 }
 
 .flatpickr-months .flatpickr-prev-month,
 .flatpickr-months .flatpickr-next-month {
-  top: 0.45rem;
-  fill: #64748b;
-  color: #64748b;
-  border-radius: 0.5rem;
-  padding: 0.2rem;
+  top: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  fill: #475569;
+  color: #475569;
+  border-radius: 0.55rem;
+  background: #f8fafc;
+}
+
+.flatpickr-months .flatpickr-prev-month {
+  left: 0.55rem;
+}
+
+.flatpickr-months .flatpickr-next-month {
+  right: 0.55rem;
 }
 
 .flatpickr-months .flatpickr-prev-month:hover,
@@ -825,6 +954,7 @@
 .flatpickr-months .flatpickr-next-month:hover svg {
   fill: #047857;
   color: #047857;
+  background: #ecfdf5;
 }
 
 .flatpickr-weekdays {
@@ -875,9 +1005,9 @@ span.flatpickr-weekday {
 /* Calendar + spinner: side-by-side (date left, time right) */
 .flatpickr-calendar.lms-fp-diary.hasTime,
 .flatpickr-calendar.lms-fp-diary--spinner.hasTime {
-  grid-template-columns: 307px 220px;
+  grid-template-columns: 328px 236px;
   grid-template-rows: auto 1fr;
-  width: 527px !important;
+  width: 564px !important;
   max-width: calc(100vw - 1.5rem);
 }
 
@@ -919,7 +1049,7 @@ span.flatpickr-weekday {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.85rem 0.85rem 0.4rem;
+  padding: 0.85rem 0.9rem 0.45rem 1rem;
   font-size: 0.92rem;
   font-weight: 700;
   color: #0f172a;
@@ -929,13 +1059,14 @@ span.flatpickr-weekday {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
+  margin-left: auto;
   border: 0;
-  border-radius: 0.45rem;
-  background: transparent;
+  border-radius: 0.55rem;
+  background: #f8fafc;
   color: #64748b;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -1079,6 +1210,7 @@ button.lms-fp-spinner__value--meridian {
 }
 
 .flatpickr-calendar.open {
+  position: fixed !important;
   z-index: 2000 !important;
 }
 
