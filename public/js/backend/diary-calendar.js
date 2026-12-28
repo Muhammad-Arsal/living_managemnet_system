@@ -38,6 +38,7 @@
       mode: config.mode || 'personal',
       hiddenTypes: new Set(),
       current: null,
+      mode: 'create',
       busy: false
     };
 
@@ -80,6 +81,8 @@
       deleteConfirm: modalEl.querySelector('[data-delete-confirm]'),
       deleteScopeLabel: modalEl.querySelector('[data-delete-scope-label]'),
       saveButton: modalEl.querySelector('[data-diary-save]'),
+      editButton: modalEl.querySelector('[data-diary-edit]'),
+      cancelButton: modalEl.querySelector('[data-diary-cancel]'),
       saveSpinner: modalEl.querySelector('[data-save-spinner]'),
       loading: document.querySelector('[data-diary-loading]')
     };
@@ -946,6 +949,25 @@
       modalEl.querySelector('[data-diary-delete-cancel]').addEventListener('click', resetDeleteConfirm);
       modalEl.querySelector('[data-diary-delete-confirm]').addEventListener('click', destroy);
 
+      if (ui.editButton) {
+        ui.editButton.addEventListener('click', function () {
+          if (!state.current || !state.current.can_update) {
+            return;
+          }
+          setMode('edit');
+        });
+      }
+
+      if (ui.cancelButton) {
+        ui.cancelButton.addEventListener('click', function () {
+          if (state.mode === 'edit' && state.current) {
+            fillForm(state.current);
+            return;
+          }
+          modal.hide();
+        });
+      }
+
       modalEl.addEventListener('hidden.bs.modal', function () {
         state.current = null;
         hidePickers();
@@ -979,7 +1001,7 @@
       setPickerValue(pickers.start, toLocalInput(start));
       setPickerValue(pickers.end, toLocalInput(end));
       rememberDuration();
-      setEditable(true);
+      setMode('create');
       modal.show();
       window.setTimeout(function () {
         fields.eventType.focus();
@@ -1027,8 +1049,8 @@
       ui.meta.textContent = metaLine(entry);
 
       ui.scopeGroup.hidden = !(entry.in_series && (entry.can_update || entry.can_delete));
-      ui.deleteZone.hidden = !entry.can_delete;
-      setEditable(!!entry.can_update);
+      ui.deleteZone.hidden = true;
+      setMode('view');
       syncScope();
     }
 
@@ -1066,7 +1088,37 @@
       ui.scopeGroup.hidden = true;
       ui.deleteZone.hidden = true;
       ui.readonly.classList.add('d-none');
+      if (ui.editButton) {
+        ui.editButton.hidden = true;
+      }
+      if (ui.cancelButton) {
+        ui.cancelButton.textContent = 'Cancel';
+      }
       syncRecurrence();
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      var entry = state.current;
+      var editable = mode === 'create' || mode === 'edit';
+
+      setEditable(editable);
+
+      if (ui.editButton) {
+        ui.editButton.hidden = !(mode === 'view' && entry && entry.can_update);
+      }
+      if (ui.cancelButton) {
+        ui.cancelButton.textContent = mode === 'view' ? 'Close' : 'Cancel';
+      }
+
+      ui.deleteZone.hidden = !(mode === 'edit' && entry && entry.can_delete);
+      ui.scopeGroup.hidden = !(mode === 'edit' && entry && entry.in_series && (entry.can_update || entry.can_delete));
+      ui.readonly.classList.toggle('d-none', !(mode === 'view' && entry && !entry.can_update));
+      resetDeleteConfirm();
+      syncRecurrence();
+      if (editable) {
+        syncScope();
+      }
     }
 
     function setEditable(editable) {
@@ -1082,7 +1134,6 @@
       peoplePickers.admins.setDisabled(!editable);
       peoplePickers.staff.setDisabled(!editable);
       ui.saveButton.hidden = !editable;
-      ui.readonly.classList.toggle('d-none', editable);
     }
 
     function setPickerEditable(picker, editable) {
@@ -1116,7 +1167,7 @@
 
     function syncScope() {
       var entry = state.current;
-      if (!entry || !entry.in_series || !entry.can_update) {
+      if (state.mode === 'view' || !entry || !entry.in_series || !entry.can_update) {
         return;
       }
 
@@ -1191,7 +1242,7 @@
     }
 
     function save() {
-      if (state.busy) {
+      if (state.busy || state.mode === 'view') {
         return;
       }
 

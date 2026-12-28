@@ -193,6 +193,7 @@ class DiaryVisibilityTest extends TestCase
             ->get(route('admin.diary.index'))
             ->assertOk()
             ->assertSee('New event')
+            ->assertSee('data-diary-edit', false)
             ->assertSee($jsonUrl('admin.diary.events'), false);
 
         $this->actingAs($this->staffA, 'staff')

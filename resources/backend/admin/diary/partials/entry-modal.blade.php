@@ -183,7 +183,11 @@
                     </div>
                 </div>
                 <div class="lms-diary-modal__actions">
-                    <button type="button" class="btn btn-light lms-diary-btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light lms-diary-btn-cancel" data-diary-cancel>Cancel</button>
+                    <button type="button" class="btn btn-primary lms-diary-btn-save" data-diary-edit hidden>
+                        <i class="iconify" data-icon="bx:bx-edit-alt"></i>
+                        <span>Edit</span>
+                    </button>
                     <button type="submit" class="btn btn-primary lms-diary-btn-save" data-diary-save>
                         <span class="spinner-border spinner-border-sm d-none" data-save-spinner role="status" aria-hidden="true"></span>
                         <span>Save event</span>
