@@ -205,8 +205,9 @@
                             <h6>Documents</h6>
                             <span>{{ $tenant->documents->count() }}</span>
                         </div>
-                        @include('backend::admin.partials.documents-list-readonly', [
+                        @include('backend::partials.document-folders', [
                             'documents' => $tenant->documents,
+                            'listPartial' => 'backend::admin.partials.documents-list-readonly',
                             'viewRouteName' => backend_panel().'.tenants.documents.view',
                             'downloadRouteName' => backend_panel().'.tenants.documents.download',
                             'parent' => $tenant,

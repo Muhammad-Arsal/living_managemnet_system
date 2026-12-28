@@ -137,9 +137,11 @@
                             <h6>Documents</h6>
                             <span>{{ $tenant->documents->count() }}</span>
                         </div>
-                        @include('backend::council.tenants.partials.documents', [
+                        @include('backend::partials.document-folders', [
                             'documents' => $tenant->documents,
+                            'listPartial' => 'backend::council.tenants.partials.documents',
                             'tenant' => $tenant,
+                            'emptyText' => 'Nothing has been uploaded or generated for this tenant.',
                         ])
                     </section>
                 </div>

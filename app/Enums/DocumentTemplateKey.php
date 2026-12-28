@@ -214,6 +214,109 @@ enum DocumentTemplateKey: string
         ];
     }
 
+    public function rhCode(): ?string
+    {
+        return match ($this) {
+            self::InitialNeedsAssessment => 'RH1',
+            self::ExcludedLicenseAgreement => 'RH2',
+            self::FireSafetyInduction => 'RH3',
+            self::HousingBenefitAuthorisation => 'RH4',
+            self::MissingPersonForm => 'RH5',
+            self::NilIncomeForm => 'RH6',
+            self::ServiceChargeNotice => 'RH7',
+            self::RiskAssessmentGuidance => 'RH8',
+            self::RiskAssessment => 'RH9',
+            self::StaffRiskAssessment => 'RH10',
+            self::SupportPlan => 'RH11',
+            self::ResidentReviewForm => 'RH12',
+            self::SupportSessionRecord => 'RH13',
+            self::SupportContactLog => 'RH14',
+            self::IncidentReport => 'RH15',
+            self::MissedMeetingLetter => 'RH16',
+            self::WarningLetter => 'RH17',
+            self::FinalWarning => 'RH18',
+            self::KnowingYourRights => 'RH19',
+            self::ResidentExitForm => 'RH20',
+            self::ListOfInventory => 'RH21',
+            self::IdChecklist => 'RH22',
+            self::SupportPlanSchedule, self::ReferralForm, self::MoveOnPlan => null,
+        };
+    }
+
+    public function rhFolderLabel(): string
+    {
+        $code = $this->rhCode();
+
+        return $code ? $code.' · '.$this->shortFolderName() : $this->label();
+    }
+
+    public function shortFolderName(): string
+    {
+        return match ($this) {
+            self::InitialNeedsAssessment => 'Resident Need Assessment',
+            self::ExcludedLicenseAgreement => 'License Agreement',
+            self::FireSafetyInduction => 'Fire Safety Induction',
+            self::HousingBenefitAuthorisation => 'Housing Benefit Information',
+            self::MissingPersonForm => 'Missing Person Form',
+            self::NilIncomeForm => 'Income Form',
+            self::ServiceChargeNotice => 'Weekly Service Charge',
+            self::RiskAssessmentGuidance => 'Risk Assessment Guidance',
+            self::RiskAssessment => 'Risk Assessment',
+            self::StaffRiskAssessment => 'Risk Assessment for Staff Eyes Only',
+            self::SupportPlan => 'Support Plan',
+            self::SupportPlanSchedule => 'Support Plan Schedule',
+            self::ResidentReviewForm => 'Resident Review Form',
+            self::SupportSessionRecord => 'Weekly Support Session',
+            self::SupportContactLog => 'Contact Support Log',
+            self::IncidentReport => 'Incident Reporting Form',
+            self::MissedMeetingLetter => 'Missed Meeting',
+            self::WarningLetter => 'Warning Letter',
+            self::FinalWarning => 'Final Warning Letter',
+            self::KnowingYourRights => 'Know Your Rights',
+            self::ResidentExitForm => 'Resident Exit Form',
+            self::ListOfInventory => 'Inventory Form',
+            self::IdChecklist => 'ID Documents',
+            self::ReferralForm => 'Referral Form',
+            self::MoveOnPlan => 'Resident Move-On Plan',
+        };
+    }
+
+    public static function fromRhCode(?string $code): ?self
+    {
+        $normalized = self::normalizeRhCode($code);
+
+        if ($normalized === null) {
+            return null;
+        }
+
+        foreach (self::cases() as $case) {
+            if ($case->rhCode() === $normalized) {
+                return $case;
+            }
+        }
+
+        return null;
+    }
+
+    public static function normalizeRhCode(?string $code): ?string
+    {
+        if (! is_string($code) || trim($code) === '') {
+            return null;
+        }
+
+        if (! preg_match('/^RH[\s\-]?(\d{1,2})$/i', trim($code), $matches)) {
+            return null;
+        }
+
+        $number = (int) $matches[1];
+
+        if ($number < 1 || $number > 22) {
+            return null;
+        }
+
+        return 'RH'.$number;
+    }
+
     public function filenamePrefix(): string
     {
         return match ($this) {

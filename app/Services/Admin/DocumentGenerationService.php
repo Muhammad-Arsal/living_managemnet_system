@@ -300,7 +300,10 @@ class DocumentGenerationService
         $pdf = $this->generatePdf($template, $fields, $tenant, $includeSignature);
         $originalName = $this->buildFilename($template, $tenant);
 
-        return $this->documentService->storeGenerated($tenant, $pdf, $originalName, 'application/pdf');
+        return $this->documentService->storeGenerated($tenant, $pdf, $originalName, 'application/pdf', [
+            'template_key' => $template->value,
+            'reference_code' => $template->rhCode(),
+        ]);
     }
 
     /**

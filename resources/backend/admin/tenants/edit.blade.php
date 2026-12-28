@@ -358,8 +358,10 @@
                             </div>
                             <div class="property-form-section">
                                 <h6 class="property-form-section__title">Saved documents</h6>
-                                @include('backend::admin.partials.tenant-documents-list', [
+                                @include('backend::partials.document-folders', [
                                     'documents' => $tenant->documents,
+                                    'manageable' => true,
+                                    'listPartial' => 'backend::admin.partials.tenant-documents-list',
                                     'viewRouteName' => backend_panel().'.tenants.documents.view',
                                     'downloadRouteName' => backend_panel().'.tenants.documents.download',
                                     'updateRouteName' => backend_panel().'.tenants.documents.update',
