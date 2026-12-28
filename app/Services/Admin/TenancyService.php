@@ -8,6 +8,7 @@ use App\Models\Property;
 use App\Models\Room;
 use App\Models\Tenancy;
 use App\Models\Tenant;
+use App\Repositories\Contracts\StaffRepositoryInterface;
 use App\Repositories\Contracts\TenancyRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use Illuminate\Database\QueryException;
@@ -19,9 +20,10 @@ class TenancyService
     public function __construct(
         private readonly TenancyRepositoryInterface $tenancyRepository,
         private readonly TenantRepositoryInterface $tenantRepository,
+        private readonly StaffRepositoryInterface $staffRepository,
     ) {}
 
-    public function assignWhole(Property $property, Tenant $tenant, string $startedOn, int $visitsPerWeek = 0): Tenancy
+    public function assignWhole(Property $property, Tenant $tenant, string $startedOn, int $visitsPerWeek = 0, int $housingChecksPerWeek = 0, ?int $supportStaffId = null): Tenancy
     {
         if ($property->rental_mode !== RentalMode::Whole) {
             throw ValidationException::withMessages([
@@ -38,6 +40,8 @@ class TenancyService
         $this->assertTenantAvailable($tenant);
         $this->assertTenantDateOk($tenant, $startedOn);
         $this->assertVisitsPerWeek($visitsPerWeek);
+        $this->assertVisitsPerWeek($housingChecksPerWeek, 'housing_checks_per_week');
+        $this->assertSupportStaff($supportStaffId);
 
         if ($this->tenancyRepository->propertyHasOverlap($property, $startedOn)) {
             throw ValidationException::withMessages([
@@ -46,7 +50,7 @@ class TenancyService
         }
 
         try {
-            return DB::transaction(function () use ($property, $tenant, $startedOn, $visitsPerWeek) {
+            return DB::transaction(function () use ($property, $tenant, $startedOn, $visitsPerWeek, $housingChecksPerWeek, $supportStaffId) {
                 $tenancy = $this->tenancyRepository->create([
                     'property_id' => $property->id,
                     'room_id' => null,
@@ -54,6 +58,10 @@ class TenancyService
                     'started_on' => $startedOn,
                     'ended_on' => null,
                     'visits_per_week' => $visitsPerWeek,
+                    'housing_checks_per_week' => $housingChecksPerWeek,
+                    'support_staff_id' => $supportStaffId,
+                    'support_plan_reviewed_on' => $startedOn,
+                    'risk_assessment_reviewed_on' => $startedOn,
                 ]);
 
                 $this->tenantRepository->update($tenant, [
@@ -69,7 +77,7 @@ class TenancyService
         }
     }
 
-    public function assignRoom(Property $property, Room $room, Tenant $tenant, string $startedOn, int $visitsPerWeek = 0): Tenancy
+    public function assignRoom(Property $property, Room $room, Tenant $tenant, string $startedOn, int $visitsPerWeek = 0, int $housingChecksPerWeek = 0, ?int $supportStaffId = null): Tenancy
     {
         if ($property->rental_mode !== RentalMode::PerRoom) {
             throw ValidationException::withMessages([
@@ -92,6 +100,8 @@ class TenancyService
         $this->assertTenantAvailable($tenant);
         $this->assertTenantDateOk($tenant, $startedOn);
         $this->assertVisitsPerWeek($visitsPerWeek);
+        $this->assertVisitsPerWeek($housingChecksPerWeek, 'housing_checks_per_week');
+        $this->assertSupportStaff($supportStaffId);
 
         if ($this->tenancyRepository->roomHasOverlap($room, $startedOn)) {
             throw ValidationException::withMessages([
@@ -100,7 +110,7 @@ class TenancyService
         }
 
         try {
-            return DB::transaction(function () use ($property, $room, $tenant, $startedOn, $visitsPerWeek) {
+            return DB::transaction(function () use ($property, $room, $tenant, $startedOn, $visitsPerWeek, $housingChecksPerWeek, $supportStaffId) {
                 $tenancy = $this->tenancyRepository->create([
                     'property_id' => $property->id,
                     'room_id' => $room->id,
@@ -108,6 +118,10 @@ class TenancyService
                     'started_on' => $startedOn,
                     'ended_on' => null,
                     'visits_per_week' => $visitsPerWeek,
+                    'housing_checks_per_week' => $housingChecksPerWeek,
+                    'support_staff_id' => $supportStaffId,
+                    'support_plan_reviewed_on' => $startedOn,
+                    'risk_assessment_reviewed_on' => $startedOn,
                 ]);
 
                 $this->tenantRepository->update($tenant, [
@@ -123,7 +137,7 @@ class TenancyService
         }
     }
 
-    public function assign(Property $property, Tenant $tenant, string $startedOn, ?Room $room = null, int $visitsPerWeek = 0): Tenancy
+    public function assign(Property $property, Tenant $tenant, string $startedOn, ?Room $room = null, int $visitsPerWeek = 0, int $housingChecksPerWeek = 0, ?int $supportStaffId = null): Tenancy
     {
         if ($property->isPerRoom()) {
             if ($room === null) {
@@ -132,7 +146,7 @@ class TenancyService
                 ]);
             }
 
-            return $this->assignRoom($property, $room, $tenant, $startedOn, $visitsPerWeek);
+            return $this->assignRoom($property, $room, $tenant, $startedOn, $visitsPerWeek, $housingChecksPerWeek, $supportStaffId);
         }
 
         if ($room !== null) {
@@ -141,12 +155,14 @@ class TenancyService
             ]);
         }
 
-        return $this->assignWhole($property, $tenant, $startedOn, $visitsPerWeek);
+        return $this->assignWhole($property, $tenant, $startedOn, $visitsPerWeek, $housingChecksPerWeek, $supportStaffId);
     }
 
-    public function assertCanAssign(Property $property, Tenant $tenant, string $startedOn, ?Room $room = null, int $visitsPerWeek = 0): void
+    public function assertCanAssign(Property $property, Tenant $tenant, string $startedOn, ?Room $room = null, int $visitsPerWeek = 0, int $housingChecksPerWeek = 0, ?int $supportStaffId = null): void
     {
         $this->assertVisitsPerWeek($visitsPerWeek);
+        $this->assertVisitsPerWeek($housingChecksPerWeek, 'housing_checks_per_week');
+        $this->assertSupportStaff($supportStaffId);
         $this->assertTenantAvailable($tenant);
         $this->assertTenantDateOk($tenant, $startedOn);
 
@@ -199,26 +215,61 @@ class TenancyService
 
     public function updateVisitsPerWeek(Tenancy $tenancy, int $visitsPerWeek): Tenancy
     {
+        return $this->updateSupportSetup($tenancy, [
+            'visits_per_week' => $visitsPerWeek,
+            'housing_checks_per_week' => (int) $tenancy->housing_checks_per_week,
+            'support_staff_id' => $tenancy->support_staff_id,
+        ]);
+    }
+
+    /**
+     * @param  array{visits_per_week: int, housing_checks_per_week: int, support_staff_id?: int|null}  $setup
+     */
+    public function updateSupportSetup(Tenancy $tenancy, array $setup): Tenancy
+    {
         if (! $tenancy->isCurrent()) {
             throw ValidationException::withMessages([
-                'visits_per_week' => 'Only a current tenancy can change visit frequency.',
+                'visits_per_week' => 'Only a current tenancy can change support tracking.',
             ]);
         }
 
+        $visitsPerWeek = (int) $setup['visits_per_week'];
+        $housingChecksPerWeek = (int) $setup['housing_checks_per_week'];
+        $supportStaffId = array_key_exists('support_staff_id', $setup) && $setup['support_staff_id'] !== null && $setup['support_staff_id'] !== ''
+            ? (int) $setup['support_staff_id']
+            : null;
+
         $this->assertVisitsPerWeek($visitsPerWeek);
+        $this->assertVisitsPerWeek($housingChecksPerWeek, 'housing_checks_per_week');
+        $this->assertSupportStaff($supportStaffId);
 
         $tenancy->forceFill([
             'visits_per_week' => $visitsPerWeek,
+            'housing_checks_per_week' => $housingChecksPerWeek,
+            'support_staff_id' => $supportStaffId,
         ])->save();
 
         return $tenancy->refresh();
     }
 
-    private function assertVisitsPerWeek(int $visitsPerWeek): void
+    private function assertVisitsPerWeek(int $visitsPerWeek, string $field = 'visits_per_week'): void
     {
         if ($visitsPerWeek < 0 || $visitsPerWeek > 7) {
             throw ValidationException::withMessages([
-                'visits_per_week' => 'Support visits per week must be between 0 and 7.',
+                $field => 'Weekly frequency must be between 0 and 7.',
+            ]);
+        }
+    }
+
+    private function assertSupportStaff(?int $supportStaffId): void
+    {
+        if ($supportStaffId === null) {
+            return;
+        }
+
+        if ($this->staffRepository->findActiveById($supportStaffId) === null) {
+            throw ValidationException::withMessages([
+                'support_staff_id' => 'Choose an active support worker.',
             ]);
         }
     }

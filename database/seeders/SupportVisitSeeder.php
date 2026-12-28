@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Enums\RentalMode;
 use App\Models\Admin;
 use App\Models\Property;
+use App\Models\Staff;
+use App\Models\SupportDutyRecord;
 use App\Models\SupportSessionVisit;
 use App\Models\Tenancy;
 use App\Models\Tenant;
@@ -31,14 +33,22 @@ class SupportVisitSeeder extends Seeder
         }
 
         $targets = [2, 1, 2, 1, 3];
+        $checkTargets = [2, 0, 1, 2, 1];
         $weekStart = SupportSessionVisitService::weekStart()->toDateString();
         $admin = Admin::query()->orderBy('id')->first();
+        $staffIds = Staff::query()->where('is_active', true)->orderBy('id')->pluck('id');
 
         foreach ($tenancies->values() as $index => $tenancy) {
             $visitsPerWeek = $targets[$index % count($targets)];
+            $checksPerWeek = $checkTargets[$index % count($checkTargets)];
+            $startedOn = $tenancy->started_on?->toDateString() ?? now()->subMonths(4)->toDateString();
 
             $tenancy->forceFill([
                 'visits_per_week' => $visitsPerWeek,
+                'housing_checks_per_week' => $checksPerWeek,
+                'support_staff_id' => $staffIds->isNotEmpty() ? $staffIds[$index % $staffIds->count()] : null,
+                'support_plan_reviewed_on' => $index === 0 ? now()->subMonths(3)->toDateString() : $startedOn,
+                'risk_assessment_reviewed_on' => $index === 1 ? now()->subMonths(4)->toDateString() : $startedOn,
                 'support_visit_reminder_week' => null,
             ])->save();
 
@@ -47,6 +57,15 @@ class SupportVisitSeeder extends Seeder
                 SupportSessionVisit::query()->create([
                     'tenancy_id' => $tenancy->id,
                     'visited_on' => now()->toDateString(),
+                    'week_start' => $weekStart,
+                    'recorded_by_type' => $admin?->getMorphClass(),
+                    'recorded_by_id' => $admin?->getKey(),
+                    'notes' => 'Demo partial visit for the week.',
+                ]);
+                SupportDutyRecord::query()->create([
+                    'tenancy_id' => $tenancy->id,
+                    'duty_type' => 'support_session',
+                    'completed_on' => now()->toDateString(),
                     'week_start' => $weekStart,
                     'recorded_by_type' => $admin?->getMorphClass(),
                     'recorded_by_id' => $admin?->getKey(),

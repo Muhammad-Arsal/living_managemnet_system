@@ -128,16 +128,24 @@
                                     <dd>{{ $current->property->formattedAddress() }}</dd>
                                 </div>
                                 <div>
-                                    <dt>Support visits / week</dt>
-                                    <dd>
-                                        @if ((int) $current->visits_per_week === 0)
-                                            None
-                                        @elseif ((int) $current->visits_per_week === 1)
-                                            1 time a week
-                                        @else
-                                            {{ $current->visits_per_week }} times a week
-                                        @endif
-                                    </dd>
+                                    <dt>Support sessions / week</dt>
+                                    <dd>@include('backend::partials.weekly-frequency-label', ['count' => $current->visits_per_week])</dd>
+                                </div>
+                                <div>
+                                    <dt>Housing management checks / week</dt>
+                                    <dd>@include('backend::partials.weekly-frequency-label', ['count' => $current->housing_checks_per_week])</dd>
+                                </div>
+                                <div>
+                                    <dt>Support worker</dt>
+                                    <dd>{{ $current->supportStaff?->name ?? 'Unassigned' }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Support plan review</dt>
+                                    <dd>Every 3 months{{ $current->support_plan_reviewed_on ? ' · last '.$current->support_plan_reviewed_on->format('d M Y') : '' }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Risk assessment review</dt>
+                                    <dd>Every 3 months{{ $current->risk_assessment_reviewed_on ? ' · last '.$current->risk_assessment_reviewed_on->format('d M Y') : '' }}</dd>
                                 </div>
                             </dl>
                         @elseif ($tenant->currentOnboarding()?->placementProperty())

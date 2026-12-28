@@ -1,0 +1,38 @@
+@php
+    $idPrefix = $idPrefix ?? 'support';
+    $visitsValue = $visitsValue ?? 1;
+    $checksValue = $checksValue ?? 0;
+    $staffValue = $staffValue ?? '';
+    $colClass = $colClass ?? 'col-lg-3 col-md-6';
+    $supportStaff = $supportStaff ?? collect();
+@endphp
+@include('backend::partials.visits-per-week-field', [
+    'id' => $idPrefix.'_visits_per_week',
+    'name' => 'visits_per_week',
+    'value' => $visitsValue,
+    'label' => 'Support sessions (RH13) / week',
+    'colClass' => $colClass,
+    'showHint' => true,
+])
+@include('backend::partials.visits-per-week-field', [
+    'id' => $idPrefix.'_housing_checks_per_week',
+    'name' => 'housing_checks_per_week',
+    'value' => $checksValue,
+    'label' => 'Housing management checks (RH14) / week',
+    'colClass' => $colClass,
+    'showHint' => true,
+])
+<div class="{{ $colClass }}">
+    <label for="{{ $idPrefix }}_support_staff_id" class="form-label">Support worker</label>
+    <select name="support_staff_id" id="{{ $idPrefix }}_support_staff_id" class="form-select @error('support_staff_id') is-invalid @enderror">
+        <option value="">Unassigned</option>
+        @foreach ($supportStaff as $member)
+            <option value="{{ $member->id }}" @selected((string) old('support_staff_id', $staffValue) === (string) $member->id)>{{ $member->name }}</option>
+        @endforeach
+    </select>
+    @error('support_staff_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+</div>
+<div class="{{ $colClass }}">
+    <label class="form-label">Reviews</label>
+    <p class="form-control-plaintext mb-0 small">Support plan (RH11) and risk assessment (RH9 and RH10) are reviewed every 3 months.</p>
+</div>

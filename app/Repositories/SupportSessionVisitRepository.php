@@ -12,8 +12,9 @@ class SupportSessionVisitRepository implements SupportSessionVisitRepositoryInte
 {
     public function countForTenancyInWeek(Tenancy $tenancy, Carbon $weekStart): int
     {
-        return SupportSessionVisit::query()
+        return \App\Models\SupportDutyRecord::query()
             ->where('tenancy_id', $tenancy->id)
+            ->where('duty_type', \App\Enums\SupportDutyType::SupportSession->value)
             ->whereDate('week_start', $weekStart->toDateString())
             ->count();
     }
@@ -29,12 +30,13 @@ class SupportSessionVisitRepository implements SupportSessionVisitRepositoryInte
             ->where('visits_per_week', '>', 0)
             ->whereDate('started_on', '<=', now()->toDateString())
             ->whereRaw(
-                '(select count(*) from support_session_visits where support_session_visits.tenancy_id = tenancies.id and date(support_session_visits.week_start) = ?) < tenancies.visits_per_week',
-                [$week]
+                '(select count(*) from support_duty_records where support_duty_records.tenancy_id = tenancies.id and support_duty_records.duty_type = ? and date(support_duty_records.week_start) = ?) < tenancies.visits_per_week',
+                [\App\Enums\SupportDutyType::SupportSession->value, $week]
             )
             ->withCount([
-                'supportSessionVisits as visits_completed_this_week' => function ($query) use ($week) {
-                    $query->whereDate('week_start', $week);
+                'supportDutyRecords as visits_completed_this_week' => function ($query) use ($week) {
+                    $query->where('duty_type', \App\Enums\SupportDutyType::SupportSession->value)
+                        ->whereDate('week_start', $week);
                 },
             ])
             ->orderBy('id')

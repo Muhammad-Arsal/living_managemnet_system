@@ -17,6 +17,7 @@ use App\Models\PropertyImage;
 use App\Models\Tenant;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
 use App\Repositories\Contracts\PropertyTypeRepositoryInterface;
+use App\Repositories\Contracts\StaffRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Services\Admin\DocumentService;
 use App\Services\Admin\OneTimeFormTokenService;
@@ -45,6 +46,7 @@ class PropertyController extends Controller
         private readonly PropertyRepositoryInterface $propertyRepository,
         private readonly PropertyTypeRepositoryInterface $propertyTypeRepository,
         private readonly TenantRepositoryInterface $tenantRepository,
+        private readonly StaffRepositoryInterface $staffRepository,
         private readonly MaintenanceJobService $maintenance,
         private readonly PropertyDraftUploadService $draftUploads,
         private readonly OneTimeFormTokenService $formTokens,
@@ -92,8 +94,10 @@ class PropertyController extends Controller
             'images',
             'documents',
             'rooms.currentTenancy.tenant',
+            'rooms.currentTenancy.supportStaff',
             'rooms.pendingOnboarding.tenant',
             'currentTenancy.tenant',
+            'currentTenancy.supportStaff',
             'pendingOnboarding.tenant',
             'tenancies.tenant',
             'tenancies.room',
@@ -149,8 +153,10 @@ class PropertyController extends Controller
             'images',
             'documents',
             'rooms.currentTenancy.tenant',
+            'rooms.currentTenancy.supportStaff',
             'rooms.pendingOnboarding.tenant',
             'currentTenancy.tenant',
+            'currentTenancy.supportStaff',
             'pendingOnboarding.tenant',
             'tenancies.tenant',
             'tenancies.room',
@@ -160,6 +166,7 @@ class PropertyController extends Controller
         $assignableTenants = $this->tenantRepository->listAssignable();
         $maintenanceJobs = $this->maintenance->forProperty($property);
         $outstandingMaintenance = $this->maintenance->countOutstandingForProperty($property);
+        $supportStaff = $this->staffRepository->listActive();
 
         return view('backend::admin.properties.edit', compact(
             'property',
@@ -167,6 +174,7 @@ class PropertyController extends Controller
             'assignableTenants',
             'maintenanceJobs',
             'outstandingMaintenance',
+            'supportStaff',
         ));
     }
 
@@ -264,6 +272,8 @@ class PropertyController extends Controller
                 $request->validated('started_on'),
                 null,
                 (int) ($request->validated('visits_per_week') ?? 0),
+                (int) ($request->validated('housing_checks_per_week') ?? 0),
+                $request->validated('support_staff_id') !== null ? (int) $request->validated('support_staff_id') : null,
             );
         } catch (ValidationException $exception) {
             return back()

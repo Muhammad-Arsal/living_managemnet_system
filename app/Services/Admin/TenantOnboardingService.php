@@ -53,6 +53,8 @@ class TenantOnboardingService
         string $moveInOn,
         ?Room $room = null,
         int $visitsPerWeek = 0,
+        int $housingChecksPerWeek = 0,
+        ?int $supportStaffId = null,
     ): TenantOnboarding {
         $existing = $this->onboardingRepository->findActiveForTenant((int) $tenant->id);
         if ($existing) {
@@ -68,7 +70,7 @@ class TenantOnboardingService
             ]);
         }
 
-        $this->tenancyService->assertCanAssign($property, $tenant, $moveInOn, $room, $visitsPerWeek);
+        $this->tenancyService->assertCanAssign($property, $tenant, $moveInOn, $room, $visitsPerWeek, $housingChecksPerWeek, $supportStaffId);
 
         $reserved = $this->onboardingRepository->findActiveForPlacement((int) $property->id, $room?->id);
         if ($reserved) {
@@ -77,7 +79,7 @@ class TenantOnboardingService
             ]);
         }
 
-        return $this->createOnboarding($tenant, null, $property, $room, $moveInOn, $visitsPerWeek);
+        return $this->createOnboarding($tenant, null, $property, $room, $moveInOn, $visitsPerWeek, $housingChecksPerWeek, $supportStaffId);
     }
 
     public function startOrResume(Tenant $tenant): TenantOnboarding
@@ -105,6 +107,8 @@ class TenantOnboardingService
                 $tenancy->room,
                 $tenancy->started_on?->toDateString() ?? now()->toDateString(),
                 (int) $tenancy->visits_per_week,
+                (int) $tenancy->housing_checks_per_week,
+                $tenancy->support_staff_id !== null ? (int) $tenancy->support_staff_id : null,
             );
         }
 
@@ -120,10 +124,12 @@ class TenantOnboardingService
         ?Room $room,
         string $moveInOn,
         int $visitsPerWeek,
+        int $housingChecksPerWeek = 0,
+        ?int $supportStaffId = null,
     ): TenantOnboarding {
         $actor = OnboardingActor::current();
 
-        return DB::transaction(function () use ($tenant, $tenancy, $property, $room, $moveInOn, $visitsPerWeek, $actor) {
+        return DB::transaction(function () use ($tenant, $tenancy, $property, $room, $moveInOn, $visitsPerWeek, $housingChecksPerWeek, $supportStaffId, $actor) {
             $locked = $tenancy
                 ? $this->onboardingRepository->findForTenancy((int) $tenant->id, (int) $tenancy->id)
                 : $this->onboardingRepository->findActiveForTenant((int) $tenant->id);
@@ -138,6 +144,8 @@ class TenantOnboardingService
                 'room_id' => $room?->id ?? $tenancy?->room_id,
                 'move_in_on' => $moveInOn,
                 'visits_per_week' => $visitsPerWeek,
+                'housing_checks_per_week' => $housingChecksPerWeek,
+                'support_staff_id' => $supportStaffId,
                 'status' => OnboardingStatus::InProgress->value,
                 'current_step' => 1,
                 'progress_percent' => 0,
@@ -393,6 +401,8 @@ class TenantOnboardingService
                     $locked->move_in_on?->toDateString() ?? now()->toDateString(),
                     $locked->room,
                     (int) $locked->visits_per_week,
+                    (int) $locked->housing_checks_per_week,
+                    $locked->support_staff_id !== null ? (int) $locked->support_staff_id : null,
                 );
 
                 $this->onboardingRepository->update($locked, [

@@ -8,9 +8,10 @@ use App\Repositories\Contracts\MaintenanceJobRepositoryInterface;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
 use App\Repositories\Contracts\ReferralPersonRepositoryInterface;
 use App\Repositories\Contracts\StaffRepositoryInterface;
-use App\Repositories\Contracts\SupportSessionVisitRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Repositories\Contracts\TicketRepositoryInterface;
+use App\Services\Support\SupportDutyService;
+use Illuminate\Support\Facades\Auth;
 
 class StaffDashboardService
 {
@@ -22,7 +23,7 @@ class StaffDashboardService
         private readonly TicketRepositoryInterface $tickets,
         private readonly ReferralPersonRepositoryInterface $referralPeople,
         private readonly MaintenanceJobRepositoryInterface $maintenanceJobs,
-        private readonly SupportSessionVisitRepositoryInterface $supportVisits,
+        private readonly SupportDutyService $supportDuties,
     ) {}
 
     /**
@@ -30,6 +31,9 @@ class StaffDashboardService
      */
     public function summary(): array
     {
+        $staffId = Auth::guard('staff')->id();
+        $dueCounts = $this->supportDuties->dueCounts();
+
         return [
             'tenants' => $this->tenants->countAll(),
             'currentTenants' => $this->tenants->countCurrent(),
@@ -42,12 +46,14 @@ class StaffDashboardService
             'councils' => $this->councils->countAll(),
             'waitingReferrals' => $this->referralPeople->countAll(),
             'outstandingMaintenance' => $this->maintenanceJobs->countOutstanding(),
-            'dueSupportVisits' => $this->supportVisits->countDueTenancies(),
+            'dueSupportVisits' => $dueCounts['total'],
+            'dueSupportCounts' => $dueCounts,
+            'myDueSupportVisits' => $staffId ? $this->supportDuties->dueCounts((int) $staffId)['total'] : 0,
             'openTickets' => $this->tickets->countByStatus(TicketStatus::Open->value),
             'closedTickets' => $this->tickets->countByStatus(TicketStatus::Closed->value),
             'recentTenants' => $this->tenants->recent(),
             'recentTickets' => $this->tickets->latestForDashboard(),
-            'dueSupportVisitTenancies' => $this->supportVisits->dueTenancies()->take(8),
+            'dueSupportItems' => $this->supportDuties->dueItems()->take(8),
         ];
     }
 }

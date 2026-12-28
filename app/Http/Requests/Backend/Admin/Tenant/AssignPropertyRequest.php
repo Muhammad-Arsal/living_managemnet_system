@@ -24,6 +24,8 @@ class AssignPropertyRequest extends FormRequest
             'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
             'started_on' => ['required', 'date'],
             'visits_per_week' => ['nullable', 'integer', 'min:0', 'max:7'],
+            'housing_checks_per_week' => ['nullable', 'integer', 'min:0', 'max:7'],
+            'support_staff_id' => ['nullable', 'integer', 'exists:staff,id'],
         ];
     }
 
@@ -36,7 +38,9 @@ class AssignPropertyRequest extends FormRequest
             'property_id' => 'property',
             'room_id' => 'room',
             'started_on' => 'move-in date',
-            'visits_per_week' => 'support visits per week',
+            'visits_per_week' => 'support sessions per week',
+            'housing_checks_per_week' => 'housing management checks per week',
+            'support_staff_id' => 'support worker',
         ];
     }
 

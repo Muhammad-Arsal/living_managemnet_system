@@ -1,63 +1,61 @@
 @extends('backend::'.backend_panel().'.layouts.app')
 
-@section('title', 'Support visits')
+@section('title', $pageTitle ?? 'Support visits')
 
 @section('content')
-    <div class="row">
+    <div class="row g-4">
         <div class="col-12">
             <div class="card lms-page-card">
                 <div class="card-header lms-page-header">
                     <div class="lms-page-header__copy">
-                        <p class="lms-page-header__eyebrow">Support sessions</p>
-                        <h5 class="lms-page-header__title">Due this week</h5>
-                        <p class="lms-page-header__subtitle">
-                            Week of {{ $weekStart->format('d M Y') }}. Mark a visit when you have seen the tenant; the alert clears once the weekly target is met and returns next week.
-                        </p>
+                        <p class="lms-page-header__eyebrow">Support visits</p>
+                        <h5 class="lms-page-header__title">{{ $pageTitle ?? 'Support work due' }}</h5>
+                        <p class="lms-page-header__subtitle">{{ $pageSubtitle ?? '' }}</p>
                     </div>
                 </div>
                 <div class="card-body">
-                    @if ($dueTenancies->isEmpty())
-                        <p class="text-muted mb-0">No outstanding support visits this week.</p>
-                    @else
-                        <div class="table-responsive lms-table-shell">
-                            <table class="table table-hover lms-data-table align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Tenant</th>
-                                        <th>Property</th>
-                                        <th>Required / week</th>
-                                        <th>Done this week</th>
-                                        <th>Remaining</th>
-                                        <th class="text-end">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($dueTenancies as $tenancy)
-                                        <tr>
-                                            <td>
-                                                <a href="{{ panel_route('tenants.show', $tenancy->tenant) }}">{{ $tenancy->tenant?->full_name }}</a>
-                                            </td>
-                                            <td>
-                                                <div>{{ $tenancy->property?->name }}</div>
-                                                <div class="text-muted small">{{ $tenancy->locationLabel() }}</div>
-                                            </td>
-                                            <td>{{ $tenancy->visits_per_week }}</td>
-                                            <td>{{ $tenancy->visits_completed_this_week }}</td>
-                                            <td>{{ $tenancy->visits_remaining_this_week }}</td>
-                                            <td class="text-end">
-                                                <form action="{{ panel_route('support-visits.store', $tenancy) }}" method="POST" class="d-inline">
-                                                    @csrf
-                                                    <button type="submit" class="btn btn-sm btn-primary">
-                                                        Mark visited
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+                    <div class="lms-stat-grid mb-4">
+                        @foreach (\App\Enums\SupportDutyType::cases() as $dutyType)
+                            <a href="{{ url()->current() }}?type={{ $dutyType->value }}" class="lms-stat-card">
+                                <span class="lms-stat-card__body">
+                                    <span class="lms-stat-card__label">{{ $dutyType->shortLabel() }}</span>
+                                    <span class="lms-stat-card__value">{{ $dueCounts[$dutyType->value] ?? 0 }}</span>
+                                    <span class="lms-stat-card__meta">Outstanding now</span>
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+
+                    @if (! empty($filterType))
+                        <p class="mb-3">
+                            Showing {{ $filterType->shortLabel() }}.
+                            <a href="{{ url()->current() }}">Show all</a>
+                        </p>
                     @endif
+
+                    <h6 class="mb-3">Due now</h6>
+                    @include('backend::partials.support-duty-table', [
+                        'items' => $dueItems,
+                        'empty' => 'No outstanding support work.',
+                    ])
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card lms-page-card">
+                <div class="card-header lms-page-header">
+                    <div class="lms-page-header__copy">
+                        <p class="lms-page-header__eyebrow">Next 7 days</p>
+                        <h5 class="lms-page-header__title">Coming up</h5>
+                        <p class="lms-page-header__subtitle">Week of {{ $weekStart->format('d M Y') }}. Reviews and next-week sessions that fall in the next 7 days appear here before they become due.</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @include('backend::partials.support-duty-table', [
+                        'items' => $upcomingItems,
+                        'empty' => 'Nothing coming up in the next 7 days.',
+                    ])
                 </div>
             </div>
         </div>

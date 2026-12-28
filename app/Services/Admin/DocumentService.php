@@ -74,6 +74,32 @@ class DocumentService
         ]);
     }
 
+    /**
+     * @param  array<string, mixed>  $extra
+     */
+    public function storeUploaded(Model $documentable, UploadedFile $file, array $extra = []): Document
+    {
+        if (! $file->isValid()) {
+            throw new \RuntimeException('The uploaded document is not valid.');
+        }
+
+        $disk = (string) config('documents.disk', 'local');
+        $directory = $this->directory($documentable);
+        $path = $file->store($directory, $disk);
+
+        if (! is_string($path) || $path === '') {
+            throw new \RuntimeException('The uploaded document could not be stored.');
+        }
+
+        return $this->documentRepository->add($documentable, array_merge([
+            'original_name' => $file->getClientOriginalName(),
+            'disk' => $disk,
+            'path' => $path,
+            'mime_type' => $file->getMimeType() ?: $file->getClientMimeType(),
+            'size' => $file->getSize() ?: 0,
+        ], $extra));
+    }
+
     public function storeGenerated(
         Model $documentable,
         string $binary,

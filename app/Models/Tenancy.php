@@ -20,6 +20,10 @@ class Tenancy extends Model implements Auditable
         'started_on',
         'ended_on',
         'visits_per_week',
+        'housing_checks_per_week',
+        'support_staff_id',
+        'support_plan_reviewed_on',
+        'risk_assessment_reviewed_on',
         'support_visit_reminder_week',
         'active_tenant_id',
         'active_whole_property_id',
@@ -32,6 +36,9 @@ class Tenancy extends Model implements Auditable
             'started_on' => 'date',
             'ended_on' => 'date',
             'visits_per_week' => 'integer',
+            'housing_checks_per_week' => 'integer',
+            'support_plan_reviewed_on' => 'date',
+            'risk_assessment_reviewed_on' => 'date',
             'support_visit_reminder_week' => 'date',
         ];
     }
@@ -75,6 +82,16 @@ class Tenancy extends Model implements Auditable
     public function supportSessionVisits(): HasMany
     {
         return $this->hasMany(SupportSessionVisit::class);
+    }
+
+    public function supportDutyRecords(): HasMany
+    {
+        return $this->hasMany(SupportDutyRecord::class);
+    }
+
+    public function supportStaff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'support_staff_id');
     }
 
     public function onboarding(): HasOne

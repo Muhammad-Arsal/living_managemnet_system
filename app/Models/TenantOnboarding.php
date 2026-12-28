@@ -20,6 +20,8 @@ class TenantOnboarding extends Model implements Auditable
         'room_id',
         'move_in_on',
         'visits_per_week',
+        'housing_checks_per_week',
+        'support_staff_id',
         'status',
         'current_step',
         'progress_percent',
@@ -50,6 +52,7 @@ class TenantOnboarding extends Model implements Auditable
             'completed_steps' => 'array',
             'move_in_on' => 'date',
             'visits_per_week' => 'integer',
+            'housing_checks_per_week' => 'integer',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
             'last_saved_at' => 'datetime',
@@ -75,6 +78,11 @@ class TenantOnboarding extends Model implements Auditable
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);
+    }
+
+    public function supportStaff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'support_staff_id');
     }
 
     public function isAllocated(): bool
@@ -108,6 +116,8 @@ class TenantOnboarding extends Model implements Auditable
             'room_id' => $this->room_id,
             'started_on' => $this->move_in_on,
             'visits_per_week' => $this->visits_per_week,
+            'housing_checks_per_week' => $this->housing_checks_per_week,
+            'support_staff_id' => $this->support_staff_id,
         ]);
         $tenancy->setRelation('property', $this->placementProperty());
         $tenancy->setRelation('room', $this->placementRoom());

@@ -4,7 +4,7 @@
 
 @php
     $activeTab = request('tab', 'overview');
-    if ($errors->has('property_id') || $errors->has('room_id') || $errors->has('tenant_id') || $errors->has('started_on') || $errors->has('ended_on') || $errors->has('visits_per_week')) {
+    if ($errors->has('property_id') || $errors->has('room_id') || $errors->has('tenant_id') || $errors->has('started_on') || $errors->has('ended_on') || $errors->has('visits_per_week') || $errors->has('housing_checks_per_week') || $errors->has('support_staff_id')) {
         $activeTab = 'current';
     }
     if ($errors->has('documents') || $errors->has('documents.*')) {
@@ -182,43 +182,40 @@
                                             <p class="lms-meta-grid__value">{{ $current->started_on->format('d M Y') }} · {{ $current->statusLabel() }}</p>
                                         </div>
                                         <div>
-                                            <span class="lms-meta-grid__label">Support visits / week</span>
-                                            <p class="lms-meta-grid__value">
-                                                @if ((int) $current->visits_per_week === 0)
-                                                    None
-                                                @elseif ((int) $current->visits_per_week === 1)
-                                                    1 time a week
-                                                @else
-                                                    {{ $current->visits_per_week }} times a week
-                                                @endif
-                                            </p>
+                                            <span class="lms-meta-grid__label">Support sessions / week</span>
+                                            <p class="lms-meta-grid__value">@include('backend::partials.weekly-frequency-label', ['count' => $current->visits_per_week])</p>
+                                        </div>
+                                        <div>
+                                            <span class="lms-meta-grid__label">Housing management checks / week</span>
+                                            <p class="lms-meta-grid__value">@include('backend::partials.weekly-frequency-label', ['count' => $current->housing_checks_per_week])</p>
+                                        </div>
+                                        <div>
+                                            <span class="lms-meta-grid__label">Support worker</span>
+                                            <p class="lms-meta-grid__value">{{ $current->supportStaff?->name ?? 'Unassigned' }}</p>
                                         </div>
                                     </div>
                                     <a href="{{ panel_route('properties.edit', $current->property) }}" class="lms-filter-btn lms-filter-btn--ghost">Open property record</a>
                                 </div>
 
                                 <div class="lms-panel">
-                                    <h6 class="lms-panel__title">Update visit frequency</h6>
-                                    <p class="lms-panel__lede">Dashboard alerts and weekly emails use this weekly target.</p>
+                                    <h6 class="lms-panel__title">Support tracking</h6>
+                                    <p class="lms-panel__lede">Set support sessions, housing management checks, and the support worker. Support plan and risk assessment reviews stay on a 3-month cycle.</p>
                                     <form action="{{ panel_route('support-visits.frequency', $current) }}" method="POST" class="row g-3 align-items-start">
                                         @csrf
                                         @method('PUT')
-                                        @include('backend::partials.visits-per-week-field', [
-                                            'id' => 'tenant_current_visits_per_week',
-                                            'value' => $current->visits_per_week,
-                                            'colClass' => 'col-md-4',
+                                        @include('backend::partials.support-setup-fields', [
+                                            'idPrefix' => 'tenant_current',
+                                            'visitsValue' => $current->visits_per_week,
+                                            'checksValue' => $current->housing_checks_per_week,
+                                            'staffValue' => $current->support_staff_id,
+                                            'supportStaff' => $supportStaff,
+                                            'colClass' => 'col-md-6',
                                         ])
-                                        <div class="col-md-3">
-                                            <label class="form-label d-none d-md-block">&nbsp;</label>
-                                            <button type="submit" class="lms-filter-btn lms-filter-btn--ghost">Save frequency</button>
+                                        <div class="col-12">
+                                            <button type="submit" class="lms-filter-btn lms-filter-btn--ghost">Save support tracking</button>
                                         </div>
                                     </form>
-                                    @if ((int) $current->visits_per_week > 0)
-                                        <form action="{{ panel_route('support-visits.store', $current) }}" method="POST" class="mt-3">
-                                            @csrf
-                                            <button type="submit" class="btn btn-primary btn-sm">Mark support visit completed</button>
-                                        </form>
-                                    @endif
+                                    <a href="{{ panel_route('support-visits.index') }}" class="btn btn-primary btn-sm mt-3">Open support work due</a>
                                 </div>
 
                                 <div class="lms-panel lms-panel--danger">
@@ -258,7 +255,7 @@
                             @else
                                 <div class="lms-panel">
                                     <h6 class="lms-panel__title">Onboard to property</h6>
-                                    <p class="lms-panel__lede">Choose the property or room, move-in date, and weekly support visits. The RH1–RH22 onboarding starts next. The tenant is allocated only after you submit onboarding.</p>
+                                    <p class="lms-panel__lede">Choose the property or room, move-in date, support sessions, housing management checks, and support worker. The RH1–RH22 onboarding starts next. The tenant is allocated only after you submit onboarding.</p>
                                     @if ($assignableProperties->isEmpty())
                                         <p class="mb-0">There are no available properties. Create a property first, or free up a vacancy.</p>
                                     @else
@@ -292,7 +289,13 @@
                                                 <input type="date" class="form-control @error('started_on') is-invalid @enderror" id="started_on" name="started_on" value="{{ old('started_on') }}">
                                                 @error('started_on')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                             </div>
-                                            @include('backend::partials.visits-per-week-field', ['id' => 'tenant_assign_visits_per_week', 'colClass' => 'col-lg-3 col-md-6'])
+                                            @include('backend::partials.support-setup-fields', [
+                                                'idPrefix' => 'tenant_assign',
+                                                'visitsValue' => 1,
+                                                'checksValue' => 0,
+                                                'supportStaff' => $supportStaff,
+                                                'colClass' => 'col-lg-3 col-md-6',
+                                            ])
                                             <div class="col-lg-3 col-md-6">
                                                 <label class="form-label d-none d-lg-block">&nbsp;</label>
                                                 <button type="submit" class="btn btn-primary lms-btn-add w-100">Start onboarding</button>

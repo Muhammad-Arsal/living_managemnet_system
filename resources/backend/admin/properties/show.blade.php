@@ -149,16 +149,16 @@
                             </div>
                             <dl class="lms-facts mt-3">
                                 <div>
-                                    <dt>Support visits / week</dt>
-                                    <dd>
-                                        @if ((int) $current->visits_per_week === 0)
-                                            None
-                                        @elseif ((int) $current->visits_per_week === 1)
-                                            1 time a week
-                                        @else
-                                            {{ $current->visits_per_week }} times a week
-                                        @endif
-                                    </dd>
+                                    <dt>Support sessions / week</dt>
+                                    <dd>@include('backend::partials.weekly-frequency-label', ['count' => $current->visits_per_week])</dd>
+                                </div>
+                                <div>
+                                    <dt>Housing management checks / week</dt>
+                                    <dd>@include('backend::partials.weekly-frequency-label', ['count' => $current->housing_checks_per_week])</dd>
+                                </div>
+                                <div>
+                                    <dt>Support worker</dt>
+                                    <dd>{{ $current->supportStaff?->name ?? 'Unassigned' }}</dd>
                                 </div>
                             </dl>
                         @elseif ($property->pendingOnboarding)

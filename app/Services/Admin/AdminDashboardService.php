@@ -3,16 +3,15 @@
 namespace App\Services\Admin;
 
 use App\Enums\TicketStatus;
-use App\Models\Tenant;
 use App\Repositories\Contracts\AdminRepositoryInterface;
 use App\Repositories\Contracts\CouncilRepositoryInterface;
 use App\Repositories\Contracts\MaintenanceJobRepositoryInterface;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
 use App\Repositories\Contracts\ReferralPersonRepositoryInterface;
 use App\Repositories\Contracts\StaffRepositoryInterface;
-use App\Repositories\Contracts\SupportSessionVisitRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Repositories\Contracts\TicketRepositoryInterface;
+use App\Services\Support\SupportDutyService;
 
 class AdminDashboardService
 {
@@ -25,7 +24,7 @@ class AdminDashboardService
         private readonly TicketRepositoryInterface $tickets,
         private readonly ReferralPersonRepositoryInterface $referralPeople,
         private readonly MaintenanceJobRepositoryInterface $maintenanceJobs,
-        private readonly SupportSessionVisitRepositoryInterface $supportVisits,
+        private readonly SupportDutyService $supportDuties,
     ) {}
 
     /**
@@ -33,6 +32,8 @@ class AdminDashboardService
      */
     public function summary(): array
     {
+        $dueCounts = $this->supportDuties->dueCounts();
+
         return [
             'tenants' => $this->tenants->countAll(),
             'currentTenants' => $this->tenants->countCurrent(),
@@ -46,12 +47,14 @@ class AdminDashboardService
             'admins' => $this->admins->countAll(),
             'waitingReferrals' => $this->referralPeople->countAll(),
             'outstandingMaintenance' => $this->maintenanceJobs->countOutstanding(),
-            'dueSupportVisits' => $this->supportVisits->countDueTenancies(),
+            'dueSupportVisits' => $dueCounts['total'],
+            'dueSupportCounts' => $dueCounts,
+            'myDueSupportVisits' => $this->supportDuties->dueCounts(null, true)['total'],
             'openTickets' => $this->tickets->countByStatus(TicketStatus::Open->value),
             'closedTickets' => $this->tickets->countByStatus(TicketStatus::Closed->value),
             'recentTenants' => $this->tenants->recent(),
             'recentTickets' => $this->tickets->latestForDashboard(),
-            'dueSupportVisitTenancies' => $this->supportVisits->dueTenancies()->take(8),
+            'dueSupportItems' => $this->supportDuties->dueItems()->take(8),
         ];
     }
 }

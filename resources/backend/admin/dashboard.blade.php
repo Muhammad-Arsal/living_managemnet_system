@@ -56,7 +56,7 @@
             'icon' => 'bx:bx-walk',
             'label' => 'Support visits due',
             'value' => $summary['dueSupportVisits'],
-            'meta' => 'Tenants still needing visits this week',
+            'meta' => 'Outstanding company support work',
         ])
         @include('backend::partials.stat-card', [
             'href' => route('admin.tickets.index', ['status' => 'open']),
@@ -74,57 +74,7 @@
         ])
     </div>
 
-    <div class="row g-4 mb-4">
-        <div class="col-12">
-            <div class="card lms-page-card">
-                <div class="card-header lms-page-header">
-                    <div class="lms-page-header__copy">
-                        <p class="lms-page-header__eyebrow">Support sessions</p>
-                        <h5 class="lms-page-header__title">Visits due this week</h5>
-                    </div>
-                    <a href="{{ route('admin.support-visits.index') }}" class="lms-page-header__back">View all</a>
-                </div>
-                <div class="card-body">
-                    @if ($summary['dueSupportVisitTenancies']->isEmpty())
-                        <p class="text-muted mb-0">No outstanding support visits this week.</p>
-                    @else
-                        <div class="table-responsive lms-table-shell">
-                            <table class="table table-hover lms-data-table align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Tenant</th>
-                                        <th>Property</th>
-                                        <th>Progress</th>
-                                        <th class="text-end">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($summary['dueSupportVisitTenancies'] as $tenancy)
-                                        <tr>
-                                            <td>
-                                                <a href="{{ route('admin.tenants.show', $tenancy->tenant) }}">{{ $tenancy->tenant?->full_name }}</a>
-                                            </td>
-                                            <td>
-                                                <div>{{ $tenancy->property?->name }}</div>
-                                                <div class="text-muted small">{{ $tenancy->locationLabel() }}</div>
-                                            </td>
-                                            <td>{{ $tenancy->visits_completed_this_week }}/{{ $tenancy->visits_per_week }} this week</td>
-                                            <td class="text-end">
-                                                <form action="{{ route('admin.support-visits.store', $tenancy) }}" method="POST" class="d-inline">
-                                                    @csrf
-                                                    <button type="submit" class="btn btn-sm btn-primary">Mark visited</button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-    </div>
+    @include('backend::partials.dashboard-support-visits', ['summary' => $summary, 'panel' => 'admin'])
 
     <div class="row g-4">
         <div class="col-lg-7">

@@ -85,6 +85,8 @@ class RoomController extends Controller
                 $request->validated('started_on'),
                 $room,
                 (int) ($request->validated('visits_per_week') ?? 0),
+                (int) ($request->validated('housing_checks_per_week') ?? 0),
+                $request->validated('support_staff_id') !== null ? (int) $request->validated('support_staff_id') : null,
             );
         } catch (ValidationException $exception) {
             return back()

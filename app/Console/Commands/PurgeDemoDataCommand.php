@@ -10,6 +10,7 @@ use App\Models\Property;
 use App\Models\ReferralOrganisation;
 use App\Models\ReferralPerson;
 use App\Models\Staff;
+use App\Models\SupportDutyRecord;
 use App\Models\SupportSessionVisit;
 use App\Models\Tenancy;
 use App\Models\Tenant;
@@ -111,6 +112,7 @@ class PurgeDemoDataCommand extends Command
                 })
                 ->pluck('id');
 
+            SupportDutyRecord::query()->whereIn('tenancy_id', $tenancyIds)->delete();
             SupportSessionVisit::query()->whereIn('tenancy_id', $tenancyIds)->delete();
 
             if (Schema::hasTable('documents')) {

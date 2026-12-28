@@ -15,6 +15,7 @@ use App\Models\Document;
 use App\Models\Property;
 use App\Models\Tenant;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
+use App\Repositories\Contracts\StaffRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Services\Admin\DocumentService;
 use App\Services\Admin\TenancyService;
@@ -37,6 +38,7 @@ class TenantController extends Controller
         private readonly DocumentService $documentService,
         private readonly TenantRepositoryInterface $tenantRepository,
         private readonly PropertyRepositoryInterface $propertyRepository,
+        private readonly StaffRepositoryInterface $staffRepository,
     ) {}
 
     public function index(Request $request): View
@@ -80,6 +82,7 @@ class TenantController extends Controller
             'tenancies.room',
             'currentTenancy.property',
             'currentTenancy.room',
+            'currentTenancy.supportStaff',
             'currentTenancy.onboarding',
             'pendingOnboarding.property',
             'pendingOnboarding.room',
@@ -101,6 +104,7 @@ class TenantController extends Controller
             'tenancies.room',
             'currentTenancy.property',
             'currentTenancy.room',
+            'currentTenancy.supportStaff',
             'currentTenancy.onboarding',
             'pendingOnboarding.property',
             'pendingOnboarding.room',
@@ -112,8 +116,9 @@ class TenantController extends Controller
         $tenant->setRelation('documents', $tenant->documents->sortByDesc('updated_at')->values());
         $assignableProperties = $this->propertyRepository->listAssignable();
         $statuses = TenantStatus::cases();
+        $supportStaff = $this->staffRepository->listActive();
 
-        return view('backend::admin.tenants.edit', compact('tenant', 'assignableProperties', 'statuses'));
+        return view('backend::admin.tenants.edit', compact('tenant', 'assignableProperties', 'statuses', 'supportStaff'));
     }
 
     public function update(UpdateTenantRequest $request, Tenant $tenant): RedirectResponse
@@ -192,6 +197,8 @@ class TenantController extends Controller
                 $request->validated('started_on'),
                 $room,
                 (int) ($request->validated('visits_per_week') ?? 0),
+                (int) ($request->validated('housing_checks_per_week') ?? 0),
+                $request->validated('support_staff_id') !== null ? (int) $request->validated('support_staff_id') : null,
             );
         } catch (ValidationException $exception) {
             return back()
