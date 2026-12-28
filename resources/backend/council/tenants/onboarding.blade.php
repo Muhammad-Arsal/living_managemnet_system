@@ -37,7 +37,7 @@
                 </dl>
                 <p class="text-muted">Risk assessment details are restricted. Completed PDFs remain available in the Documents section.</p>
             @else
-                <p class="mb-0">Onboarding has not started for the current property assignment.</p>
+                <p class="mb-0">Onboarding has not started for this tenant.</p>
             @endif
 
             @if ($history->isNotEmpty())
@@ -45,7 +45,7 @@
                 <ul>
                     @foreach ($history as $record)
                         <li>
-                            {{ $record->tenancy?->property?->name ?? 'Property' }}
+                            {{ $record->placementLabel() }}
                             · {{ $record->status->label() }}
                             @if ($record->completed_at) · {{ $record->completed_at->format('d M Y') }} @endif
                         </li>

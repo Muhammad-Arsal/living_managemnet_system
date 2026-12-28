@@ -17,6 +17,6 @@
             @endforeach
         </select>
         @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
-        <div class="form-text">Looking is for someone waiting to be housed. Assigning a property sets Current. Ending a tenancy sets Past.</div>
+        <div class="form-text">Looking is for someone waiting to be housed. Completing onboarding to a property sets Current. Ending a tenancy sets Past.</div>
     @endif
 </div>

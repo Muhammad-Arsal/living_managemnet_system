@@ -65,6 +65,22 @@ class Property extends Model implements Auditable
         return $this->hasMany(Tenancy::class)->whereNull('ended_on');
     }
 
+    public function pendingOnboardings(): HasMany
+    {
+        return $this->hasMany(TenantOnboarding::class)
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', \App\Enums\OnboardingStatus::Completed->value);
+    }
+
+    public function pendingOnboarding(): HasOne
+    {
+        return $this->hasOne(TenantOnboarding::class)
+            ->whereNull('tenancy_id')
+            ->whereNull('room_id')
+            ->where('status', '!=', \App\Enums\OnboardingStatus::Completed->value)
+            ->latestOfMany();
+    }
+
     public function maintenanceJobs(): HasMany
     {
         return $this->hasMany(MaintenanceJob::class);
@@ -151,10 +167,31 @@ class Property extends Model implements Auditable
     public function hasAssignableVacancy(): bool
     {
         if ($this->isWhole()) {
+            if ($this->relationLoaded('pendingOnboarding') ? $this->pendingOnboarding !== null : $this->pendingOnboarding()->exists()) {
+                return false;
+            }
+
             return $this->isVacant();
         }
 
-        return $this->rooms()->whereDoesntHave('currentTenancy')->exists();
+        if ($this->relationLoaded('rooms')) {
+            return $this->rooms->contains(function (Room $room) {
+                if ($room->isOccupied()) {
+                    return false;
+                }
+
+                if ($room->relationLoaded('pendingOnboarding')) {
+                    return $room->pendingOnboarding === null;
+                }
+
+                return ! $room->pendingOnboarding()->exists();
+            });
+        }
+
+        return $this->rooms()
+            ->whereDoesntHave('currentTenancy')
+            ->whereDoesntHave('pendingOnboarding')
+            ->exists();
     }
 
     public function occupancyLabel(): string

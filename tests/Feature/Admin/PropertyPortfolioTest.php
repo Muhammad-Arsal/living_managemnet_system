@@ -7,7 +7,9 @@ use App\Models\Property;
 use App\Models\PropertyType;
 use App\Models\Tenancy;
 use App\Models\Tenant;
+use App\Models\TenantOnboarding;
 use App\Services\Admin\OneTimeFormTokenService;
+use App\Services\Admin\TenancyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -72,13 +74,12 @@ class PropertyPortfolioTest extends TestCase
             ]))
             ->assertRedirect(route('admin.tenants.index'));
 
-        $this->assertDatabaseHas('tenants', [
-            'email' => 'jane.tenant@example.com',
-            'mobile_number' => '07123456789',
-            'status' => 'looking',
-            'date_of_birth' => '1990-05-15',
-            'national_insurance_number' => 'QQ123456C',
-        ]);
+        $created = Tenant::query()->where('email', 'jane.tenant@example.com')->first();
+        $this->assertNotNull($created);
+        $this->assertSame('07123456789', $created->mobile_number);
+        $this->assertSame('looking', $created->status->value);
+        $this->assertSame('1990-05-15', $created->date_of_birth?->toDateString());
+        $this->assertSame('QQ123456C', $created->national_insurance_number);
         $this->assertDatabaseMissing('tenants', [
             'email' => 'jane.tenant@example.com',
             'address_line_1' => '10 Downing Street',
@@ -142,12 +143,7 @@ class PropertyPortfolioTest extends TestCase
         $tenant = $this->createTenant();
         $property = $this->createProperty();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.tenancies.store', $property), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ])
-            ->assertRedirect();
+        $this->allocate($tenant, $property);
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.edit', $tenant))
@@ -196,12 +192,7 @@ class PropertyPortfolioTest extends TestCase
 
         $this->assertSame('looking', $tenant->status->value);
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.tenants.tenancies.store', $tenant), [
-                'property_id' => $property->id,
-                'started_on' => '2026-01-01',
-            ])
-            ->assertRedirect();
+        $this->allocate($tenant, $property);
 
         $this->assertSame('current', $tenant->fresh()->status->value);
         $this->assertSame('Current', $tenant->fresh()->statusLabel());
@@ -222,11 +213,7 @@ class PropertyPortfolioTest extends TestCase
         $tenant = $this->createTenant(['status' => 'past']);
         $property = $this->createProperty();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.tenants.tenancies.store', $tenant), [
-                'property_id' => $property->id,
-                'started_on' => '2026-01-01',
-            ]);
+        $this->allocate($tenant, $property);
 
         $this->actingAs($this->admin, 'admin')
             ->put(route('admin.tenants.tenancies.end', $tenant), [
@@ -339,12 +326,7 @@ class PropertyPortfolioTest extends TestCase
         $property = $this->createProperty();
         $tenant = $this->createTenant();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.tenancies.store', $property), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ])
-            ->assertRedirect();
+        $this->allocate($tenant, $property);
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.properties.index'))
@@ -405,12 +387,7 @@ class PropertyPortfolioTest extends TestCase
         $property = $this->createProperty();
         $tenant = $this->createTenant();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.tenancies.store', $property), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ])
-            ->assertRedirect();
+        $this->allocate($tenant, $property);
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.properties.show', $property))
@@ -476,12 +453,7 @@ class PropertyPortfolioTest extends TestCase
         $existingDocumentPath = $property->documents->first()->path;
         $tenant = $this->createTenant();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.tenancies.store', $property), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ])
-            ->assertRedirect();
+        $this->allocate($tenant, $property);
 
         $this->actingAs($this->admin, 'admin')
             ->put(route('admin.properties.update', $property), $this->propertyPayload([
@@ -642,7 +614,7 @@ class PropertyPortfolioTest extends TestCase
         Storage::disk('public')->assertMissing($image->path);
     }
 
-    public function test_assigning_tenant_makes_tenant_current_and_property_occupied(): void
+    public function test_onboarding_a_tenant_from_a_property_does_not_allocate_until_submit(): void
     {
         $tenant = $this->createTenant();
         $property = $this->createProperty();
@@ -651,22 +623,24 @@ class PropertyPortfolioTest extends TestCase
             ->post(route('admin.properties.tenancies.store', $property), [
                 'tenant_id' => $tenant->id,
                 'started_on' => '2026-01-01',
+                'visits_per_week' => 2,
             ])
-            ->assertRedirect(route('admin.properties.edit', ['property' => $property, 'tab' => 'current']));
+            ->assertRedirect(route('admin.tenants.onboarding.show', ['tenant' => $tenant, 'step' => 1]));
 
         $tenant->refresh();
         $property->refresh();
 
-        $this->assertTrue($tenant->isCurrent());
-        $this->assertSame('Current', $tenant->statusLabel());
-        $this->assertTrue($property->isOccupied());
-        $this->assertDatabaseHas('tenancies', [
-            'tenant_id' => $tenant->id,
-            'property_id' => $property->id,
-            'active_tenant_id' => $tenant->id,
-            'active_whole_property_id' => $property->id,
-            'ended_on' => null,
-        ]);
+        $this->assertFalse($tenant->isCurrent());
+        $this->assertSame('Looking', $tenant->statusLabel());
+        $this->assertFalse($property->isOccupied());
+        $this->assertDatabaseCount('tenancies', 0);
+        $onboarding = TenantOnboarding::query()->first();
+        $this->assertNotNull($onboarding);
+        $this->assertSame($tenant->id, $onboarding->tenant_id);
+        $this->assertSame($property->id, $onboarding->property_id);
+        $this->assertNull($onboarding->tenancy_id);
+        $this->assertSame('2026-01-01', $onboarding->move_in_on?->toDateString());
+        $this->assertSame(2, $onboarding->visits_per_week);
     }
 
     public function test_cannot_assign_second_current_tenant_to_property(): void
@@ -689,9 +663,10 @@ class PropertyPortfolioTest extends TestCase
                 'started_on' => '2026-02-01',
             ])
             ->assertRedirect()
-            ->assertSessionHasErrors('tenant_id');
+            ->assertSessionHasErrors('property_id');
 
-        $this->assertSame(1, Tenancy::query()->whereNull('ended_on')->count());
+        $this->assertSame(0, Tenancy::query()->whereNull('ended_on')->count());
+        $this->assertDatabaseCount('tenant_onboardings', 1);
     }
 
     public function test_ending_tenancy_preserves_history_and_vacates_property(): void
@@ -699,11 +674,7 @@ class PropertyPortfolioTest extends TestCase
         $tenant = $this->createTenant();
         $property = $this->createProperty();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.tenancies.store', $property), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ]);
+        $this->allocate($tenant, $property);
 
         $this->actingAs($this->admin, 'admin')
             ->put(route('admin.properties.tenancies.end', $property), [
@@ -729,12 +700,7 @@ class PropertyPortfolioTest extends TestCase
         $tenant = $this->createTenant();
         $property = $this->createProperty();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.tenancies.store', $property), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-10-12',
-            ])
-            ->assertRedirect();
+        $this->allocate($tenant, $property, '2026-10-12');
 
         $this->actingAs($this->admin, 'admin')
             ->from(route('admin.properties.edit', ['property' => $property, 'tab' => 'current']))
@@ -759,11 +725,7 @@ class PropertyPortfolioTest extends TestCase
         $tenant = $this->createTenant();
         $property = $this->createProperty();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.tenancies.store', $property), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ]);
+        $this->allocate($tenant, $property);
 
         $this->actingAs($this->admin, 'admin')
             ->from(route('admin.tenants.index'))
@@ -778,24 +740,30 @@ class PropertyPortfolioTest extends TestCase
         $this->get(route('admin.tenants.index'))->assertRedirect();
     }
 
-    public function test_admin_can_assign_property_from_tenant_edit(): void
+    public function test_admin_can_start_onboarding_from_tenant_edit(): void
     {
         $tenant = $this->createTenant();
         $property = $this->createProperty();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'current']))
+            ->assertOk()
+            ->assertSee('Onboard to property')
+            ->assertSee('Move-in date');
 
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.tenants.tenancies.store', $tenant), [
                 'property_id' => $property->id,
                 'started_on' => '2026-01-01',
             ])
-            ->assertRedirect(route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'current']));
+            ->assertRedirect(route('admin.tenants.onboarding.show', ['tenant' => $tenant, 'step' => 1]));
 
-        $this->assertTrue($tenant->fresh()->isCurrent());
-        $this->assertTrue($property->fresh()->isOccupied());
-        $this->assertDatabaseHas('tenancies', [
+        $this->assertFalse($tenant->fresh()->isCurrent());
+        $this->assertFalse($property->fresh()->isOccupied());
+        $this->assertDatabaseHas('tenant_onboardings', [
             'tenant_id' => $tenant->id,
             'property_id' => $property->id,
-            'ended_on' => null,
+            'tenancy_id' => null,
         ]);
     }
 
@@ -819,9 +787,10 @@ class PropertyPortfolioTest extends TestCase
                 'started_on' => '2026-02-01',
             ])
             ->assertRedirect()
-            ->assertSessionHasErrors('tenant_id');
+            ->assertSessionHasErrors('property_id');
 
-        $this->assertSame(1, Tenancy::query()->whereNull('ended_on')->count());
+        $this->assertSame(0, Tenancy::query()->whereNull('ended_on')->count());
+        $this->assertDatabaseCount('tenant_onboardings', 1);
     }
 
     public function test_ending_tenancy_from_tenant_edit_preserves_history(): void
@@ -829,11 +798,7 @@ class PropertyPortfolioTest extends TestCase
         $tenant = $this->createTenant();
         $property = $this->createProperty();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.tenants.tenancies.store', $tenant), [
-                'property_id' => $property->id,
-                'started_on' => '2026-01-01',
-            ]);
+        $this->allocate($tenant, $property);
 
         $this->actingAs($this->admin, 'admin')
             ->put(route('admin.tenants.tenancies.end', $tenant), [
@@ -901,6 +866,11 @@ class PropertyPortfolioTest extends TestCase
     private function createProperty(): Property
     {
         return Property::query()->create($this->propertyPayload());
+    }
+
+    private function allocate(Tenant $tenant, Property $property, string $startedOn = '2026-01-01'): void
+    {
+        app(TenancyService::class)->assign($property, $tenant, $startedOn);
     }
 
     private function makeAdmin(): Admin

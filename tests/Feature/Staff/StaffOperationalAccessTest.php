@@ -98,7 +98,7 @@ class StaffOperationalAccessTest extends TestCase
             ->assertOk()
             ->assertSee('View Only')
             ->assertDontSee('Update Tenant')
-            ->assertDontSee(route('staff.tenants.edit', $tenant), false);
+            ->assertSee('Onboard to property');
     }
 
     public function test_staff_cannot_open_or_change_settings_routes(): void

@@ -7,6 +7,7 @@ use App\Models\Property;
 use App\Models\Room;
 use App\Repositories\Contracts\RoomRepositoryInterface;
 use App\Repositories\Contracts\TenancyRepositoryInterface;
+use App\Repositories\Contracts\TenantOnboardingRepositoryInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +17,7 @@ class RoomService
     public function __construct(
         private readonly RoomRepositoryInterface $roomRepository,
         private readonly TenancyRepositoryInterface $tenancyRepository,
+        private readonly TenantOnboardingRepositoryInterface $onboardingRepository,
     ) {}
 
     /**
@@ -67,6 +69,12 @@ class RoomService
             ]);
         }
 
+        if ($this->onboardingRepository->findActiveForPlacement((int) $property->id, (int) $room->id)) {
+            throw ValidationException::withMessages([
+                'room' => 'This room has onboarding in progress and cannot be deleted.',
+            ]);
+        }
+
         if ($this->roomRepository->countForProperty($property) <= 1) {
             throw ValidationException::withMessages([
                 'room' => 'A per-room property must keep at least one room.',
@@ -103,6 +111,12 @@ class RoomService
                 ]);
             }
 
+            if ($this->onboardingRepository->findActiveForPlacement((int) $property->id, (int) $room->id)) {
+                throw ValidationException::withMessages([
+                    'rental_mode' => 'Cannot switch to Whole Property while a room has onboarding in progress.',
+                ]);
+            }
+
             $this->roomRepository->delete($room);
         }
     }
@@ -111,7 +125,7 @@ class RoomService
     {
         if ($property->rental_mode !== RentalMode::PerRoom) {
             throw ValidationException::withMessages([
-                'room' => 'Rooms can only be managed on per-room properties.',
+                'room' => 'Rooms can only be managed on properties rented per room.',
             ]);
         }
     }

@@ -48,6 +48,22 @@
                                 <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">Manage occupancy</a>
                             </div>
                         </div>
+                    @elseif ($tenant->currentOnboarding()?->placementProperty())
+                        <div class="lms-occupancy-strip lms-occupancy-strip--vacant">
+                            <div class="lms-occupancy-strip__identity">
+                                <span class="lms-occupancy-strip__icon">
+                                    <i class="iconify" data-icon="bx:bx-building-house"></i>
+                                </span>
+                                <div>
+                                    <p class="lms-occupancy-strip__label">Onboarding in progress</p>
+                                    <p class="lms-occupancy-strip__title">{{ $tenant->currentOnboarding()->placementLabel() }}</p>
+                                    <p class="lms-occupancy-strip__meta">Complete RH1–RH22, then submit to allocate this tenant. Move-in {{ $tenant->currentOnboarding()->move_in_on?->format('d M Y') ?? '—' }}.</p>
+                                </div>
+                            </div>
+                            <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $tenant->currentOnboarding()->current_step]) }}" class="btn btn-primary lms-btn-add">
+                                Continue Onboarding
+                            </a>
+                        </div>
                     @else
                         <div class="lms-occupancy-strip lms-occupancy-strip--vacant">
                             <div class="lms-occupancy-strip__identity">
@@ -57,12 +73,12 @@
                                 <div>
                                     <p class="lms-occupancy-strip__label">Occupancy</p>
                                     <p class="lms-occupancy-strip__title">No current property</p>
-                                    <p class="lms-occupancy-strip__meta">Assign a vacant property here, or assign this tenant from a property record.</p>
+                                    <p class="lms-occupancy-strip__meta">Onboard this tenant to a vacant property or room. Allocation happens after onboarding is submitted.</p>
                                 </div>
                             </div>
                             <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">
                                 <i class="iconify" data-icon="bx:bx-home-smile"></i>
-                                Assign property
+                                Onboard to property
                             </a>
                         </div>
                     @endif
@@ -132,9 +148,9 @@
                                     <h6 class="property-form-section__title">Address</h6>
                                     @if ($current)
                                         <p class="mb-1">{{ $current->property->formattedAddress() }}</p>
-                                        <p class="text-muted small mb-0">Taken from the assigned property. Update it on the property record.</p>
+                                        <p class="text-muted small mb-0">Taken from the allocated property. Update it on the property record.</p>
                                     @else
-                                        <p class="text-muted mb-0">Address comes from the assigned property. Assign a property to see it here.</p>
+                                        <p class="text-muted mb-0">Address comes from the allocated property. Onboard this tenant to a property to see it here.</p>
                                     @endif
                                 </div>
                                 <div class="property-form-actions">
@@ -184,7 +200,7 @@
                                 <div class="lms-panel">
                                     <h6 class="lms-panel__title">Update visit frequency</h6>
                                     <p class="lms-panel__lede">Dashboard alerts and weekly emails use this weekly target.</p>
-                                    <form action="{{ panel_route('support-visits.frequency', $current) }}" method="POST" class="row g-3 align-items-end">
+                                    <form action="{{ panel_route('support-visits.frequency', $current) }}" method="POST" class="row g-3 align-items-start">
                                         @csrf
                                         @method('PUT')
                                         @include('backend::partials.visits-per-week-field', [
@@ -210,7 +226,7 @@
                                     <p class="lms-panel__lede">Ending keeps history on both records. The tenant becomes past and the property becomes vacant.</p>
                                     <form action="{{ panel_route('tenants.tenancies.end', $tenant) }}"
                                         method="POST"
-                                        class="row g-3 align-items-end"
+                                        class="row g-3 align-items-start"
                                         data-confirm-title="End tenancy"
                                         data-confirm-body="End this tenancy? History will be kept on both records. The tenant becomes past and the property becomes vacant."
                                         data-confirm-submit="End tenancy">
@@ -233,14 +249,20 @@
                                         </div>
                                     </form>
                                 </div>
+                            @elseif ($tenant->currentOnboarding()?->placementProperty())
+                                <div class="lms-panel">
+                                    <h6 class="lms-panel__title">Onboarding in progress</h6>
+                                    <p class="lms-panel__lede">{{ $tenant->full_name }} is completing RH1–RH22 for {{ $tenant->currentOnboarding()->placementLabel() }}. The tenant will be allocated when onboarding is submitted.</p>
+                                    <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $tenant->currentOnboarding()->current_step]) }}" class="btn btn-primary">Continue Onboarding</a>
+                                </div>
                             @else
                                 <div class="lms-panel">
-                                    <h6 class="lms-panel__title">Assign property</h6>
-                                    <p class="lms-panel__lede">Choose an assignable property (whole vacant, or per-room with a vacant room), a start date, and weekly support visits.</p>
+                                    <h6 class="lms-panel__title">Onboard to property</h6>
+                                    <p class="lms-panel__lede">Choose the property or room, move-in date, and weekly support visits. The RH1–RH22 onboarding starts next. The tenant is allocated only after you submit onboarding.</p>
                                     @if ($assignableProperties->isEmpty())
-                                        <p class="mb-0">There are no assignable properties. Create a property first, or free up a vacancy.</p>
+                                        <p class="mb-0">There are no available properties. Create a property first, or free up a vacancy.</p>
                                     @else
-                                        <form action="{{ panel_route('tenants.tenancies.store', $tenant) }}" method="POST" class="row g-3 align-items-end" id="tenant-assign-form">
+                                        <form action="{{ panel_route('tenants.tenancies.store', $tenant) }}" method="POST" class="row g-3 align-items-start" id="tenant-assign-form">
                                             @csrf
                                             <div class="col-lg-4 col-md-6">
                                                 <label for="property_id" class="form-label">Property <span class="text-danger">*</span></label>
@@ -255,25 +277,25 @@
                                                         </option>
                                                     @endforeach
                                                 </select>
-                                                @error('property_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                                @error('property_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                                 @error('tenant_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                             </div>
-                                            <div class="col-lg-2 col-md-6" id="room-select-wrap" style="display:none">
+                                            <div class="col-lg-3 col-md-6" id="room-select-wrap" style="display:none">
                                                 <label for="room_id" class="form-label">Room <span class="text-danger">*</span></label>
                                                 <select name="room_id" id="room_id" class="form-select @error('room_id') is-invalid @enderror">
                                                     <option value="">Select room</option>
                                                 </select>
-                                                @error('room_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                                @error('room_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                             </div>
-                                            <div class="col-lg-2 col-md-6">
-                                                <label for="started_on" class="form-label">Start date <span class="text-danger">*</span></label>
+                                            <div class="col-lg-3 col-md-6">
+                                                <label for="started_on" class="form-label">Move-in date <span class="text-danger">*</span></label>
                                                 <input type="date" class="form-control @error('started_on') is-invalid @enderror" id="started_on" name="started_on" value="{{ old('started_on') }}">
-                                                @error('started_on')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                                @error('started_on')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                             </div>
-                                            @include('backend::partials.visits-per-week-field', ['id' => 'tenant_assign_visits_per_week', 'colClass' => 'col-lg-2 col-md-6'])
-                                            <div class="col-lg-2 col-md-6">
+                                            @include('backend::partials.visits-per-week-field', ['id' => 'tenant_assign_visits_per_week', 'colClass' => 'col-lg-3 col-md-6'])
+                                            <div class="col-lg-3 col-md-6">
                                                 <label class="form-label d-none d-lg-block">&nbsp;</label>
-                                                <button type="submit" class="btn btn-primary lms-btn-add w-100">Assign</button>
+                                                <button type="submit" class="btn btn-primary lms-btn-add w-100">Start onboarding</button>
                                             </div>
                                         </form>
                                     @endif

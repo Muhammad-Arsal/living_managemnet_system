@@ -23,6 +23,7 @@ use App\Services\Admin\OneTimeFormTokenService;
 use App\Services\Admin\PropertyDraftUploadService;
 use App\Services\Admin\PropertyService;
 use App\Services\Admin\TenancyService;
+use App\Services\Admin\TenantOnboardingService;
 use App\Services\Maintenance\MaintenanceJobService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,7 @@ class PropertyController extends Controller
     public function __construct(
         private readonly PropertyService $propertyService,
         private readonly TenancyService $tenancyService,
+        private readonly TenantOnboardingService $onboardingService,
         private readonly DocumentService $documentService,
         private readonly PropertyRepositoryInterface $propertyRepository,
         private readonly PropertyTypeRepositoryInterface $propertyTypeRepository,
@@ -90,7 +92,9 @@ class PropertyController extends Controller
             'images',
             'documents',
             'rooms.currentTenancy.tenant',
+            'rooms.pendingOnboarding.tenant',
             'currentTenancy.tenant',
+            'pendingOnboarding.tenant',
             'tenancies.tenant',
             'tenancies.room',
         ]);
@@ -145,7 +149,9 @@ class PropertyController extends Controller
             'images',
             'documents',
             'rooms.currentTenancy.tenant',
+            'rooms.pendingOnboarding.tenant',
             'currentTenancy.tenant',
+            'pendingOnboarding.tenant',
             'tenancies.tenant',
             'tenancies.room',
         ]);
@@ -252,10 +258,11 @@ class PropertyController extends Controller
         $tenant = Tenant::query()->findOrFail($request->validated('tenant_id'));
 
         try {
-            $this->tenancyService->assignWhole(
-                $property,
+            $onboarding = $this->onboardingService->beginForPlacement(
                 $tenant,
+                $property,
                 $request->validated('started_on'),
+                null,
                 (int) ($request->validated('visits_per_week') ?? 0),
             );
         } catch (ValidationException $exception) {
@@ -266,8 +273,11 @@ class PropertyController extends Controller
         }
 
         return redirect()
-            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'current'])
-            ->with('success', 'Tenant assigned successfully.');
+            ->route($this->panelRouteName('tenants.onboarding.show'), [
+                'tenant' => $tenant,
+                'step' => $onboarding->current_step,
+            ])
+            ->with('success', 'Onboarding started. The tenant will be allocated to the property when onboarding is submitted.');
     }
 
     public function endTenancy(EndTenancyRequest $request, Property $property): RedirectResponse

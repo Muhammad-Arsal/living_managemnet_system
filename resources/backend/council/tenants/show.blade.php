@@ -128,7 +128,7 @@
                         <div class="lms-record__section-head">
                             <h6>Onboarding</h6>
                         </div>
-                        <p class="mb-2">{{ $tenant->canStartOnboarding() ? $tenant->onboardingStatus()->label() : 'Not available until a property is assigned.' }}</p>
+                        <p class="mb-2">{{ $tenant->onboardingStatus()->label() }}</p>
                         <a href="{{ route('council.tenants.onboarding.show', $tenant) }}" class="lms-filter-btn lms-filter-btn--ghost">View onboarding</a>
                     </section>
 

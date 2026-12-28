@@ -71,30 +71,40 @@ class TenantOnboardingTest extends TestCase
         $this->storeTenantSignature();
     }
 
-    public function test_tenant_without_property_cannot_begin_onboarding(): void
+    public function test_tenant_without_property_is_sent_to_onboard_to_property(): void
     {
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.index'))
             ->assertOk()
             ->assertSee('Onboarding')
+            ->assertSee('Onboard to property')
             ->assertDontSee('Onboard Tenant');
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.onboarding.show', $this->tenant))
-            ->assertRedirect(route('admin.tenants.show', $this->tenant));
+            ->assertRedirect(route('admin.tenants.edit', ['tenant' => $this->tenant, 'tab' => 'current']));
 
         $this->assertDatabaseCount('tenant_onboardings', 0);
     }
 
-    public function test_assigning_a_property_enables_onboarding_and_uses_the_required_sequence(): void
+    public function test_onboarding_starts_from_property_selection_and_uses_the_required_sequence(): void
     {
-        $this->assignProperty();
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.tenancies.store', $this->tenant), [
+                'property_id' => $this->property->id,
+                'started_on' => now()->toDateString(),
+                'visits_per_week' => 1,
+            ])
+            ->assertRedirect(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 1]));
+
+        $this->assertFalse($this->tenant->fresh()->isCurrent());
+        $this->assertDatabaseCount('tenancies', 0);
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.index'))
             ->assertOk()
-            ->assertSee('Not Started')
-            ->assertSee('Onboard Tenant');
+            ->assertSee('In Progress')
+            ->assertSee('Continue Onboarding');
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.onboarding.show', $this->tenant))
@@ -356,8 +366,15 @@ class TenantOnboardingTest extends TestCase
 
     public function test_full_onboarding_completion_creates_documents_that_can_be_edited_and_renamed(): void
     {
-        $this->assignProperty();
-        $this->startOnboarding();
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.tenancies.store', $this->tenant), [
+                'property_id' => $this->property->id,
+                'started_on' => now()->subDays(2)->toDateString(),
+                'visits_per_week' => 2,
+            ])
+            ->assertRedirect();
+
+        $this->assertFalse($this->tenant->fresh()->isCurrent());
 
         foreach ([1 => 'RH22', 2 => 'RH4', 3 => 'RH1'] as $step => $code) {
             $this->completeStep($step, $code);
@@ -424,6 +441,9 @@ class TenantOnboardingTest extends TestCase
         $this->assertSame('Updated Landlord', OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first()->form_data['previous_rp_landlord']);
         Storage::disk('local')->assertExists($document->path);
         Storage::disk('local')->assertMissing($originalPath);
+
+        $this->assertTrue($this->tenant->fresh()->isCurrent());
+        $this->assertNotNull($onboarding->fresh()->tenancy_id);
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.edit', ['tenant' => $this->tenant, 'tab' => 'documents']))

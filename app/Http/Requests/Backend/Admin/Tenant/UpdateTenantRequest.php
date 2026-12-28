@@ -64,4 +64,18 @@ class UpdateTenantRequest extends FormRequest
             'national_insurance_number.regex' => 'Enter a valid National Insurance number (e.g. QQ 12 34 56 C).',
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'first_name' => 'first name',
+            'last_name' => 'last name',
+            'mobile_number' => 'mobile number',
+            'date_of_birth' => 'date of birth',
+            'national_insurance_number' => 'National Insurance number',
+        ];
+    }
 }

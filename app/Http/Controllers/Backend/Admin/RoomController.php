@@ -13,6 +13,7 @@ use App\Models\Room;
 use App\Models\Tenant;
 use App\Services\Admin\RoomService;
 use App\Services\Admin\TenancyService;
+use App\Services\Admin\TenantOnboardingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -23,6 +24,7 @@ class RoomController extends Controller
     public function __construct(
         private readonly RoomService $roomService,
         private readonly TenancyService $tenancyService,
+        private readonly TenantOnboardingService $onboardingService,
     ) {}
 
     public function store(StoreRoomRequest $request, Property $property): RedirectResponse
@@ -77,23 +79,27 @@ class RoomController extends Controller
         $tenant = Tenant::query()->findOrFail($request->validated('tenant_id'));
 
         try {
-            $this->tenancyService->assignRoom(
-                $property,
-                $room,
+            $onboarding = $this->onboardingService->beginForPlacement(
                 $tenant,
+                $property,
                 $request->validated('started_on'),
+                $room,
                 (int) ($request->validated('visits_per_week') ?? 0),
             );
         } catch (ValidationException $exception) {
             return back()
                 ->withInput()
                 ->withErrors($exception->errors())
-                ->with('error', $exception->validator->errors()->first());
+                ->with('error', $exception->validator->errors()->first())
+                ->with('onboard_room_id', $room->id);
         }
 
         return redirect()
-            ->route($this->panelRouteName('properties.edit'), ['property' => $property, 'tab' => 'rooms'])
-            ->with('success', 'Tenant assigned to room successfully.');
+            ->route($this->panelRouteName('tenants.onboarding.show'), [
+                'tenant' => $tenant,
+                'step' => $onboarding->current_step,
+            ])
+            ->with('success', 'Onboarding started. The tenant will be allocated to this room when onboarding is submitted.');
     }
 
     public function endTenancy(EndTenancyRequest $request, Property $property, Room $room): RedirectResponse

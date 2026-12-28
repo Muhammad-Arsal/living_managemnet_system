@@ -18,6 +18,7 @@ use App\Repositories\Contracts\PropertyRepositoryInterface;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use App\Services\Admin\DocumentService;
 use App\Services\Admin\TenancyService;
+use App\Services\Admin\TenantOnboardingService;
 use App\Services\Admin\TenantService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class TenantController extends Controller
     public function __construct(
         private readonly TenantService $tenantService,
         private readonly TenancyService $tenancyService,
+        private readonly TenantOnboardingService $onboardingService,
         private readonly DocumentService $documentService,
         private readonly TenantRepositoryInterface $tenantRepository,
         private readonly PropertyRepositoryInterface $propertyRepository,
@@ -79,8 +81,12 @@ class TenantController extends Controller
             'currentTenancy.property',
             'currentTenancy.room',
             'currentTenancy.onboarding',
+            'pendingOnboarding.property',
+            'pendingOnboarding.room',
             'documents.onboardingSubmission',
             'onboardings.tenancy.property',
+            'onboardings.property',
+            'onboardings.room',
         ]);
 
         $tenant->setRelation('documents', $tenant->documents->sortByDesc('updated_at')->values());
@@ -96,8 +102,12 @@ class TenantController extends Controller
             'currentTenancy.property',
             'currentTenancy.room',
             'currentTenancy.onboarding',
+            'pendingOnboarding.property',
+            'pendingOnboarding.room',
             'documents.onboardingSubmission',
             'onboardings.tenancy.property',
+            'onboardings.property',
+            'onboardings.room',
         ]);
         $tenant->setRelation('documents', $tenant->documents->sortByDesc('updated_at')->values());
         $assignableProperties = $this->propertyRepository->listAssignable();
@@ -176,9 +186,9 @@ class TenantController extends Controller
         $room = $roomId ? $property->rooms()->whereKey($roomId)->firstOrFail() : null;
 
         try {
-            $this->tenancyService->assign(
-                $property,
+            $onboarding = $this->onboardingService->beginForPlacement(
                 $tenant,
+                $property,
                 $request->validated('started_on'),
                 $room,
                 (int) ($request->validated('visits_per_week') ?? 0),
@@ -191,8 +201,11 @@ class TenantController extends Controller
         }
 
         return redirect()
-            ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'current'])
-            ->with('success', 'Property assigned successfully.');
+            ->route($this->panelRouteName('tenants.onboarding.show'), [
+                'tenant' => $tenant,
+                'step' => $onboarding->current_step,
+            ])
+            ->with('success', 'Onboarding started. The tenant will be allocated to the property when onboarding is submitted.');
     }
 
     public function endTenancy(EndTenancyRequest $request, Tenant $tenant): RedirectResponse

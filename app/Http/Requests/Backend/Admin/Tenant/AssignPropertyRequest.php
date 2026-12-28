@@ -27,6 +27,32 @@ class AssignPropertyRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'property_id' => 'property',
+            'room_id' => 'room',
+            'started_on' => 'move-in date',
+            'visits_per_week' => 'support visits per week',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'property_id.required' => 'Property is required.',
+            'room_id.required' => 'Room is required.',
+            'started_on.required' => 'Move-in date is required.',
+            'started_on.date' => 'Enter a valid move-in date.',
+        ];
+    }
+
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
@@ -44,7 +70,7 @@ class AssignPropertyRequest extends FormRequest
 
             if ($property->rental_mode === RentalMode::PerRoom) {
                 if (! $this->filled('room_id')) {
-                    $validator->errors()->add('room_id', 'A room is required for per-room properties.');
+                    $validator->errors()->add('room_id', 'Room is required.');
 
                     return;
                 }
@@ -52,12 +78,12 @@ class AssignPropertyRequest extends FormRequest
                 $roomBelongs = $property->rooms()->whereKey($this->integer('room_id'))->exists();
 
                 if (! $roomBelongs) {
-                    $validator->errors()->add('room_id', 'The selected room does not belong to this property.');
+                    $validator->errors()->add('room_id', 'Choose a room that belongs to this property.');
                 }
             }
 
             if ($property->rental_mode === RentalMode::Whole && $this->filled('room_id')) {
-                $validator->errors()->add('room_id', 'Rooms cannot be assigned on whole-house properties.');
+                $validator->errors()->add('room_id', 'This property is rented as a whole, so a room is not used.');
             }
         });
     }

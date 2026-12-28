@@ -177,7 +177,7 @@
                                                     @if ($property->hasAssignableVacancy())
                                                         <a href="{{ panel_route('properties.edit', ['property' => $property, 'tab' => $property->isPerRoom() ? 'rooms' : 'current']) }}" class="lms-action-btn lms-action-btn--edit">
                                                             <i class="iconify" data-icon="bx:bx-user-plus"></i>
-                                                            <span>Assign</span>
+                                                            <span>Onboard</span>
                                                         </a>
                                                     @endif
                                                     <a href="{{ panel_route('properties.edit', $property) }}" class="lms-action-btn lms-action-btn--edit">

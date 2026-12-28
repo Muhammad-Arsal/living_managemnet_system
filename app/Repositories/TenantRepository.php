@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Tenant;
+use App\Models\TenantOnboarding;
 use App\Repositories\Contracts\TenantRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -14,7 +15,7 @@ class TenantRepository implements TenantRepositoryInterface
         $allowed = ['first_name', 'last_name', 'email', 'postcode'];
 
         return Tenant::query()
-            ->with(['currentTenancy.property', 'currentTenancy.room', 'currentTenancy.onboarding'])
+            ->with(['currentTenancy.property', 'currentTenancy.room', 'currentTenancy.onboarding', 'pendingOnboarding.property', 'pendingOnboarding.room'])
             ->when(
                 $search !== null && $search !== '' && $column !== null && in_array($column, $allowed, true),
                 function ($query) use ($column, $search) {
@@ -67,7 +68,7 @@ class TenantRepository implements TenantRepositoryInterface
     public function paginateForCouncil(?string $search, int $perPage = 15): LengthAwarePaginator
     {
         return Tenant::query()
-            ->with(['currentTenancy.property', 'currentTenancy.onboarding'])
+            ->with(['currentTenancy.property', 'currentTenancy.onboarding', 'pendingOnboarding.property', 'pendingOnboarding.room'])
             ->when($search !== null && $search !== '', function ($query) use ($search) {
                 $like = '%'.$search.'%';
 
@@ -101,15 +102,25 @@ class TenantRepository implements TenantRepositoryInterface
             'tenancies.room',
             'documents.onboardingSubmission',
             'currentTenancy.onboarding.submissions',
+            'pendingOnboarding.property',
+            'pendingOnboarding.room',
             'onboardings.tenancy.property',
+            'onboardings.property',
+            'onboardings.room',
         ]);
     }
 
     public function listAssignable(?int $includeId = null): Collection
     {
+        $reservedTenantIds = TenantOnboarding::query()
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', 'completed')
+            ->pluck('tenant_id');
+
         return Tenant::query()
-            ->where(function ($query) use ($includeId) {
-                $query->whereDoesntHave('currentTenancy');
+            ->where(function ($query) use ($includeId, $reservedTenantIds) {
+                $query->whereDoesntHave('currentTenancy')
+                    ->whereNotIn('id', $reservedTenantIds);
 
                 if ($includeId !== null) {
                     $query->orWhere('id', $includeId);

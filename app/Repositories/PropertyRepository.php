@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Property;
 use App\Models\PropertyImage;
+use App\Models\TenantOnboarding;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -15,7 +16,7 @@ class PropertyRepository implements PropertyRepositoryInterface
         $allowed = ['name', 'postcode', 'city'];
 
         return Property::query()
-            ->with(['propertyType', 'coverImage', 'currentTenancy.tenant', 'rooms.currentTenancy.tenant'])
+            ->with(['propertyType', 'coverImage', 'currentTenancy.tenant', 'pendingOnboarding.tenant', 'rooms.currentTenancy.tenant', 'rooms.pendingOnboarding.tenant'])
             ->when(
                 $search !== null && $search !== '' && $column !== null && in_array($column, $allowed, true),
                 fn ($query) => $query->where($column, 'like', '%'.$search.'%')
@@ -54,11 +55,38 @@ class PropertyRepository implements PropertyRepositoryInterface
 
     public function listAssignable(): Collection
     {
+        $reservedRoomIds = TenantOnboarding::query()
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', 'completed')
+            ->whereNotNull('room_id')
+            ->pluck('room_id');
+
+        $reservedWholeIds = TenantOnboarding::query()
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', 'completed')
+            ->whereNull('room_id')
+            ->whereNotNull('property_id')
+            ->pluck('property_id');
+
         return Property::query()
             ->assignable()
-            ->with(['rooms' => fn ($query) => $query->whereDoesntHave('currentTenancy')->orderBy('sort_order')->orderBy('id')])
+            ->whereNotIn('id', $reservedWholeIds)
+            ->with(['rooms' => function ($query) use ($reservedRoomIds) {
+                $query->whereDoesntHave('currentTenancy')
+                    ->whereNotIn('id', $reservedRoomIds)
+                    ->orderBy('sort_order')
+                    ->orderBy('id');
+            }])
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->filter(function (Property $property) {
+                if ($property->isWhole()) {
+                    return true;
+                }
+
+                return $property->rooms->isNotEmpty();
+            })
+            ->values();
     }
 
     public function create(array $data): Property

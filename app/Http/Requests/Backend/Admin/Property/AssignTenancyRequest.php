@@ -22,4 +22,28 @@ class AssignTenancyRequest extends FormRequest
             'visits_per_week' => ['nullable', 'integer', 'min:0', 'max:7'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'tenant_id' => 'tenant',
+            'started_on' => 'move-in date',
+            'visits_per_week' => 'support visits per week',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'tenant_id.required' => 'Tenant is required.',
+            'started_on.required' => 'Move-in date is required.',
+            'started_on.date' => 'Enter a valid move-in date.',
+        ];
+    }
 }

@@ -20,7 +20,7 @@
             </option>
         @endfor
     </select>
-    @error($fieldName)<div class="invalid-feedback">{{ $message }}</div>@enderror
+    @error($fieldName)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
     @if ($showHint)
         <div class="form-text">Dashboard alerts and weekly emails use this target.</div>
     @endif

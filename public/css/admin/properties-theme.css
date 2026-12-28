@@ -4061,3 +4061,13 @@ a.lms-segmented__btn:hover {
   max-width: 100%;
 }
 
+.invalid-feedback {
+  margin-top: 0.35rem;
+  white-space: normal;
+}
+
+.lms-combo:has(.is-invalid) + .invalid-feedback,
+.lms-combo:has(.is-invalid) ~ .invalid-feedback {
+  display: block;
+}
+

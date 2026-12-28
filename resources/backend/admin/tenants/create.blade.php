@@ -10,7 +10,7 @@
                     <div class="lms-page-header__copy">
                         <p class="lms-page-header__eyebrow">Occupancy</p>
                         <h5 class="lms-page-header__title">Create tenant</h5>
-                        <p class="lms-page-header__subtitle">Add contact details, status, and optional documents. Address comes from the assigned property.</p>
+                        <p class="lms-page-header__subtitle">Add contact details, status, and optional documents. After saving, use Onboard to property to complete RH1–RH22 and allocate a placement.</p>
                     </div>
                 </div>
                 <div class="card-body">

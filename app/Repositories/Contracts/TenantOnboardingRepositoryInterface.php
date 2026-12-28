@@ -11,6 +11,27 @@ interface TenantOnboardingRepositoryInterface
 {
     public function findForTenancy(int $tenantId, int $tenancyId): ?TenantOnboarding;
 
+    public function findActiveForTenant(int $tenantId): ?TenantOnboarding;
+
+    public function findActiveForPlacement(int $propertyId, ?int $roomId): ?TenantOnboarding;
+
+    /**
+     * @return list<int>
+     */
+    public function reservedRoomIds(): array;
+
+    /**
+     * @return list<int>
+     */
+    public function reservedWholePropertyIds(): array;
+
+    /**
+     * @return list<int>
+     */
+    public function reservedTenantIds(): array;
+
+    public function hasActiveForProperty(int $propertyId): bool;
+
     public function findForTenantOrFail(Tenant $tenant, int $onboardingId): TenantOnboarding;
 
     public function lock(int $onboardingId): TenantOnboarding;

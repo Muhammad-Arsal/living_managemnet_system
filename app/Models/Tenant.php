@@ -63,21 +63,36 @@ class Tenant extends Model implements Auditable
         return $this->hasMany(TenantOnboarding::class)->orderByDesc('started_at')->orderByDesc('id');
     }
 
+    public function pendingOnboarding(): HasOne
+    {
+        return $this->hasOne(TenantOnboarding::class)
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', OnboardingStatus::Completed->value)
+            ->latestOfMany();
+    }
+
     public function currentOnboarding(): ?TenantOnboarding
     {
         $tenancy = $this->relationLoaded('currentTenancy')
             ? $this->currentTenancy
             : $this->currentTenancy()->with('onboarding')->first();
 
-        if ($tenancy === null) {
-            return null;
+        if ($tenancy !== null) {
+            if ($tenancy->relationLoaded('onboarding') && $tenancy->onboarding) {
+                return $tenancy->onboarding;
+            }
+
+            $existing = $tenancy->onboarding()->first();
+            if ($existing) {
+                return $existing;
+            }
         }
 
-        if ($tenancy->relationLoaded('onboarding')) {
-            return $tenancy->onboarding;
+        if ($this->relationLoaded('pendingOnboarding')) {
+            return $this->pendingOnboarding;
         }
 
-        return $tenancy->onboarding()->first();
+        return $this->pendingOnboarding()->first();
     }
 
     public function onboardingStatus(): OnboardingStatus
@@ -89,7 +104,12 @@ class Tenant extends Model implements Auditable
 
     public function canStartOnboarding(): bool
     {
-        return $this->isCurrent();
+        return true;
+    }
+
+    public function canOnboardToProperty(): bool
+    {
+        return ! $this->isCurrent() && $this->currentOnboarding() === null;
     }
 
     public function getFullNameAttribute(): string

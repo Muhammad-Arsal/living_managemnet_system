@@ -12,13 +12,13 @@
             <div class="lms-page-header__copy">
                 <p class="lms-page-header__eyebrow">Tenant onboarding</p>
                 <h5 class="lms-page-header__title">Onboarding complete</h5>
-                <p class="lms-page-header__subtitle">{{ $tenant->full_name }} · {{ $onboarding->tenancy?->property?->name }}</p>
+                <p class="lms-page-header__subtitle">{{ $tenant->full_name }} · {{ $onboarding->placementLabel() }}</p>
             </div>
             @include('backend::partials.onboarding-status-badge', ['status' => $onboarding->status])
         </div>
         <div class="card-body">
             <div class="alert alert-success" role="status">
-                All applicable mandatory documents have been completed. Generated PDFs are available in the tenant Documents section.
+                All applicable mandatory documents have been completed. The tenant is now allocated to {{ $onboarding->placementLabel() }}. Generated PDFs are available in the tenant Documents section.
             </div>
             <dl class="lms-facts mb-4">
                 <div>

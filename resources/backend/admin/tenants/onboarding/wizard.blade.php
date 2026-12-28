@@ -28,6 +28,12 @@
                             · {{ $property->name }}
                             @if ($roomLabel) · {{ $roomLabel }} @endif
                         @endif
+                        @if ($onboarding->move_in_on)
+                            · move-in {{ $onboarding->move_in_on->format('d M Y') }}
+                        @endif
+                        @unless ($tenant->isCurrent())
+                            · allocated on submit
+                        @endunless
                     </p>
                 </div>
             </div>
@@ -80,7 +86,7 @@
                                     @continue
                                 @endif
                                 <li>
-                                    {{ $record->tenancy?->property?->name ?? 'Previous assignment' }}
+                                    {{ $record->placementLabel() }}
                                     · {{ $record->status->label() }}
                                     @if ($record->completed_at)
                                         · {{ $record->completed_at->format('d M Y') }}

@@ -29,7 +29,7 @@ enum OnboardingStatus: string
     public function actionLabel(): string
     {
         return match ($this) {
-            self::NotStarted => 'Onboard Tenant',
+            self::NotStarted => 'Onboard to property',
             self::InProgress => 'Continue Onboarding',
             self::Completed => 'View Onboarding',
         };

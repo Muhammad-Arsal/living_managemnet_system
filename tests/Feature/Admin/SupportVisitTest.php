@@ -93,12 +93,13 @@ class SupportVisitTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('tenancies', [
+        $this->assertDatabaseHas('tenant_onboardings', [
             'tenant_id' => $tenant->id,
             'property_id' => $property->id,
             'visits_per_week' => 2,
-            'ended_on' => null,
+            'tenancy_id' => null,
         ]);
+        $this->assertDatabaseCount('tenancies', 1);
     }
 
     public function test_dashboard_lists_due_support_visits_and_marking_clears_when_target_met(): void

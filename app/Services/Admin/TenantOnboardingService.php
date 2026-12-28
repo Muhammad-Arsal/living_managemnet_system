@@ -8,6 +8,8 @@ use App\Enums\OnboardingDocumentStatus;
 use App\Enums\OnboardingStatus;
 use App\Models\Document;
 use App\Models\OnboardingDocumentSubmission;
+use App\Models\Property;
+use App\Models\Room;
 use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Models\TenantOnboarding;
@@ -29,37 +31,113 @@ class TenantOnboardingService
         private readonly DocumentGenerationService $documentGenerationService,
         private readonly DocumentService $documentService,
         private readonly OnboardingCatalog $catalog,
+        private readonly TenancyService $tenancyService,
     ) {}
 
     public function currentForTenant(Tenant $tenant): ?TenantOnboarding
     {
-        $tenant->loadMissing(['currentTenancy.onboarding.submissions.document', 'currentTenancy.property', 'currentTenancy.room']);
+        $tenant->loadMissing([
+            'currentTenancy.onboarding.submissions.document',
+            'currentTenancy.property',
+            'currentTenancy.room',
+            'pendingOnboarding.property',
+            'pendingOnboarding.room',
+        ]);
 
-        return $tenant->currentTenancy?->onboarding;
+        return $tenant->currentOnboarding();
+    }
+
+    public function beginForPlacement(
+        Tenant $tenant,
+        Property $property,
+        string $moveInOn,
+        ?Room $room = null,
+        int $visitsPerWeek = 0,
+    ): TenantOnboarding {
+        $existing = $this->onboardingRepository->findActiveForTenant((int) $tenant->id);
+        if ($existing) {
+            if (
+                (int) $existing->property_id === (int) $property->id
+                && (int) ($existing->room_id ?? 0) === (int) ($room?->id ?? 0)
+            ) {
+                return $existing->refresh()->load($this->placementRelations());
+            }
+
+            throw ValidationException::withMessages([
+                'tenant_id' => 'This tenant already has onboarding in progress for another property or room.',
+            ]);
+        }
+
+        $this->tenancyService->assertCanAssign($property, $tenant, $moveInOn, $room, $visitsPerWeek);
+
+        $reserved = $this->onboardingRepository->findActiveForPlacement((int) $property->id, $room?->id);
+        if ($reserved) {
+            throw ValidationException::withMessages([
+                $room ? 'room_id' : 'property_id' => 'Onboarding is already in progress for this '.($room ? 'room' : 'property').'.',
+            ]);
+        }
+
+        return $this->createOnboarding($tenant, null, $property, $room, $moveInOn, $visitsPerWeek);
     }
 
     public function startOrResume(Tenant $tenant): TenantOnboarding
     {
-        $tenancy = $this->requireCurrentTenancy($tenant);
-        $existing = $this->onboardingRepository->findForTenancy((int) $tenant->id, (int) $tenancy->id);
-
+        $existing = $this->onboardingRepository->findActiveForTenant((int) $tenant->id);
         if ($existing) {
             $this->syncApplicability($existing);
 
-            return $existing->refresh()->load(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant']);
+            return $existing->refresh()->load($this->placementRelations());
         }
 
+        $tenancy = $tenant->currentTenancy()->with(['property', 'room', 'onboarding'])->first();
+        if ($tenancy) {
+            $forTenancy = $this->onboardingRepository->findForTenancy((int) $tenant->id, (int) $tenancy->id);
+            if ($forTenancy) {
+                $this->syncApplicability($forTenancy);
+
+                return $forTenancy->refresh()->load($this->placementRelations());
+            }
+
+            return $this->createOnboarding(
+                $tenant,
+                $tenancy,
+                $tenancy->property,
+                $tenancy->room,
+                $tenancy->started_on?->toDateString() ?? now()->toDateString(),
+                (int) $tenancy->visits_per_week,
+            );
+        }
+
+        throw ValidationException::withMessages([
+            'tenant' => 'Choose a property and start Onboard to property before opening the RH1–RH22 forms.',
+        ]);
+    }
+
+    private function createOnboarding(
+        Tenant $tenant,
+        ?Tenancy $tenancy,
+        ?Property $property,
+        ?Room $room,
+        string $moveInOn,
+        int $visitsPerWeek,
+    ): TenantOnboarding {
         $actor = OnboardingActor::current();
 
-        return DB::transaction(function () use ($tenant, $tenancy, $actor) {
-            $locked = $this->onboardingRepository->findForTenancy((int) $tenant->id, (int) $tenancy->id);
+        return DB::transaction(function () use ($tenant, $tenancy, $property, $room, $moveInOn, $visitsPerWeek, $actor) {
+            $locked = $tenancy
+                ? $this->onboardingRepository->findForTenancy((int) $tenant->id, (int) $tenancy->id)
+                : $this->onboardingRepository->findActiveForTenant((int) $tenant->id);
             if ($locked) {
-                return $locked;
+                return $locked->load($this->placementRelations());
             }
 
             $onboarding = $this->onboardingRepository->create([
                 'tenant_id' => $tenant->id,
-                'tenancy_id' => $tenancy->id,
+                'tenancy_id' => $tenancy?->id,
+                'property_id' => $property?->id ?? $tenancy?->property_id,
+                'room_id' => $room?->id ?? $tenancy?->room_id,
+                'move_in_on' => $moveInOn,
+                'visits_per_week' => $visitsPerWeek,
                 'status' => OnboardingStatus::InProgress->value,
                 'current_step' => 1,
                 'progress_percent' => 0,
@@ -104,7 +182,7 @@ class TenantOnboardingService
 
             $this->refreshProgress($onboarding);
 
-            return $onboarding->refresh()->load(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant']);
+            return $onboarding->refresh()->load($this->placementRelations());
         });
     }
 
@@ -113,7 +191,8 @@ class TenantOnboardingService
      */
     public function wizardPayload(Tenant $tenant, TenantOnboarding $onboarding, ?int $step = null, bool $editDocument = false): array
     {
-        $onboarding->loadMissing(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant']);
+        $onboarding->loadMissing($this->placementRelations());
+        $placement = $onboarding->placementTenancy();
         $stepNumber = $step ?: (int) $onboarding->current_step;
         $stepNumber = max(1, min($this->catalog->stepCount(), $stepNumber));
         $stepConfig = $this->catalog->step($stepNumber);
@@ -135,16 +214,16 @@ class TenantOnboardingService
             $guidanceFields = $this->documentGenerationService->resolveFields(
                 DocumentTemplateKey::RiskAssessmentGuidance,
                 $tenant,
-                $onboarding->tenancy?->property,
-                $onboarding->tenancy,
+                $onboarding->placementProperty(),
+                $placement,
             )['values'];
         }
 
         return [
             'tenant' => $tenant,
             'onboarding' => $onboarding,
-            'tenancy' => $onboarding->tenancy,
-            'property' => $onboarding->tenancy?->property,
+            'tenancy' => $placement,
+            'property' => $onboarding->placementProperty(),
             'step' => $stepConfig,
             'stepNumber' => $stepNumber,
             'steps' => $this->stepper($onboarding),
@@ -172,7 +251,7 @@ class TenantOnboardingService
         array $files = [],
     ): TenantOnboarding {
         $this->assertOwned($tenant, $onboarding);
-        $this->requireCurrentTenancy($tenant);
+        $this->requirePlacement($onboarding);
 
         if ($onboarding->isCompleted()) {
             throw ValidationException::withMessages([
@@ -185,7 +264,7 @@ class TenantOnboardingService
         $saved = DB::transaction(function () use ($tenant, $onboarding, $stepNumber, $intent, $input, $files) {
             $locked = $this->onboardingRepository->lock((int) $onboarding->id);
             $this->assertLockVersion($locked, $input['lock_version'] ?? null);
-            $locked->load(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant']);
+            $locked->load($this->placementRelations());
 
             $this->persistDecisions($locked, $input);
             $this->syncApplicability($locked);
@@ -225,7 +304,7 @@ class TenantOnboardingService
 
             $this->refreshProgress($locked->refresh()->load('submissions.document'));
 
-            return $locked->refresh()->load(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant']);
+            return $locked->refresh()->load($this->placementRelations());
         });
 
         if (! $complete) {
@@ -234,7 +313,7 @@ class TenantOnboardingService
 
         return DB::transaction(function () use ($tenant, $saved, $stepNumber, $intent, $input, $files) {
             $locked = $this->onboardingRepository->lock((int) $saved->id);
-            $locked->load(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant']);
+            $locked->load($this->placementRelations());
 
             $step = $this->catalog->step($stepNumber);
             if ($step === null) {
@@ -274,14 +353,14 @@ class TenantOnboardingService
                 $this->complete($tenant, $locked->refresh()->load('submissions.document'));
             }
 
-            return $locked->refresh()->load(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant']);
+            return $locked->refresh()->load($this->placementRelations());
         });
     }
 
     public function complete(Tenant $tenant, TenantOnboarding $onboarding): TenantOnboarding
     {
         $this->assertOwned($tenant, $onboarding);
-        $this->requireCurrentTenancy($tenant);
+        $this->requirePlacement($onboarding);
         $onboarding->loadMissing('submissions.document');
         $this->syncApplicability($onboarding);
         $onboarding->load('submissions.document');
@@ -292,26 +371,54 @@ class TenantOnboardingService
             ]);
         }
 
-        if ($onboarding->isCompleted()) {
-            return $onboarding;
+        if ($onboarding->isCompleted() && $onboarding->tenancy_id) {
+            return $onboarding->refresh()->load($this->placementRelations());
         }
 
-        $actor = OnboardingActor::current();
+        return DB::transaction(function () use ($tenant, $onboarding) {
+            $locked = $this->onboardingRepository->lock((int) $onboarding->id);
+            $locked->load($this->placementRelations());
 
-        $this->onboardingRepository->update($onboarding, [
-            'status' => OnboardingStatus::Completed->value,
-            'completed_at' => $onboarding->completed_at ?? now(),
-            'completed_by_type' => $onboarding->completed_by_type ?: $actor['type'],
-            'completed_by_id' => $onboarding->completed_by_id ?: $actor['id'],
-            'completed_by_name' => $onboarding->completed_by_name ?: $actor['name'],
-            'progress_percent' => 100,
-            'last_saved_at' => now(),
-            'last_saved_by_type' => $actor['type'],
-            'last_saved_by_id' => $actor['id'],
-            'last_saved_by_name' => $actor['name'],
-        ]);
+            if (! $locked->tenancy_id) {
+                $property = $locked->property;
+                if (! $property) {
+                    throw ValidationException::withMessages([
+                        'property_id' => 'Select a property before submitting onboarding.',
+                    ]);
+                }
 
-        return $onboarding->refresh()->load(['submissions.document', 'tenancy.property', 'tenancy.room']);
+                $tenancy = $this->tenancyService->assign(
+                    $property,
+                    $tenant,
+                    $locked->move_in_on?->toDateString() ?? now()->toDateString(),
+                    $locked->room,
+                    (int) $locked->visits_per_week,
+                );
+
+                $this->onboardingRepository->update($locked, [
+                    'tenancy_id' => $tenancy->id,
+                ]);
+                $locked->refresh();
+            }
+
+            if (! $locked->isCompleted()) {
+                $actor = OnboardingActor::current();
+                $this->onboardingRepository->update($locked, [
+                    'status' => OnboardingStatus::Completed->value,
+                    'completed_at' => $locked->completed_at ?? now(),
+                    'completed_by_type' => $locked->completed_by_type ?: $actor['type'],
+                    'completed_by_id' => $locked->completed_by_id ?: $actor['id'],
+                    'completed_by_name' => $locked->completed_by_name ?: $actor['name'],
+                    'progress_percent' => 100,
+                    'last_saved_at' => now(),
+                    'last_saved_by_type' => $actor['type'],
+                    'last_saved_by_id' => $actor['id'],
+                    'last_saved_by_name' => $actor['name'],
+                ]);
+            }
+
+            return $locked->refresh()->load($this->placementRelations());
+        });
     }
 
     /**
@@ -345,7 +452,7 @@ class TenantOnboardingService
         DB::transaction(function () use ($tenant, $onboarding, $code, $fields, $attachments, $input) {
             $locked = $this->onboardingRepository->lock((int) $onboarding->id);
             $this->assertLockVersion($locked, $input['lock_version'] ?? null);
-            $locked->load(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant']);
+            $locked->load($this->placementRelations());
 
             $this->persistDocument($tenant, $locked, $code, $fields, $attachments, false);
 
@@ -361,7 +468,7 @@ class TenantOnboardingService
 
         return DB::transaction(function () use ($tenant, $document, $onboarding, $code, $fields, $attachments) {
             $locked = $this->onboardingRepository->lock((int) $onboarding->id);
-            $locked->load(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant']);
+            $locked->load($this->placementRelations());
 
             $this->persistDocument($tenant, $locked, $code, $fields, $attachments, true, $document);
             $this->refreshProgress($locked->refresh()->load('submissions.document'));
@@ -809,8 +916,8 @@ class TenantOnboardingService
             $resolved = $this->documentGenerationService->resolveFields(
                 $template,
                 $tenant,
-                $onboarding->tenancy?->property,
-                $onboarding->tenancy,
+                $onboarding->placementProperty(),
+                $onboarding->placementTenancy(),
             );
             $values = $this->applyTenantPrefill($resolved['values'], $resolved['meta'], $tenant);
             $meta = $resolved['meta'];
@@ -1124,18 +1231,30 @@ class TenantOnboardingService
             || $submission->applicability === OnboardingApplicability::PendingDecision->value;
     }
 
-    private function requireCurrentTenancy(Tenant $tenant): Tenancy
+    private function requirePlacement(TenantOnboarding $onboarding): void
     {
-        $tenant->loadMissing(['currentTenancy.property', 'currentTenancy.room']);
-        $tenancy = $tenant->currentTenancy;
+        $onboarding->loadMissing(['tenancy.property', 'tenancy.room', 'property', 'room']);
 
-        if (! $tenancy) {
+        if ($onboarding->placementProperty() === null) {
             throw ValidationException::withMessages([
-                'tenant' => 'Assign a property before starting onboarding.',
+                'tenant' => 'Choose a property and start Onboard to property before continuing.',
             ]);
         }
+    }
 
-        return $tenancy;
+    /**
+     * @return list<string>
+     */
+    private function placementRelations(): array
+    {
+        return [
+            'submissions.document',
+            'tenancy.property',
+            'tenancy.room',
+            'property',
+            'room',
+            'tenant',
+        ];
     }
 
     private function assertOwned(Tenant $tenant, TenantOnboarding $onboarding): void

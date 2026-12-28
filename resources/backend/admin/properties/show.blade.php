@@ -96,6 +96,8 @@
                                                                     <span class="lms-person__email">{{ $tenancy->tenant->email }}</span>
                                                                 </div>
                                                             </div>
+                                                        @elseif ($room->pendingOnboarding)
+                                                            <span class="lms-badge lms-badge--warning"><span class="lms-badge__dot"></span>Onboarding</span>
                                                         @else
                                                             <span class="lms-badge lms-badge--muted"><span class="lms-badge__dot"></span>Vacant</span>
                                                         @endif
@@ -107,8 +109,16 @@
                                                                 <i class="iconify" data-icon="bx:bx-show"></i>
                                                                 <span>View</span>
                                                             </a>
+                                                        @elseif ($room->pendingOnboarding)
+                                                            <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $room->pendingOnboarding->tenant_id, 'step' => $room->pendingOnboarding->current_step]) }}" class="lms-action-btn lms-action-btn--edit" title="Continue Onboarding">
+                                                                <i class="iconify" data-icon="bx:bx-play-circle"></i>
+                                                                <span>Continue Onboarding</span>
+                                                            </a>
                                                         @else
-                                                            —
+                                                            <a href="{{ panel_route('properties.edit', ['property' => $property, 'tab' => 'rooms']) }}#room-{{ $room->id }}" class="lms-action-btn lms-action-btn--edit" title="Onboard tenant">
+                                                                <i class="iconify" data-icon="bx:bx-user-plus"></i>
+                                                                <span>Onboard tenant</span>
+                                                            </a>
                                                         @endif
                                                     </td>
                                                 </tr>
@@ -151,12 +161,25 @@
                                     </dd>
                                 </div>
                             </dl>
+                        @elseif ($property->pendingOnboarding)
+                            <div class="lms-occupancy-strip lms-occupancy-strip--vacant">
+                                <div class="lms-occupancy-strip__identity">
+                                    <span class="lms-occupancy-strip__icon"><i class="iconify" data-icon="bx:bx-id-card"></i></span>
+                                    <div>
+                                        <p class="lms-occupancy-strip__label">Onboarding in progress</p>
+                                        <p class="lms-occupancy-strip__title">{{ $property->pendingOnboarding->tenant?->full_name ?? 'Tenant' }}</p>
+                                        <p class="lms-occupancy-strip__meta">RH1–RH22 is underway. The tenant is allocated when onboarding is submitted.</p>
+                                    </div>
+                                </div>
+                                <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $property->pendingOnboarding->tenant_id, 'step' => $property->pendingOnboarding->current_step]) }}" class="btn btn-primary">Continue Onboarding</a>
+                            </div>
                         @else
                             <div class="lms-record-empty">
                                 <span class="lms-record-empty__icon"><i class="iconify" data-icon="bx:bx-home-alt"></i></span>
                                 <div>
                                     <p class="lms-record-empty__title">Vacant</p>
                                     <p class="lms-record-empty__text">No one is currently living at this property.</p>
+                                    <a href="{{ panel_route('properties.edit', ['property' => $property, 'tab' => 'current']) }}" class="btn btn-primary mt-2">Onboard tenant</a>
                                 </div>
                             </div>
                         @endif

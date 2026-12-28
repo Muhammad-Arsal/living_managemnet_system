@@ -9,6 +9,7 @@ use App\Models\Property;
 use App\Models\PropertyImage;
 use App\Repositories\Contracts\PropertyRepositoryInterface;
 use App\Repositories\Contracts\TenancyRepositoryInterface;
+use App\Repositories\Contracts\TenantOnboardingRepositoryInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +20,7 @@ class PropertyService
     public function __construct(
         private readonly PropertyRepositoryInterface $propertyRepository,
         private readonly TenancyRepositoryInterface $tenancyRepository,
+        private readonly TenantOnboardingRepositoryInterface $onboardingRepository,
         private readonly DocumentService $documentService,
         private readonly RoomService $roomService,
         private readonly PropertyDraftUploadService $draftUploads,
@@ -123,6 +125,12 @@ class PropertyService
             ]);
         }
 
+        if ($this->onboardingRepository->hasActiveForProperty((int) $property->id)) {
+            throw ValidationException::withMessages([
+                'property' => 'This property has onboarding in progress and cannot be deleted.',
+            ]);
+        }
+
         DB::transaction(function () use ($property) {
             $property->load(['images', 'documents', 'rooms', 'maintenanceJobs']);
 
@@ -189,6 +197,12 @@ class PropertyService
         if ($this->tenancyRepository->hasOpenForProperty($property)) {
             throw ValidationException::withMessages([
                 'rental_mode' => 'End all current tenancies before changing rental mode.',
+            ]);
+        }
+
+        if ($this->onboardingRepository->hasActiveForProperty((int) $property->id)) {
+            throw ValidationException::withMessages([
+                'rental_mode' => 'Finish onboarding in progress before changing rental mode.',
             ]);
         }
 

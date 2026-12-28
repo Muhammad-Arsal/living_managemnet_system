@@ -57,6 +57,12 @@ class StoreTenantRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return $this->documentAttributes();
+        return array_merge($this->documentAttributes(), [
+            'first_name' => 'first name',
+            'last_name' => 'last name',
+            'mobile_number' => 'mobile number',
+            'date_of_birth' => 'date of birth',
+            'national_insurance_number' => 'National Insurance number',
+        ]);
     }
 }

@@ -71,25 +71,36 @@
                         <div class="lms-record__section-head">
                             <h6>Onboarding</h6>
                         </div>
-                        @if ($tenant->canStartOnboarding())
+                        @if ($tenant->currentOnboarding())
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                                 <div>
                                     <p class="mb-1">{{ $tenant->onboardingStatus()->label() }}
-                                        @if ($tenant->currentOnboarding())
-                                            · {{ $tenant->currentOnboarding()->progress_percent }}%
-                                            @if ($tenant->currentOnboarding()->last_saved_at)
-                                                · last saved {{ $tenant->currentOnboarding()->last_saved_at->format('d M Y H:i') }}
-                                            @endif
+                                        · {{ $tenant->currentOnboarding()->progress_percent }}%
+                                        @if ($tenant->currentOnboarding()->last_saved_at)
+                                            · last saved {{ $tenant->currentOnboarding()->last_saved_at->format('d M Y H:i') }}
                                         @endif
                                     </p>
-                                    <p class="text-muted small mb-0">Onboarding is linked to the current property assignment.</p>
+                                    <p class="text-muted small mb-0">
+                                        {{ $tenant->currentOnboarding()->placementLabel() }}
+                                        @unless ($tenant->isCurrent())
+                                            · tenant is allocated when onboarding is submitted
+                                        @endunless
+                                    </p>
                                 </div>
                                 <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $tenant->currentOnboarding()?->current_step ?? 1]) }}" class="btn btn-primary">
                                     {{ $tenant->onboardingStatus()->actionLabel() }}
                                 </a>
                             </div>
+                        @elseif ($tenant->canOnboardToProperty())
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <p class="text-muted mb-0">Choose a property, complete RH1–RH22, then submit to allocate the tenant.</p>
+                                <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary">Onboard to property</a>
+                            </div>
                         @else
-                            <p class="text-muted mb-0">Assign a property before onboarding can begin.</p>
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <p class="text-muted mb-0">This tenant is allocated. Complete any outstanding onboarding documents.</p>
+                                <a href="{{ panel_route('tenants.onboarding.show', $tenant) }}" class="btn btn-primary">Onboard Tenant</a>
+                            </div>
                         @endif
                     </section>
 
@@ -129,12 +140,27 @@
                                     </dd>
                                 </div>
                             </dl>
+                        @elseif ($tenant->currentOnboarding()?->placementProperty())
+                            <div class="lms-occupancy-strip lms-occupancy-strip--vacant">
+                                <div class="lms-occupancy-strip__identity">
+                                    <span class="lms-occupancy-strip__icon"><i class="iconify" data-icon="bx:bx-building-house"></i></span>
+                                    <div>
+                                        <p class="lms-occupancy-strip__label">Onboarding placement</p>
+                                        <p class="lms-occupancy-strip__title">{{ $tenant->currentOnboarding()->placementLabel() }}</p>
+                                        <p class="lms-occupancy-strip__meta">
+                                            Move-in {{ $tenant->currentOnboarding()->move_in_on?->format('d M Y') ?? '—' }}
+                                            · allocated when onboarding is submitted
+                                        </p>
+                                    </div>
+                                </div>
+                                <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $tenant->currentOnboarding()->current_step]) }}" class="btn btn-primary">Continue Onboarding</a>
+                            </div>
                         @else
                             <div class="lms-record-empty">
                                 <span class="lms-record-empty__icon"><i class="iconify" data-icon="bx:bx-home-alt"></i></span>
                                 <div>
                                     <p class="lms-record-empty__title">No current property</p>
-                                    <p class="lms-record-empty__text">This tenant has no active tenancy.</p>
+                                    <p class="lms-record-empty__text">Onboard this tenant to a property to allocate them.</p>
                                 </div>
                             </div>
                         @endif

@@ -41,6 +41,14 @@ class Room extends Model implements Auditable
         return $this->hasOne(Tenancy::class)->whereNull('ended_on');
     }
 
+    public function pendingOnboarding(): HasOne
+    {
+        return $this->hasOne(TenantOnboarding::class)
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', \App\Enums\OnboardingStatus::Completed->value)
+            ->latestOfMany();
+    }
+
     public function isOccupied(): bool
     {
         if ($this->relationLoaded('currentTenancy')) {

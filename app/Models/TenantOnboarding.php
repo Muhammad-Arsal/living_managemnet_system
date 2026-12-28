@@ -16,6 +16,10 @@ class TenantOnboarding extends Model implements Auditable
     protected $fillable = [
         'tenant_id',
         'tenancy_id',
+        'property_id',
+        'room_id',
+        'move_in_on',
+        'visits_per_week',
         'status',
         'current_step',
         'progress_percent',
@@ -44,6 +48,8 @@ class TenantOnboarding extends Model implements Auditable
             'current_step' => 'integer',
             'progress_percent' => 'integer',
             'completed_steps' => 'array',
+            'move_in_on' => 'date',
+            'visits_per_week' => 'integer',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
             'last_saved_at' => 'datetime',
@@ -59,6 +65,70 @@ class TenantOnboarding extends Model implements Auditable
     public function tenancy(): BelongsTo
     {
         return $this->belongsTo(Tenancy::class);
+    }
+
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
+
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(Room::class);
+    }
+
+    public function isAllocated(): bool
+    {
+        return $this->tenancy_id !== null;
+    }
+
+    public function placementProperty(): ?Property
+    {
+        return $this->tenancy?->property ?? $this->property;
+    }
+
+    public function placementRoom(): ?Room
+    {
+        return $this->tenancy?->room ?? $this->room;
+    }
+
+    public function placementTenancy(): ?Tenancy
+    {
+        if ($this->tenancy) {
+            return $this->tenancy;
+        }
+
+        if (! $this->property_id) {
+            return null;
+        }
+
+        $tenancy = new Tenancy([
+            'tenant_id' => $this->tenant_id,
+            'property_id' => $this->property_id,
+            'room_id' => $this->room_id,
+            'started_on' => $this->move_in_on,
+            'visits_per_week' => $this->visits_per_week,
+        ]);
+        $tenancy->setRelation('property', $this->placementProperty());
+        $tenancy->setRelation('room', $this->placementRoom());
+
+        return $tenancy;
+    }
+
+    public function placementLabel(): string
+    {
+        $property = $this->placementProperty();
+        $room = $this->placementRoom();
+
+        if (! $property) {
+            return 'Property not selected';
+        }
+
+        if ($room) {
+            return $property->name.' · '.$room->name;
+        }
+
+        return $property->name.' · Whole property';
     }
 
     public function submissions(): HasMany

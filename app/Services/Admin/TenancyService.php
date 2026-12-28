@@ -41,7 +41,7 @@ class TenancyService
 
         if ($this->tenancyRepository->propertyHasOverlap($property, $startedOn)) {
             throw ValidationException::withMessages([
-                'started_on' => 'The start date overlaps a previous tenancy on this property.',
+                'started_on' => 'Move-in date overlaps a previous tenancy on this property.',
             ]);
         }
 
@@ -95,7 +95,7 @@ class TenancyService
 
         if ($this->tenancyRepository->roomHasOverlap($room, $startedOn)) {
             throw ValidationException::withMessages([
-                'started_on' => 'The start date overlaps a previous tenancy on this room.',
+                'started_on' => 'Move-in date overlaps a previous tenancy on this room.',
             ]);
         }
 
@@ -128,7 +128,7 @@ class TenancyService
         if ($property->isPerRoom()) {
             if ($room === null) {
                 throw ValidationException::withMessages([
-                    'room_id' => 'A room is required for per-room properties.',
+                    'room_id' => 'Room is required.',
                 ]);
             }
 
@@ -137,11 +137,64 @@ class TenancyService
 
         if ($room !== null) {
             throw ValidationException::withMessages([
-                'room_id' => 'Rooms cannot be assigned on whole-house properties.',
+                'room_id' => 'This property is rented as a whole, so a room is not used.',
             ]);
         }
 
         return $this->assignWhole($property, $tenant, $startedOn, $visitsPerWeek);
+    }
+
+    public function assertCanAssign(Property $property, Tenant $tenant, string $startedOn, ?Room $room = null, int $visitsPerWeek = 0): void
+    {
+        $this->assertVisitsPerWeek($visitsPerWeek);
+        $this->assertTenantAvailable($tenant);
+        $this->assertTenantDateOk($tenant, $startedOn);
+
+        if ($property->isPerRoom()) {
+            if ($room === null) {
+                throw ValidationException::withMessages([
+                    'room_id' => 'Room is required.',
+                ]);
+            }
+
+            if ((int) $room->property_id !== (int) $property->id) {
+                throw ValidationException::withMessages([
+                    'room_id' => 'Choose a room that belongs to this property.',
+                ]);
+            }
+
+            if ($this->tenancyRepository->currentForRoom($room)) {
+                throw ValidationException::withMessages([
+                    'room_id' => 'This room already has a current tenant. End that tenancy first.',
+                ]);
+            }
+
+            if ($this->tenancyRepository->roomHasOverlap($room, $startedOn)) {
+                throw ValidationException::withMessages([
+                    'started_on' => 'Move-in date overlaps a previous tenancy on this room.',
+                ]);
+            }
+
+            return;
+        }
+
+        if ($room !== null) {
+            throw ValidationException::withMessages([
+                'room_id' => 'This property is rented as a whole, so a room is not used.',
+            ]);
+        }
+
+        if ($this->tenancyRepository->currentForProperty($property)) {
+            throw ValidationException::withMessages([
+                'property_id' => 'This property already has a current tenant. End that tenancy first.',
+            ]);
+        }
+
+        if ($this->tenancyRepository->propertyHasOverlap($property, $startedOn)) {
+            throw ValidationException::withMessages([
+                'started_on' => 'Move-in date overlaps a previous tenancy on this property.',
+            ]);
+        }
     }
 
     public function updateVisitsPerWeek(Tenancy $tenancy, int $visitsPerWeek): Tenancy
@@ -174,7 +227,7 @@ class TenancyService
     {
         if ($property->rental_mode !== RentalMode::Whole) {
             throw ValidationException::withMessages([
-                'ended_on' => 'End room tenancies individually for per-room properties.',
+                'ended_on' => 'End each room tenancy separately on this property.',
             ]);
         }
 
@@ -255,7 +308,7 @@ class TenancyService
     {
         if ($this->tenancyRepository->tenantHasOverlap($tenant, $startedOn)) {
             throw ValidationException::withMessages([
-                'started_on' => 'The start date overlaps a previous tenancy for this tenant.',
+                'started_on' => 'Move-in date overlaps a previous tenancy for this tenant.',
             ]);
         }
     }

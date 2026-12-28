@@ -28,7 +28,7 @@ class TenantOnboardingController extends Controller
             $onboarding = $this->onboardingService->startOrResume($tenant);
         } catch (ValidationException $exception) {
             return redirect()
-                ->route($this->panelRouteName('tenants.show'), $tenant)
+                ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'current'])
                 ->with('error', $exception->validator->errors()->first());
         }
 
@@ -44,7 +44,7 @@ class TenantOnboardingController extends Controller
             $onboarding = $this->onboardingService->startOrResume($tenant);
         } catch (ValidationException $exception) {
             return redirect()
-                ->route($this->panelRouteName('tenants.show'), $tenant)
+                ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'current'])
                 ->with('error', $exception->validator->errors()->first());
         }
 
@@ -141,7 +141,7 @@ class TenantOnboardingController extends Controller
             }
         }
 
-        $onboarding->load(['submissions.document', 'tenancy.property', 'tenancy.room']);
+        $onboarding->load(['submissions.document', 'tenancy.property', 'tenancy.room', 'property', 'room']);
 
         return view('backend::admin.tenants.onboarding.complete', [
             'tenant' => $tenant,

@@ -13,16 +13,87 @@ class TenantOnboardingRepository implements TenantOnboardingRepositoryInterface
     public function findForTenancy(int $tenantId, int $tenancyId): ?TenantOnboarding
     {
         return TenantOnboarding::query()
-            ->with(['submissions.document', 'tenancy.property', 'tenancy.room'])
+            ->with($this->relations())
             ->where('tenant_id', $tenantId)
             ->where('tenancy_id', $tenancyId)
             ->first();
     }
 
+    public function findActiveForTenant(int $tenantId): ?TenantOnboarding
+    {
+        return TenantOnboarding::query()
+            ->with($this->relations())
+            ->where('tenant_id', $tenantId)
+            ->where('status', '!=', 'completed')
+            ->where(function ($query) {
+                $query->whereNull('tenancy_id')
+                    ->orWhereHas('tenancy', fn ($tenancy) => $tenancy->whereNull('ended_on'));
+            })
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    public function findActiveForPlacement(int $propertyId, ?int $roomId): ?TenantOnboarding
+    {
+        return TenantOnboarding::query()
+            ->with($this->relations())
+            ->where('property_id', $propertyId)
+            ->where('status', '!=', 'completed')
+            ->whereNull('tenancy_id')
+            ->when(
+                $roomId === null,
+                fn ($query) => $query->whereNull('room_id'),
+                fn ($query) => $query->where('room_id', $roomId),
+            )
+            ->first();
+    }
+
+    public function reservedRoomIds(): array
+    {
+        return TenantOnboarding::query()
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', 'completed')
+            ->whereNotNull('room_id')
+            ->pluck('room_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    public function reservedWholePropertyIds(): array
+    {
+        return TenantOnboarding::query()
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', 'completed')
+            ->whereNull('room_id')
+            ->whereNotNull('property_id')
+            ->pluck('property_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    public function reservedTenantIds(): array
+    {
+        return TenantOnboarding::query()
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', 'completed')
+            ->pluck('tenant_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    public function hasActiveForProperty(int $propertyId): bool
+    {
+        return TenantOnboarding::query()
+            ->where('property_id', $propertyId)
+            ->whereNull('tenancy_id')
+            ->where('status', '!=', 'completed')
+            ->exists();
+    }
+
     public function findForTenantOrFail(Tenant $tenant, int $onboardingId): TenantOnboarding
     {
         return TenantOnboarding::query()
-            ->with(['submissions.document', 'tenancy.property', 'tenancy.room', 'tenant'])
+            ->with($this->relations())
             ->where('tenant_id', $tenant->id)
             ->whereKey($onboardingId)
             ->firstOrFail();
@@ -68,35 +139,51 @@ class TenantOnboardingRepository implements TenantOnboardingRepositoryInterface
     public function submissionByDocumentId(int $documentId): ?OnboardingDocumentSubmission
     {
         return OnboardingDocumentSubmission::query()
-            ->with(['onboarding.tenant', 'onboarding.tenancy.property', 'onboarding.tenancy.room', 'document'])
+            ->with(['onboarding.tenant', 'onboarding.tenancy.property', 'onboarding.tenancy.room', 'onboarding.property', 'onboarding.room', 'document'])
             ->where('document_id', $documentId)
             ->first();
     }
 
     public function submissionForTenant(Tenant $tenant, string $code): ?OnboardingDocumentSubmission
     {
-        $tenancyId = $tenant->currentTenancy()->value('id');
+        $onboarding = $this->findActiveForTenant((int) $tenant->id)
+            ?? ($tenant->currentTenancy
+                ? $this->findForTenancy((int) $tenant->id, (int) $tenant->currentTenancy->id)
+                : null);
 
-        if (! $tenancyId) {
+        if (! $onboarding) {
             return null;
         }
 
         return OnboardingDocumentSubmission::query()
             ->with(['onboarding'])
             ->where('document_code', $code)
-            ->whereHas('onboarding', function ($query) use ($tenant, $tenancyId): void {
-                $query->where('tenant_id', $tenant->id)->where('tenancy_id', $tenancyId);
-            })
+            ->where('tenant_onboarding_id', $onboarding->id)
             ->first();
     }
 
     public function historyForTenant(Tenant $tenant): Collection
     {
         return TenantOnboarding::query()
-            ->with(['tenancy.property', 'tenancy.room'])
+            ->with(['tenancy.property', 'tenancy.room', 'property', 'room'])
             ->where('tenant_id', $tenant->id)
             ->orderByDesc('started_at')
             ->orderByDesc('id')
             ->get();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function relations(): array
+    {
+        return [
+            'submissions.document',
+            'tenancy.property',
+            'tenancy.room',
+            'property',
+            'room',
+            'tenant',
+        ];
     }
 }

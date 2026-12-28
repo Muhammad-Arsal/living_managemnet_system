@@ -12,7 +12,11 @@ return new class extends Migration
         Schema::create('tenant_onboardings', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tenant_id')->constrained('tenants')->cascadeOnDelete();
-            $table->foreignId('tenancy_id')->constrained('tenancies')->cascadeOnDelete();
+            $table->foreignId('tenancy_id')->nullable()->constrained('tenancies')->nullOnDelete();
+            $table->foreignId('property_id')->nullable()->constrained('properties')->nullOnDelete();
+            $table->foreignId('room_id')->nullable()->constrained('rooms')->nullOnDelete();
+            $table->date('move_in_on')->nullable();
+            $table->unsignedTinyInteger('visits_per_week')->default(0);
             $table->string('status', 32)->default('in_progress');
             $table->unsignedTinyInteger('current_step')->default(1);
             $table->unsignedTinyInteger('progress_percent')->default(0);
@@ -37,6 +41,8 @@ return new class extends Migration
             $table->unique(['tenant_id', 'tenancy_id']);
             $table->index(['tenant_id', 'status']);
             $table->index('tenancy_id');
+            $table->index(['property_id', 'status']);
+            $table->index(['room_id', 'status']);
         });
         }
 

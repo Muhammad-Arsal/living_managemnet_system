@@ -10,7 +10,7 @@
                     <div class="lms-page-header__copy">
                         <p class="lms-page-header__eyebrow">Occupancy</p>
                         <h5 class="lms-page-header__title">Tenants</h5>
-                        <p class="lms-page-header__subtitle">Looking tenants are waiting to be housed. Assigning a property sets Current; ending a tenancy sets Past.</p>
+                        <p class="lms-page-header__subtitle">Looking tenants are waiting to be housed. Onboard to property completes RH1–RH22, then allocates the tenant. Ending a tenancy sets Past.</p>
                     </div>
                     <a href="{{ panel_route('tenants.create') }}" class="btn btn-primary lms-btn-add">
                         <i class="iconify" data-icon="bx:bx-plus"></i>
@@ -89,24 +89,30 @@
                                                 @include('backend::partials.onboarding-status-badge', ['tenant' => $tenant])
                                             </td>
                                             <td class="d-none d-lg-table-cell">
-                                                {{ $tenant->currentTenancy?->property?->name ?? '—' }}
+                                                {{ $tenant->currentTenancy?->property?->name ?? $tenant->currentOnboarding()?->placementProperty()?->name ?? '—' }}
                                             </td>
                                             <td class="text-end">
                                                 <div class="lms-actions justify-content-end">
-                                                    @if ($tenant->canStartOnboarding())
+                                                    @if ($tenant->currentOnboarding())
                                                         <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $tenant->currentOnboarding()?->current_step ?? 1]) }}"
                                                             class="lms-action-btn lms-action-btn--edit"
                                                             title="{{ $tenant->onboardingStatus()->actionLabel() }}">
                                                             <i class="iconify" data-icon="bx:bx-id-card"></i>
                                                             <span>{{ $tenant->onboardingStatus()->actionLabel() }}</span>
                                                         </a>
-                                                    @endif
-                                                    @if (! $tenant->isCurrent())
+                                                    @elseif ($tenant->canOnboardToProperty())
                                                         <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}"
                                                             class="lms-action-btn lms-action-btn--edit"
-                                                            title="Assign property">
+                                                            title="Onboard to property">
                                                             <i class="iconify" data-icon="bx:bx-home-smile"></i>
-                                                            <span>Assign</span>
+                                                            <span>Onboard to property</span>
+                                                        </a>
+                                                    @elseif ($tenant->isCurrent())
+                                                        <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => 1]) }}"
+                                                            class="lms-action-btn lms-action-btn--edit"
+                                                            title="Onboard Tenant">
+                                                            <i class="iconify" data-icon="bx:bx-id-card"></i>
+                                                            <span>Onboard Tenant</span>
                                                         </a>
                                                     @endif
                                                     <a href="{{ panel_route('tenants.show', $tenant) }}" class="lms-action-btn lms-action-btn--view">

@@ -10,6 +10,7 @@ use App\Models\Room;
 use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Services\Admin\OneTimeFormTokenService;
+use App\Services\Admin\TenancyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -84,19 +85,8 @@ class RoomTenancyTest extends TestCase
         $first = $this->createTenant(['email' => 'one@example.com', 'mobile_number' => '07111111111']);
         $second = $this->createTenant(['email' => 'two@example.com', 'mobile_number' => '07222222222']);
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.rooms.tenancies.store', [$property, $rooms[0]]), [
-                'tenant_id' => $first->id,
-                'started_on' => '2026-01-01',
-            ])
-            ->assertRedirect();
-
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.rooms.tenancies.store', [$property, $rooms[1]]), [
-                'tenant_id' => $second->id,
-                'started_on' => '2026-01-02',
-            ])
-            ->assertRedirect();
+        $this->allocate($first, $property, $rooms[0], '2026-01-01');
+        $this->allocate($second, $property, $rooms[1], '2026-01-02');
 
         $this->assertSame(2, Tenancy::query()->whereNull('ended_on')->count());
         $this->assertTrue($property->fresh()->isOccupied());
@@ -129,7 +119,8 @@ class RoomTenancyTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasErrors('tenant_id');
 
-        $this->assertSame(1, Tenancy::query()->whereNull('ended_on')->count());
+        $this->assertSame(0, Tenancy::query()->whereNull('ended_on')->count());
+        $this->assertDatabaseCount('tenant_onboardings', 1);
     }
 
     public function test_second_tenant_cannot_take_occupied_room(): void
@@ -153,6 +144,8 @@ class RoomTenancyTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHasErrors('room_id');
+
+        $this->assertDatabaseCount('tenancies', 0);
     }
 
     public function test_cannot_assign_whole_tenancy_on_per_room_property(): void
@@ -167,7 +160,7 @@ class RoomTenancyTest extends TestCase
                 'started_on' => '2026-01-01',
             ])
             ->assertRedirect()
-            ->assertSessionHasErrors('tenant_id');
+            ->assertSessionHasErrors('room_id');
     }
 
     public function test_cannot_assign_room_tenancy_on_whole_property(): void
@@ -195,11 +188,7 @@ class RoomTenancyTest extends TestCase
         $property = $this->createProperty();
         $tenant = $this->createTenant();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.tenancies.store', $property), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ]);
+        $this->allocate($tenant, $property);
 
         $this->actingAs($this->admin, 'admin')
             ->from(route('admin.properties.edit', $property))
@@ -219,11 +208,7 @@ class RoomTenancyTest extends TestCase
         $room = $property->rooms->first();
         $tenant = $this->createTenant();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.rooms.tenancies.store', [$property, $room]), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ]);
+        $this->allocate($tenant, $property, $room);
 
         $this->actingAs($this->admin, 'admin')
             ->put(route('admin.properties.rooms.tenancies.end', [$property, $room]), [
@@ -263,11 +248,7 @@ class RoomTenancyTest extends TestCase
         $other = $property->rooms->last();
         $tenant = $this->createTenant();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.rooms.tenancies.store', [$property, $room]), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ]);
+        $this->allocate($tenant, $property, $room);
 
         $this->actingAs($this->admin, 'admin')
             ->from(route('admin.properties.edit', $property))
@@ -296,11 +277,7 @@ class RoomTenancyTest extends TestCase
         $first = $this->createTenant(['email' => 'one@example.com', 'mobile_number' => '07111111111']);
         $second = $this->createTenant(['email' => 'two@example.com', 'mobile_number' => '07222222222']);
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.rooms.tenancies.store', [$property, $room]), [
-                'tenant_id' => $first->id,
-                'started_on' => '2026-01-01',
-            ]);
+        $this->allocate($first, $property, $room, '2026-01-01');
 
         $this->actingAs($this->admin, 'admin')
             ->put(route('admin.properties.rooms.tenancies.end', [$property, $room]), [
@@ -330,7 +307,18 @@ class RoomTenancyTest extends TestCase
                 'started_on' => '2026-01-01',
             ])
             ->assertRedirect()
-            ->assertSessionHasErrors('room_id');
+            ->assertSessionHasErrors(['room_id' => 'Room is required.']);
+
+        $this->actingAs($this->admin, 'admin')
+            ->from(route('admin.tenants.edit', $tenant))
+            ->followingRedirects()
+            ->post(route('admin.tenants.tenancies.store', $tenant), [
+                'property_id' => $property->id,
+                'room_id' => $room->id,
+            ])
+            ->assertOk()
+            ->assertSee('Move-in date is required.')
+            ->assertDontSee('started on');
 
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.tenants.tenancies.store', $tenant), [
@@ -338,13 +326,14 @@ class RoomTenancyTest extends TestCase
                 'room_id' => $room->id,
                 'started_on' => '2026-01-01',
             ])
-            ->assertRedirect(route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'current']))
+            ->assertRedirect(route('admin.tenants.onboarding.show', ['tenant' => $tenant, 'step' => 1]))
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('tenancies', [
+        $this->assertDatabaseCount('tenancies', 0);
+        $this->assertDatabaseHas('tenant_onboardings', [
             'tenant_id' => $tenant->id,
             'room_id' => $room->id,
-            'ended_on' => null,
+            'tenancy_id' => null,
         ]);
     }
 
@@ -353,16 +342,30 @@ class RoomTenancyTest extends TestCase
         $property = $this->createPerRoomProperty();
         $tenant = $this->createTenant();
 
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.properties.rooms.tenancies.store', [$property, $property->rooms->first()]), [
-                'tenant_id' => $tenant->id,
-                'started_on' => '2026-01-01',
-            ]);
+        $this->allocate($tenant, $property, $property->rooms->first());
 
         $property->refresh()->load('rooms.currentTenancy');
         $this->assertTrue($property->isPartiallyOccupied());
         $this->assertSame('Partially occupied', $property->occupancyLabel());
         $this->assertSame('1 of 2 rooms occupied', $property->occupancySummary());
+    }
+
+    public function test_vacant_rooms_show_onboard_tenant(): void
+    {
+        $property = $this->createPerRoomProperty();
+        $this->createTenant();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.properties.show', $property))
+            ->assertOk()
+            ->assertSee('Onboard tenant')
+            ->assertDontSee('Assign tenant');
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.properties.edit', ['property' => $property, 'tab' => 'rooms']))
+            ->assertOk()
+            ->assertSee('Onboard tenant')
+            ->assertSee('Move-in date');
     }
 
     /**
@@ -420,6 +423,11 @@ class RoomTenancyTest extends TestCase
             'mobile_number' => '07123456789',
             'email' => 'jane.tenant@example.com',
         ], $overrides));
+    }
+
+    private function allocate(Tenant $tenant, Property $property, ?Room $room = null, string $startedOn = '2026-01-01'): void
+    {
+        app(TenancyService::class)->assign($property, $tenant, $startedOn, $room);
     }
 
     private function makeAdmin(): Admin
