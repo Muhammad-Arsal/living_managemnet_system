@@ -212,8 +212,8 @@ return [
 
     /*
      | Signature lines that exist on the original documents. Onboarding applies
-     | the tenant's uploaded signature image to tenant lines instead of asking
-     | staff to draw a signature.
+     | the tenant's saved signature (uploaded or signed on screen) to tenant
+     | lines, so it is given once and never repeated per form.
      */
     'signatures' => [
         'RH1' => [

@@ -4045,38 +4045,204 @@ a.lms-segmented__btn:hover {
   padding: 0.85rem 1rem;
 }
 
-.lms-signature-pad {
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  border-radius: 0.75rem;
-  background: #fff;
-  padding: 0.75rem;
-}
-
-.lms-signature-pad.is-invalid {
-  border-color: #dc2626;
-}
-
-.lms-signature-pad canvas {
-  display: block;
-  width: 100%;
-  height: 140px;
-  border: 1px dashed rgba(15, 23, 42, 0.18);
-  border-radius: 0.5rem;
-  background:
-    linear-gradient(to bottom, transparent 72%, rgba(15, 23, 42, 0.08) 72%, rgba(15, 23, 42, 0.08) 73%, transparent 73%),
-    #f8fafc;
-  touch-action: none;
-  cursor: crosshair;
-}
-
-.lms-signature-pad__actions {
+.lms-sign__summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin-top: 0.65rem;
 }
 
+.lms-sign__result,
+.lms-sign-option__image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 4.5rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 0.6rem;
+  background: #fff;
+}
+
+.lms-sign__result {
+  max-width: 14rem;
+}
+
+.lms-sign__result img,
+.lms-sign-option__image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.lms-sign__auto {
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+.lms-sign__stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.lms-sign__tools,
+.lms-sign__sizes,
+.lms-sign__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lms-sign__tools {
+  justify-content: space-between;
+}
+
+.lms-sign__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lms-sign__area {
+  position: relative;
+  height: var(--lms-sign-height, 220px);
+  border: 1px dashed rgba(15, 23, 42, 0.28);
+  border-radius: 0.5rem;
+  background: #fff;
+  overflow: hidden;
+}
+
+.lms-sign__area::after {
+  content: "";
+  position: absolute;
+  right: 5%;
+  bottom: 24%;
+  left: 5%;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.12);
+  pointer-events: none;
+}
+
+.lms-sign__area canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.lms-sign__hint {
+  position: absolute;
+  bottom: calc(24% + 0.35rem);
+  left: 5%;
+  color: #64748b;
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+
+.lms-sign__handle {
+  height: 1.5rem;
+  margin: -0.4rem 0;
+  background: radial-gradient(circle, #94a3b8, #94a3b8) center / 3.5rem 0.3rem no-repeat;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.lms-sign__error,
+.lms-sign-panel__message {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
+.lms-sign__actions [data-stage="done"] {
+  margin-left: auto;
+}
+
+.lms-sign__stage .lms-filter-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+
+.lms-sign__stage.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  border: 0;
+  border-radius: 0;
+}
+
+.lms-sign__stage.is-full .lms-sign__area {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+.lms-sign__stage.is-full .lms-sign__handle,
+.lms-sign__stage.is-full [data-stage="smaller"],
+.lms-sign__stage.is-full [data-stage="bigger"] {
+  display: none;
+}
+
+html.lms-sign-open {
+  overflow: hidden;
+}
+
+.lms-sign-panel {
+  margin-bottom: 1rem;
+}
+
+.lms-sign-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.lms-sign-option {
+  display: flex;
+  flex: 0 1 15rem;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  margin-bottom: 0.75rem;
+  padding: 0.65rem;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lms-sign-option:hover {
+  border-color: rgba(15, 23, 42, 0.3);
+}
+
+.lms-sign-option.is-active {
+  border-color: var(--r8-accent);
+  box-shadow: 0 0 0 1px var(--r8-accent);
+}
+
+.lms-sign-option__title {
+  font-weight: 600;
+}
+
+.lms-sign-option__state {
+  color: #475569;
+}
+
+.lms-sign-option.is-active .lms-sign-option__state {
+  color: #047857;
+  font-weight: 600;
+}
 .lms-tenant-signature,
 .lms-tenant-signature__image {
   display: block;

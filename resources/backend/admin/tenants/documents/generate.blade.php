@@ -232,18 +232,8 @@
                 alert.textContent = '';
             }
 
-            function missingRequiredSignature(form) {
-                var include = form.querySelector('[name="include_signature"]');
-                return include && include.checked && form.getAttribute('data-has-signature') !== '1';
-            }
-
             function openPreview(form) {
                 hidePreviewAlert();
-
-                if (missingRequiredSignature(form)) {
-                    showPreviewAlert('Upload a signature image on the tenant record before including it on this document.');
-                    return;
-                }
 
                 if (!form.checkValidity()) {
                     var invalid = firstInvalidField(form);
@@ -339,17 +329,16 @@
                 var previewBtn = document.getElementById('document-preview-btn');
                 if (previewBtn) {
                     previewBtn.addEventListener('click', function () {
-                        openPreview(form);
+                        window.LmsSignaturePads.flush(form).then(function () {
+                            openPreview(form);
+                        }, function () {
+                            showPreviewAlert('Finish the open signature box before previewing the document.');
+                        });
                     });
                 }
 
                 form.addEventListener('submit', function (event) {
                     hidePreviewAlert();
-                    if (missingRequiredSignature(form)) {
-                        event.preventDefault();
-                        showPreviewAlert('Upload a signature image on the tenant record before including it on this document.');
-                        return;
-                    }
                     if (!form.checkValidity()) {
                         event.preventDefault();
                         form.reportValidity();

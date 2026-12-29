@@ -252,16 +252,6 @@
   }
 }
 
-.lms-onboard-signature__image {
-  display: block;
-  max-width: 240px;
-  max-height: 90px;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid rgba(30, 41, 59, 0.12);
-  border-radius: 0.75rem;
-  background: #fff;
-}
-
 @media (max-width: 575.98px) {
   .lms-onboard__actions-main,
   .lms-onboard__header {

@@ -39,10 +39,10 @@
     </div>
 @endif
 
-<div class="col-12 @if (! in_array($type, ['textarea', 'checkboxes', 'radio', 'score_row', 'signature'], true)) col-md-6 @endif">
+<div class="col-12 @if (! in_array($type, ['textarea', 'checkboxes', 'radio', 'score_row', 'signature'], true)) col-md-6 @endif" @if ($type === 'signature') data-signature-field @endif>
     <label class="form-label d-flex flex-wrap align-items-center gap-2" @if (! in_array($type, ['checkboxes', 'radio', 'score_row', 'signature'], true)) for="{{ $inputId }}" @endif>
         <span>{{ $meta['label'] }} @if ($required) <span class="text-danger">*</span> @endif</span>
-        <span class="lms-field-badge lms-field-badge--{{ $status }}">
+        <span class="lms-field-badge lms-field-badge--{{ $status }}" @if ($type === 'signature') data-sign-badge @endif>
             @if ($status === 'prefilled')
                 Prefilled{{ ($meta['source_label'] ?? null) ? ' · '.$meta['source_label'] : '' }}
             @elseif ($status === 'missing')
@@ -54,17 +54,14 @@
     </label>
 
     @if ($type === 'signature')
-        <div class="lms-signature-pad @error($errorKey) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
-             data-signature-pad>
-            <canvas aria-label="{{ $meta['label'] }}"></canvas>
-            <input type="hidden" name="{{ $fieldBag }}[{{ $key }}]" id="{{ $inputId }}" value="{{ $scalar }}" @if ($required && $enforceRequired) required @endif @disabled($disabled)>
-            <div class="lms-signature-pad__actions">
-                @unless ($disabled)
-                    <button type="button" class="lms-filter-btn lms-filter-btn--ghost" data-signature-clear>Clear</button>
-                @endunless
-                <span class="text-muted small">Draw the signature in the box. Required before the document can be completed.</span>
-            </div>
-        </div>
+        @include('backend::admin.partials.signature-pad', [
+            'padName' => $fieldBag.'['.$key.']',
+            'padId' => $inputId,
+            'padValue' => $scalar,
+            'padLabel' => $meta['label'],
+            'padDisabled' => $disabled,
+            'padTenantLine' => ! empty($meta['tenant_line']),
+        ])
     @elseif ($type === 'score_row')
         <div class="lms-score-row @error($errorKey) is-invalid @enderror">
             @foreach ($columns as $columnKey => $columnLabel)

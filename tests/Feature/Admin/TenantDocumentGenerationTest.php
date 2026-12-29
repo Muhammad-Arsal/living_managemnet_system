@@ -583,7 +583,72 @@ class TenantDocumentGenerationTest extends TestCase
             ->assertDontSee('class="tenant-signature"', false);
     }
 
-    public function test_include_signature_requires_an_uploaded_tenant_signature(): void
+    public function test_saved_signature_fills_only_the_tenants_own_lines(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('tenants/signatures/drawn.png', 'saved-signature');
+        $this->tenant->update(['drawn_signature_path' => 'tenants/signatures/drawn.png', 'signature_source' => 'drawn']);
+        $saved = base64_encode('saved-signature');
+
+        $payload = $this->validPayload(DocumentTemplateKey::FireSafetyInduction);
+        foreach (array_keys($payload['fields']) as $key) {
+            if (str_ends_with($key, '_signature') && $key !== 'support_worker_signature') {
+                unset($payload['fields'][$key]);
+            }
+        }
+
+        $preview = fn (array $data) => $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.tenants.documents.generate.preview', $this->tenant), $data, ['X-Requested-With' => 'XMLHttpRequest']);
+
+        $preview($payload)->assertUnprocessable()->assertJsonValidationErrors('fields.resident_signature');
+
+        $payload['include_signature'] = '1';
+        $html = $preview($payload)->assertOk()->getContent();
+        // Ten statements, the resident line and the bottom of the document.
+        $this->assertSame(12, substr_count($html, $saved));
+
+        $payload['fields']['support_worker_signature'] = '';
+        $preview($payload)->assertUnprocessable()->assertJsonValidationErrors('fields.support_worker_signature');
+    }
+
+    public function test_saved_signature_signs_only_the_ticked_rights_statements(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('tenants/signatures/upload.png', 'saved-signature');
+        $this->tenant->update(['signature_path' => 'tenants/signatures/upload.png']);
+
+        $html = app(DocumentGenerationService::class)->renderHtml(
+            DocumentTemplateKey::KnowingYourRights,
+            ['statements' => ['landlord']],
+            $this->tenant,
+            true,
+        );
+
+        // One ticked statement, the resident line and the bottom of the document.
+        $this->assertSame(3, substr_count($html, base64_encode('saved-signature')));
+    }
+
+    public function test_generate_page_includes_the_signature_by_default_except_on_staff_only_documents(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('tenants/signatures/upload.png', 'saved-signature');
+        $this->tenant->update(['signature_path' => 'tenants/signatures/upload.png']);
+
+        foreach ([
+            [DocumentTemplateKey::HousingBenefitAuthorisation, true],
+            [DocumentTemplateKey::StaffRiskAssessment, false],
+        ] as [$template, $expected]) {
+            $html = $this->actingAs($this->admin, 'admin')
+                ->get(route('admin.tenants.documents.generate', ['tenant' => $this->tenant, 'template' => $template->value]))
+                ->assertOk()
+                ->getContent();
+
+            $this->assertSame(1, preg_match('/<input[^>]*id="include_signature"[^>]*>/', $html, $match));
+            $this->assertSame($expected, (bool) preg_match('/\schecked/', $match[0]), $template->value);
+        }
+    }
+
+    public function test_include_signature_requires_a_saved_tenant_signature(): void
     {
         $payload = $this->validPayload(DocumentTemplateKey::HousingBenefitAuthorisation);
         $payload['include_signature'] = '1';

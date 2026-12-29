@@ -207,21 +207,20 @@ class TenantOnboardingTest extends TestCase
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 3]))
             ->assertOk()
-            ->assertDontSee('Draw the signature in the box', false)
-            ->assertDontSee('data-signature-pad', false)
+            ->assertSee('data-signature-panel', false)
+            ->assertSee(route('admin.tenants.signature.store', $this->tenant), false)
             ->assertDontSee('name="documents[RH1][resident_signature]"', false)
             ->assertDontSee('name="documents[RH1][support_worker_signature]"', false)
             ->assertSee('Include signature at the bottom of the document')
-            ->assertSee('name="documents[RH1][include_signature]"', false)
-            ->assertDontSee('name="documents[RH1][include_signature]" value="1" checked', false);
+            ->assertSee('name="documents[RH1][include_signature]"', false);
+
+        $this->assertIncludeBox('RH1', 3, checked: true, disabled: false);
+        $this->assertIncludeBox('RH9', 4, checked: true, disabled: false);
+        $this->assertIncludeBox('RH10', 4, checked: false, disabled: false);
 
         $this->tenant->update(['signature_path' => null]);
 
-        $this->actingAs($this->admin, 'admin')
-            ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 3]))
-            ->assertOk()
-            ->assertSee('No signature image is on file for this tenant.')
-            ->assertSee('Include signature at the bottom of the document');
+        $this->assertIncludeBox('RH1', 3, checked: false, disabled: true);
 
         $fields = $this->fieldsFor('RH4');
         $fields['include_signature'] = '1';
@@ -263,6 +262,38 @@ class TenantOnboardingTest extends TestCase
         $this->assertTrue((bool) $rh1->form_data['include_signature']);
         $this->assertNull($rh1->form_data['resident_signature']);
         $this->assertNull($rh1->form_data['support_worker_signature']);
+    }
+
+    public function test_signature_given_after_progress_was_saved_is_included_by_default(): void
+    {
+        $this->tenant->update(['signature_path' => null]);
+        $this->assignProperty();
+        $this->startOnboarding();
+        $this->saveProgress('RH1', 3, ['surname' => 'Resident']);
+
+        $this->storeTenantSignature();
+        $this->assertIncludeBox('RH1', 3, checked: true, disabled: false);
+
+        // Unticking it is remembered.
+        $this->saveProgress('RH1', 3, ['surname' => 'Resident']);
+        $this->assertIncludeBox('RH1', 3, checked: false, disabled: false);
+    }
+
+    public function test_new_signature_does_not_reopen_a_completed_document(): void
+    {
+        $this->tenant->update(['signature_path' => null]);
+        $this->assignProperty();
+        $this->startOnboarding();
+        $this->completeStep(1, 'RH22');
+
+        $this->storeTenantSignature();
+        $this->assertIncludeBox('RH22', 1, checked: false, disabled: false);
+        $this->saveProgress('RH22', 1, $this->fieldsFor('RH22'));
+
+        $this->assertSame(
+            OnboardingDocumentStatus::Completed,
+            OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first()->status
+        );
     }
 
     public function test_save_and_continue_requires_mandatory_fields(): void
@@ -541,6 +572,32 @@ class TenantOnboardingTest extends TestCase
         $submission = OnboardingDocumentSubmission::query()->where('document_code', 'RH6')->first();
         $this->assertSame(OnboardingDocumentStatus::NotApplicable, $submission->status);
         $this->assertSame('Jane Resident', $submission->form_data['claimant_name']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields
+     */
+    private function saveProgress(string $code, int $step, array $fields): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => $step]), [
+                'intent' => 'save',
+                'documents' => [$code => $fields],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+    }
+
+    private function assertIncludeBox(string $code, int $step, bool $checked, bool $disabled): void
+    {
+        $html = $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => $step]))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(1, preg_match('/<input[^>]*id="include_signature_'.$code.'"[^>]*>/', $html, $match));
+        $this->assertSame($checked, (bool) preg_match('/\schecked/', $match[0]), $code.' ticked');
+        $this->assertSame($disabled, (bool) preg_match('/\sdisabled/', $match[0]), $code.' disabled');
     }
 
     private function storeTenantSignature(): void

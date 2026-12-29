@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OnboardingStatus;
+use App\Enums\SignatureSource;
 use App\Enums\TenantStatus;
 use App\Models\Concerns\AuditsModelChanges;
 use App\Models\Concerns\HasDocuments;
@@ -27,6 +28,8 @@ class Tenant extends Model implements Auditable
         'date_of_birth',
         'national_insurance_number',
         'signature_path',
+        'drawn_signature_path',
+        'signature_source',
         'address_line_1',
         'address_line_2',
         'address_line_3',
@@ -45,6 +48,7 @@ class Tenant extends Model implements Auditable
         return [
             'date_of_birth' => 'date',
             'status' => TenantStatus::class,
+            'signature_source' => SignatureSource::class,
         ];
     }
 
@@ -159,29 +163,57 @@ class Tenant extends Model implements Auditable
         return $this->currentTenancy?->property?->formattedAddress();
     }
 
-    public function hasSignature(): bool
+    /**
+     * The signature placed on documents: the chosen one, or whichever exists.
+     */
+    public function activeSignatureSource(): ?SignatureSource
     {
-        $path = $this->signature_path;
+        $preferred = $this->signature_source ?? SignatureSource::Upload;
+
+        foreach ([$preferred, $preferred->other()] as $source) {
+            if ($this->hasSignatureFrom($source)) {
+                return $source;
+            }
+        }
+
+        return null;
+    }
+
+    public function hasSignatureFrom(SignatureSource $source): bool
+    {
+        $path = $this->getAttribute($source->column());
 
         return is_string($path) && $path !== '' && Storage::disk('public')->exists($path);
     }
 
+    public function signatureUrlFrom(SignatureSource $source): ?string
+    {
+        return $this->hasSignatureFrom($source)
+            ? '/storage/'.ltrim((string) $this->getAttribute($source->column()), '/')
+            : null;
+    }
+
+    public function hasSignature(): bool
+    {
+        return $this->activeSignatureSource() !== null;
+    }
+
     public function getSignatureUrlAttribute(): ?string
     {
-        if (! $this->hasSignature()) {
-            return null;
-        }
+        $source = $this->activeSignatureSource();
 
-        return '/storage/'.ltrim((string) $this->signature_path, '/');
+        return $source ? $this->signatureUrlFrom($source) : null;
     }
 
     public function signatureDataUri(): ?string
     {
-        if (! $this->hasSignature()) {
+        $source = $this->activeSignatureSource();
+
+        if ($source === null) {
             return null;
         }
 
-        $path = (string) $this->signature_path;
+        $path = (string) $this->getAttribute($source->column());
         $contents = Storage::disk('public')->get($path);
 
         if (! is_string($contents) || $contents === '') {

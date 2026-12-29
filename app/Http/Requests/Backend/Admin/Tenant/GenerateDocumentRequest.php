@@ -5,6 +5,8 @@ namespace App\Http\Requests\Backend\Admin\Tenant;
 use App\Enums\DocumentTemplateKey;
 use App\Models\Tenant;
 use App\Services\Admin\DocumentGenerationService;
+use App\Services\Admin\TenantSignatureService;
+use App\Support\OnboardingCatalog;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -54,6 +56,9 @@ class GenerateDocumentRequest extends FormRequest
 
         /** @var DocumentGenerationService $generation */
         $generation = app(DocumentGenerationService::class);
+        $catalog = app(OnboardingCatalog::class);
+        $tenant = $this->route('tenant');
+        $usesSavedSignature = $this->boolean('include_signature') && $tenant instanceof Tenant && $tenant->hasSignature();
 
         foreach ($generation->fieldDefinitions($template) as $key => $definition) {
             $type = (string) ($definition['type'] ?? 'text');
@@ -77,6 +82,7 @@ class GenerateDocumentRequest extends FormRequest
             }
 
             if ($type === 'signature') {
+                $required = $required && ! ($usesSavedSignature && $catalog->isTenantSignatureKey((string) $key));
                 $rules['fields.'.$key] = [
                     $required ? 'required' : 'nullable',
                     'string',
@@ -115,7 +121,7 @@ class GenerateDocumentRequest extends FormRequest
             if (! $tenant instanceof Tenant || ! $tenant->hasSignature()) {
                 $validator->errors()->add(
                     'include_signature',
-                    'Upload a signature image on the tenant record before including it on this document.'
+                    TenantSignatureService::MISSING_MESSAGE
                 );
             }
         });

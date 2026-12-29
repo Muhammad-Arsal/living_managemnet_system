@@ -5,14 +5,13 @@
                   action="{{ panel_route('tenants.documents.generate.store', $tenant) }}"
                   id="document-generate-form"
                   class="lms-docgen__form"
-                  data-has-signature="{{ ! empty($tenantHasSignature) ? '1' : '0' }}"
                   novalidate>
                 @csrf
                 <input type="hidden" name="template" value="{{ $selectedTemplate->value }}">
 
                 <div class="lms-docgen__step lms-docgen__anchor" id="docgen-step-signature">
                     <h6 class="property-form-section__title">2. Signature</h6>
-                    @include('backend::admin.tenants.documents.partials.include-signature')
+                    @include('backend::admin.tenants.documents.partials.include-signature', ['signatureAuto' => $selectedTemplate->carriesTenantSignature()])
                 </div>
 
                 <div class="lms-docgen__step" id="docgen-step-actions">
@@ -36,7 +35,6 @@
                   action="{{ panel_route('tenants.documents.generate.store', $tenant) }}"
                   id="document-generate-form"
                   class="lms-docgen__form"
-                  data-has-signature="{{ ! empty($tenantHasSignature) ? '1' : '0' }}"
                   novalidate>
                 @csrf
                 <input type="hidden" name="template" value="{{ $selectedTemplate->value }}">
@@ -88,7 +86,7 @@
 
                 <div class="lms-docgen__step" id="docgen-step-signature">
                     <h6 class="property-form-section__title">4. Signature</h6>
-                    @include('backend::admin.tenants.documents.partials.include-signature')
+                    @include('backend::admin.tenants.documents.partials.include-signature', ['signatureAuto' => $selectedTemplate->carriesTenantSignature()])
                 </div>
 
                 <div class="lms-docgen__step" id="docgen-step-actions">

@@ -46,7 +46,7 @@
             <input type="hidden" name="intent" value="update">
             <input type="hidden" name="lock_version" value="{{ $onboarding->lock_version }}">
 
-            <p class="text-muted">Updating this document regenerates the PDF. Tick the signature box if the tenant signature should appear at the bottom.</p>
+            <p class="text-muted">Updating this document regenerates the PDF. Tick the signature box if the tenant signature should appear on it.</p>
 
             @if ($form)
                 <div class="row g-3">
@@ -69,7 +69,8 @@
                         'signatureFieldName' => 'documents['.$code.'][include_signature]',
                         'signatureFieldId' => 'include_signature_'.$code,
                         'signatureErrorKey' => 'documents.'.$code.'.include_signature',
-                        'includeSignatureChecked' => (bool) old('documents.'.$code.'.include_signature', $form['include_signature'] ?? false),
+                        'includeSignatureChecked' => $form['include_signature'],
+                        'signatureAuto' => (bool) $form['template']?->carriesTenantSignature(),
                     ])
                 </div>
             @endif
@@ -95,5 +96,6 @@
 @endsection
 
 @section('scripts')
+    <script src="{{ asset('js/backend/signature-pad.js') }}?v={{ filemtime(public_path('js/backend/signature-pad.js')) }}"></script>
     <script src="{{ asset('js/backend/onboarding-wizard.js') }}?v={{ filemtime(public_path('js/backend/onboarding-wizard.js')) }}"></script>
 @endsection

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Backend\Staff\TenantController;
 use App\Http\Controllers\Backend\Staff\TenantDocumentGenerationController;
+use App\Http\Controllers\Backend\Staff\TenantSignatureController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('staff')->name('staff.')->middleware('auth:staff')->group(function () {
@@ -9,6 +10,11 @@ Route::prefix('staff')->name('staff.')->middleware('auth:staff')->group(function
         ->name('tenants.tenancies.store');
     Route::put('tenants/{tenant}/tenancies/current', [TenantController::class, 'endTenancy'])
         ->name('tenants.tenancies.end');
+
+    Route::post('tenants/{tenant}/signature', [TenantSignatureController::class, 'store'])
+        ->name('tenants.signature.store');
+    Route::put('tenants/{tenant}/signature', [TenantSignatureController::class, 'update'])
+        ->name('tenants.signature.update');
 
     Route::get('tenants/{tenant}/documents/generate', [TenantDocumentGenerationController::class, 'create'])
         ->name('tenants.documents.generate');

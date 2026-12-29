@@ -214,6 +214,14 @@ enum DocumentTemplateKey: string
         ];
     }
 
+    /**
+     * Staff-only documents are never signed by the tenant unless staff choose to.
+     */
+    public function carriesTenantSignature(): bool
+    {
+        return $this !== self::StaffRiskAssessment;
+    }
+
     public function rhCode(): ?string
     {
         return match ($this) {

@@ -57,7 +57,9 @@ class TenantDocumentGenerationController extends Controller
             'property' => $context['property'],
             'fieldValues' => $fieldValues,
             'fieldMeta' => $resolved['meta'],
-            'tenantHasSignature' => $tenant->hasSignature(),
+            'includeSignatureChecked' => old('template') !== null
+                ? (bool) old('include_signature')
+                : $selectedTemplate !== null && $this->documentGenerationService->includesSignatureByDefault($selectedTemplate, $tenant),
         ];
 
         if ($request->boolean('partial')) {

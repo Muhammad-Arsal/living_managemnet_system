@@ -241,8 +241,6 @@ class TenantOnboardingService
             'history' => $this->onboardingRepository->historyForTenant($tenant),
             'guidanceDefinitions' => $guidanceDefinitions,
             'guidanceFields' => $guidanceFields,
-            'tenantHasSignature' => $tenant->hasSignature(),
-            'tenantSignatureUrl' => $tenant->signature_url,
         ];
     }
 
@@ -681,7 +679,7 @@ class TenantOnboardingService
         }
 
         $formData = $this->clearDrawnSignatures($template, $code, $formData);
-        $formData['include_signature'] = $this->includeSignatureRequested($incoming, $existingData, $posted);
+        $formData['include_signature'] = $this->includeSignatureRequested($tenant, $incoming, $existingData, $posted);
 
         $attachments = $this->storeAttachments($tenant, $submission, $rawFiles);
         $this->validateFields($tenant, $template, $formData, $complete, $code);
@@ -843,7 +841,7 @@ class TenantOnboardingService
                 if (! empty($formData['include_signature']) && ! $tenant->hasSignature()) {
                     $validator->errors()->add(
                         'include_signature',
-                        'Upload a signature image on the tenant record before including it on this document.'
+                        TenantSignatureService::MISSING_MESSAGE
                     );
                 }
             });
@@ -851,7 +849,7 @@ class TenantOnboardingService
             $validator->after(function ($validator): void {
                 $validator->errors()->add(
                     'include_signature',
-                    'Upload a signature image on the tenant record before including it on this document.'
+                    TenantSignatureService::MISSING_MESSAGE
                 );
             });
         }
@@ -949,13 +947,11 @@ class TenantOnboardingService
             }
 
             $values = $this->applyStaffPrefill($values, $meta, $saved);
-            $values['include_signature'] = filter_var($saved['include_signature'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $values['include_signature'] = $this->includeSignatureDefault($tenant, $template, $submission, $saved['include_signature'] ?? null);
 
-            if (old('documents.'.$code) !== null) {
-                $old = old('documents.'.$code);
-                if (is_array($old)) {
-                    $values = array_merge($values, $old);
-                }
+            $old = old('documents.'.$code);
+            if (is_array($old)) {
+                $values = array_merge($values, $old, ['include_signature' => ! empty($old['include_signature'])]);
             }
         }
 
@@ -1342,14 +1338,26 @@ class TenantOnboardingService
     /**
      * @param  array<string, mixed>  $incoming
      * @param  array<string, mixed>  $existingData
+     * @return bool|null Null while there was no signature to choose, so a later one is included by default.
      */
-    private function includeSignatureRequested(array $incoming, array $existingData, bool $posted): bool
+    private function includeSignatureRequested(Tenant $tenant, array $incoming, array $existingData, bool $posted): ?bool
     {
-        if ($posted || array_key_exists('include_signature', $incoming)) {
-            return filter_var($incoming['include_signature'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        if (! $posted) {
+            return isset($existingData['include_signature']) ? (bool) $existingData['include_signature'] : null;
         }
 
-        return filter_var($existingData['include_signature'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $requested = filter_var($incoming['include_signature'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        return $requested || $tenant->hasSignature() ? $requested : null;
+    }
+
+    private function includeSignatureDefault(Tenant $tenant, DocumentTemplateKey $template, ?OnboardingDocumentSubmission $submission, mixed $saved): bool
+    {
+        if ($saved !== null || $submission?->status === OnboardingDocumentStatus::Completed) {
+            return filter_var($saved, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return $this->documentGenerationService->includesSignatureByDefault($template, $tenant);
     }
 
     private function isFilled(mixed $value): bool
@@ -1373,6 +1381,10 @@ class TenantOnboardingService
      */
     private function sameStoredState(array $left, array $right): bool
     {
+        // "Not included" and "never asked" are the same document.
+        $left['include_signature'] = ($left['include_signature'] ?? null) ?: null;
+        $right['include_signature'] = ($right['include_signature'] ?? null) ?: null;
+
         return $this->normalizeStoredState($left) === $this->normalizeStoredState($right);
     }
 

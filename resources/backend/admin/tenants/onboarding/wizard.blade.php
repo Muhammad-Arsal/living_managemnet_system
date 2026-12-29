@@ -235,7 +235,8 @@
                                     'signatureFieldName' => 'documents['.$code.'][include_signature]',
                                     'signatureFieldId' => 'include_signature_'.$code,
                                     'signatureErrorKey' => 'documents.'.$code.'.include_signature',
-                                    'includeSignatureChecked' => (bool) old('documents.'.$code.'.include_signature', $form['include_signature'] ?? false),
+                                    'includeSignatureChecked' => $form['include_signature'],
+                                    'signatureAuto' => (bool) $form['template']?->carriesTenantSignature(),
                                     'readOnly' => $readOnly,
                                 ])
                             </div>
@@ -318,5 +319,6 @@
 @endsection
 
 @section('scripts')
+    <script src="{{ asset('js/backend/signature-pad.js') }}?v={{ filemtime(public_path('js/backend/signature-pad.js')) }}"></script>
     <script src="{{ asset('js/backend/onboarding-wizard.js') }}?v={{ filemtime(public_path('js/backend/onboarding-wizard.js')) }}"></script>
 @endsection

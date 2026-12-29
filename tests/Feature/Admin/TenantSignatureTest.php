@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Admin;
+use App\Models\Staff;
 use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -20,6 +21,7 @@ class TenantSignatureTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest');
         $this->admin = $this->makeAdmin();
     }
 
@@ -121,6 +123,120 @@ class TenantSignatureTest extends TestCase
             ->get(route('admin.tenants.show', $tenant))
             ->assertOk()
             ->assertSee('Signature');
+    }
+
+    public function test_signing_on_screen_keeps_the_uploaded_signature_and_either_can_be_used(): void
+    {
+        $tenant = $this->makeTenant();
+        Storage::disk('public')->put('tenants/signatures/upload.png', 'uploaded');
+        $tenant->update(['signature_path' => 'tenants/signatures/upload.png']);
+
+        $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.tenants.signature.store', $tenant), ['signature' => $this->drawnSignature()])
+            ->assertOk()
+            ->assertJson(['has_signature' => true, 'source' => 'drawn'])
+            ->assertJsonPath('urls.upload', '/storage/tenants/signatures/upload.png');
+
+        $tenant->refresh();
+        $drawnPath = $tenant->drawn_signature_path;
+        Storage::disk('public')->assertExists([$drawnPath, 'tenants/signatures/upload.png']);
+        $this->assertSame('/storage/'.$drawnPath, $tenant->signature_url);
+
+        $this->actingAs($this->admin, 'admin')
+            ->putJson(route('admin.tenants.signature.update', $tenant), ['source' => 'upload'])
+            ->assertOk()
+            ->assertJsonPath('source', 'upload');
+        $this->assertSame('/storage/tenants/signatures/upload.png', $tenant->refresh()->signature_url);
+
+        // Signing again replaces the earlier drawing only.
+        $this->actingAs($this->admin, 'admin')
+            ->postJson(route('admin.tenants.signature.store', $tenant), ['signature' => $this->drawnSignature()])
+            ->assertOk();
+        Storage::disk('public')->assertMissing($drawnPath);
+        Storage::disk('public')->assertExists('tenants/signatures/upload.png');
+    }
+
+    public function test_staff_can_save_a_signature_and_guests_cannot(): void
+    {
+        $tenant = $this->makeTenant();
+        $this->postJson(route('admin.tenants.signature.store', $tenant), ['signature' => $this->drawnSignature()])
+            ->assertUnauthorized();
+
+        $staff = Staff::query()->create([
+            'name' => 'Staff User',
+            'email' => 'staff@example.com',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+        $staff->profile()->create([]);
+
+        $this->actingAs($staff, 'staff')
+            ->postJson(route('staff.tenants.signature.store', $tenant), ['signature' => $this->drawnSignature()])
+            ->assertOk();
+        $this->assertTrue($tenant->refresh()->hasSignature());
+    }
+
+    public function test_only_a_real_png_is_accepted_as_a_drawn_signature(): void
+    {
+        $tenant = $this->makeTenant();
+
+        foreach ([
+            '',
+            'data:image/png;base64,'.base64_encode('<script>alert(1)</script>'),
+            'data:image/svg+xml;base64,'.base64_encode('<svg/>'),
+            'data:image/png;base64,***',
+        ] as $signature) {
+            $this->actingAs($this->admin, 'admin')
+                ->postJson(route('admin.tenants.signature.store', $tenant), ['signature' => $signature])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('signature');
+        }
+
+        $this->actingAs($this->admin, 'admin')
+            ->putJson(route('admin.tenants.signature.update', $tenant), ['source' => 'drawn'])
+            ->assertUnprocessable();
+        $this->assertFalse($tenant->refresh()->hasSignature());
+    }
+
+    public function test_tenant_can_be_created_with_a_drawn_signature_and_it_can_be_removed(): void
+    {
+        $details = [
+            'first_name' => 'Jane',
+            'last_name' => 'Tenant',
+            'mobile_number' => '07123456789',
+            'email' => 'jane.tenant@example.com',
+            'status' => 'looking',
+        ];
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.store'), $details + ['drawn_signature' => $this->drawnSignature()])
+            ->assertRedirect(route('admin.tenants.index'));
+
+        $tenant = Tenant::query()->where('email', 'jane.tenant@example.com')->firstOrFail();
+        $path = $tenant->drawn_signature_path;
+        Storage::disk('public')->assertExists($path);
+
+        $this->actingAs($this->admin, 'admin')
+            ->put(route('admin.tenants.update', $tenant), $details + ['remove_drawn_signature' => '1'])
+            ->assertRedirect();
+        $this->assertFalse($tenant->refresh()->hasSignature());
+        Storage::disk('public')->assertMissing($path);
+    }
+
+    private function makeTenant(): Tenant
+    {
+        return Tenant::query()->create([
+            'first_name' => 'Jane',
+            'last_name' => 'Tenant',
+            'mobile_number' => '07123456789',
+            'email' => 'jane.tenant@example.com',
+            'status' => 'looking',
+        ]);
+    }
+
+    private function drawnSignature(): string
+    {
+        return 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('drawn.png', 300, 100)->getContent());
     }
 
     private function makeAdmin(): Admin

@@ -9,6 +9,7 @@ use App\Models\Property;
 use App\Models\SiteSetting;
 use App\Models\Tenancy;
 use App\Models\Tenant;
+use App\Support\OnboardingCatalog;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -18,6 +19,7 @@ class DocumentGenerationService
 {
     public function __construct(
         private readonly DocumentService $documentService,
+        private readonly OnboardingCatalog $catalog,
     ) {}
 
     /**
@@ -171,6 +173,7 @@ class DocumentGenerationService
                 'heading' => $headings[$key]['heading'] ?? null,
                 'subheading' => $headings[$key]['subheading'] ?? null,
                 'option_headings' => $optionHeadings[$key] ?? [],
+                'tenant_line' => $type === 'signature' && $this->catalog->isTenantSignatureKey((string) $key),
             ];
         }
 
@@ -296,6 +299,10 @@ class DocumentGenerationService
     ): string {
         $signatureDataUri = $includeSignature ? $tenant?->signatureDataUri() : null;
 
+        if (is_string($signatureDataUri) && $signatureDataUri !== '') {
+            $fields = $this->fillTenantSignatureLines($template, $fields, $signatureDataUri);
+        }
+
         return view($template->view(), [
             'fields' => $this->presentFields($template, $fields),
             'definitions' => $this->fieldDefinitions($template),
@@ -303,6 +310,46 @@ class DocumentGenerationService
             'includeSignature' => $includeSignature && is_string($signatureDataUri) && $signatureDataUri !== '',
             'signatureDataUri' => $signatureDataUri,
         ])->render();
+    }
+
+    public function includesSignatureByDefault(DocumentTemplateKey $template, Tenant $tenant): bool
+    {
+        return $template->carriesTenantSignature() && $tenant->hasSignature();
+    }
+
+    /**
+     * Put the tenant's saved signature on their own empty signature lines.
+     *
+     * Support plan goal lines stay blank because each one is signed when that goal is reached.
+     *
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function fillTenantSignatureLines(DocumentTemplateKey $template, array $fields, string $signatureDataUri): array
+    {
+        $definitions = $this->fieldDefinitions($template) + $this->catalog->signatureFields((string) $template->rhCode());
+
+        foreach ($definitions as $key => $definition) {
+            if (($definition['type'] ?? null) !== 'signature'
+                || ! $this->catalog->isTenantSignatureKey((string) $key)
+                || filled($fields[$key] ?? null)
+                || isset($definition['required_when'])) {
+                continue;
+            }
+
+            if (isset($definition['required_when_checked'])) {
+                [$group, $option] = $definition['required_when_checked'];
+                $checked = is_array($fields[$group] ?? null) ? array_map('strval', $fields[$group]) : [];
+
+                if (! in_array($option, $checked, true)) {
+                    continue;
+                }
+            }
+
+            $fields[$key] = $signatureDataUri;
+        }
+
+        return $fields;
     }
 
     /**

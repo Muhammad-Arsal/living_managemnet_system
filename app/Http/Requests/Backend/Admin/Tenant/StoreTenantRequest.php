@@ -4,6 +4,7 @@ namespace App\Http\Requests\Backend\Admin\Tenant;
 
 use App\Enums\TenantStatus;
 use App\Http\Requests\Concerns\ValidatesDocuments;
+use App\Rules\DrawnSignature;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,6 +40,7 @@ class StoreTenantRequest extends FormRequest
             'date_of_birth' => ['nullable', 'date', 'before:today'],
             'national_insurance_number' => ['nullable', 'string', 'max:15', 'regex:/^[A-Za-z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-Da-d]$/'],
             'signature' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'drawn_signature' => ['nullable', 'string', new DrawnSignature],
         ], $this->documentRules());
     }
 
