@@ -42,10 +42,10 @@
     <p class="meta-row"><span class="label">9 Monthly Review:</span> {{ $f['review_9_month'] ?? '' }}</p>
     <p class="meta-row"><span class="label">12 Monthly Review:</span> {{ $f['review_12_month'] ?? '' }}</p>
 
-    <p class="muted">Please refer to RH-8 Risk Assessment Guidance before completing the sections below.</p>
+    <p class="label">Please refer to RH-8 Risk Assessment Guidance before completing the sections below.</p>
 
     <p>We at {{ $f['provider_name'] ?? '' }} want to help keep you safe. For us to do this, we need to understand what possible risks you may encounter during your stay with us.</p>
-    <p>Identifying risk related behaviour and situations.</p>
+    <h2>Identifying risk related behaviour and situations.</h2>
 
     @foreach ($risks as $risk)
         <h3>{{ $risk['title'] }}@if (! empty($risk['specify'])) {{ $f[$risk['specify']] ?? '' }}@endif</h3>
@@ -69,7 +69,7 @@
                 </tr>
             </tbody>
         </table>
-        <p class="muted">New risk assessment to be completed as required.</p>
+        <p class="muted">New risk assessment to be completed</p>
     @endforeach
 
     <h2>Understanding risk factors, triggers and how to reduce the risk.</h2>

@@ -28,6 +28,17 @@
     $enforceRequired = $enforceRequired ?? true;
 @endphp
 
+@if (filled($meta['heading'] ?? null))
+    <div class="col-12">
+        <h4 class="lms-doc-heading">{{ $meta['heading'] }}</h4>
+    </div>
+@endif
+@if (filled($meta['subheading'] ?? null))
+    <div class="col-12">
+        <h5 class="lms-doc-subheading">{{ $meta['subheading'] }}</h5>
+    </div>
+@endif
+
 <div class="col-12 @if (! in_array($type, ['textarea', 'checkboxes', 'radio', 'score_row', 'signature'], true)) col-md-6 @endif">
     <label class="form-label d-flex flex-wrap align-items-center gap-2" @if (! in_array($type, ['checkboxes', 'radio', 'score_row', 'signature'], true)) for="{{ $inputId }}" @endif>
         <span>{{ $meta['label'] }} @if ($required) <span class="text-danger">*</span> @endif</span>
@@ -79,6 +90,9 @@
                 <input type="hidden" name="{{ $fieldBag }}[{{ $key }}][]" value="">
             @endunless
             @foreach ($options as $optionValue => $optionLabel)
+                @if (filled($meta['option_headings'][$optionValue] ?? null))
+                    <h5 class="lms-doc-subheading lms-option-grid__heading">{{ $meta['option_headings'][$optionValue] }}</h5>
+                @endif
                 <label class="lms-option-chip">
                     <input
                         type="checkbox"

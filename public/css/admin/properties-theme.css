@@ -3501,6 +3501,31 @@ a.lms-segmented__btn:hover {
   background: #f8fafc;
 }
 
+.lms-doc-heading {
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.85rem;
+  border-left: 4px solid #10b981;
+  border-radius: 0.5rem;
+  background: #ecfdf5;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.lms-doc-subheading {
+  margin: 0.35rem 0 0;
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.lms-option-grid__heading {
+  grid-column: 1 / -1;
+}
+
 .lms-option-grid.is-invalid {
   border-color: #ef4444;
 }

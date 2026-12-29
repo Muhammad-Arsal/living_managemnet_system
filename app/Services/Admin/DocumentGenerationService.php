@@ -124,6 +124,9 @@ class DocumentGenerationService
         $definitions = $this->fieldDefinitions($template);
         $context = $this->buildContext($tenant, $property, $tenancy);
 
+        $headings = $this->fieldHeadings($template, $definitions);
+        $optionHeadings = config('document-headings.'.$template->value.'.options', []);
+
         $values = [];
         $meta = [];
 
@@ -165,10 +168,38 @@ class DocumentGenerationService
                 'source_label' => $this->sourceLabel(is_string($source) ? $source : null),
                 'options' => is_array($definition['options'] ?? null) ? $definition['options'] : [],
                 'columns' => $columns,
+                'heading' => $headings[$key]['heading'] ?? null,
+                'subheading' => $headings[$key]['subheading'] ?? null,
+                'option_headings' => $optionHeadings[$key] ?? [],
             ];
         }
 
         return compact('values', 'meta');
+    }
+
+    /**
+     * Section headings keyed by the first field of each section.
+     *
+     * @param  array<string, array<string, mixed>>  $definitions
+     * @return array<string, array{heading?: string, subheading?: string}>
+     */
+    private function fieldHeadings(DocumentTemplateKey $template, array $definitions): array
+    {
+        $headings = array_map(
+            static fn (string|array $heading): array => is_array($heading) ? $heading : ['heading' => $heading],
+            config('document-headings.'.$template->value.'.fields', [])
+        );
+
+        $currentSection = null;
+        foreach ($definitions as $key => $definition) {
+            $section = $definition['section'] ?? null;
+            if ($section !== null && $section !== $currentSection) {
+                $headings[$key] ??= ['heading' => $section];
+            }
+            $currentSection = $section;
+        }
+
+        return $headings;
     }
 
     /**

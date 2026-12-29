@@ -1504,6 +1504,12 @@ return [
                     'source' => null,
                     'required' => false,
                 ],
+                'claimant_signature' => [
+                    'label' => 'Signature of person claiming',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
                 'claimant_date' => [
                     'label' => 'Date (person claiming)',
                     'type' => 'date',
@@ -1528,23 +1534,17 @@ return [
                     'source' => null,
                     'required' => false,
                 ],
-                'filled_by_date' => [
-                    'label' => 'Date (person completing the form)',
-                    'type' => 'date',
-                    'source' => null,
-                    'required' => false,
-                ],
-                'claimant_signature' => [
-                    'label' => 'Signature of person claiming',
-                    'type' => 'signature',
-                    'source' => null,
-                    'required' => true,
-                ],
                 'completer_signature' => [
                     'label' => 'Signature of person completing the form',
                     'type' => 'signature',
                     'source' => null,
                     'required' => true,
+                ],
+                'filled_by_date' => [
+                    'label' => 'Date (person completing the form)',
+                    'type' => 'date',
+                    'source' => null,
+                    'required' => false,
                 ],
             ],
         ],
@@ -3693,7 +3693,7 @@ return [
                     'required' => true,
                 ],
                 'current_accommodation' => [
-                    'label' => '2. Current accommodation',
+                    'label' => 'Current accommodation',
                     'type' => 'checkboxes',
                     'source' => null,
                     'required' => false,
@@ -3717,7 +3717,7 @@ return [
                     'required' => false,
                 ],
                 'current_circumstances' => [
-                    'label' => '3. Current circumstances',
+                    'label' => 'Current circumstances',
                     'type' => 'checkboxes',
                     'source' => null,
                     'required' => false,
@@ -3741,7 +3741,7 @@ return [
                     'required' => false,
                 ],
                 'support_needs' => [
-                    'label' => '4. Support needs',
+                    'label' => 'Support needs',
                     'type' => 'checkboxes',
                     'source' => null,
                     'required' => false,
@@ -3909,7 +3909,7 @@ return [
                     'required' => false,
                 ],
                 'consent' => [
-                    'label' => '10. Consent & declaration',
+                    'label' => 'Consent & declaration',
                     'type' => 'checkboxes',
                     'source' => null,
                     'required' => false,
@@ -3919,6 +3919,18 @@ return [
                         'privacy' => 'I have read the Privacy Notice.',
                         'sharing' => 'I consent to information being shared with relevant partner agencies where necessary.',
                     ],
+                ],
+                'client_signature' => [
+                    'label' => 'Client Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
+                ],
+                'referrer_signature' => [
+                    'label' => 'Referrer Signature',
+                    'type' => 'signature',
+                    'source' => null,
+                    'required' => true,
                 ],
                 'office_assessment_date' => [
                     'label' => 'Office use Assessment Date',
@@ -3937,18 +3949,6 @@ return [
                     'type' => 'text',
                     'source' => null,
                     'required' => false,
-                ],
-                'client_signature' => [
-                    'label' => 'Client Signature',
-                    'type' => 'signature',
-                    'source' => null,
-                    'required' => true,
-                ],
-                'referrer_signature' => [
-                    'label' => 'Referrer Signature',
-                    'type' => 'signature',
-                    'source' => null,
-                    'required' => true,
                 ],
             ],
         ],

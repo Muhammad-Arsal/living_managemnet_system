@@ -98,7 +98,7 @@ class TenantDocumentGenerationTest extends TestCase
             ]));
 
         $response->assertOk();
-        $response->assertSee('2. Current accommodation');
+        $response->assertSee('2. Current Accommodation');
         $response->assertSee('Rough Sleeping');
         $response->assertSee('Supported Housing');
         $response->assertSee('Threatened with Homelessness');
@@ -124,6 +124,82 @@ class TenantDocumentGenerationTest extends TestCase
         $response->assertSee('1. Tenancy sustainment target date');
         $response->assertSee('1. Tenancy sustainment completed');
         $response->assertSee('name="fields[goal_tenancy][]"', false);
+    }
+
+    public function test_needs_assessment_form_shows_word_subheadings_above_their_fields(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.documents.generate', [
+                'tenant' => $this->tenant,
+                'template' => DocumentTemplateKey::InitialNeedsAssessment->value,
+            ]))
+            ->assertOk()
+            ->assertSeeInOrder([
+                '1. Applicants Details',
+                'Preferred Title',
+                '5. Legal Status/Behaviour',
+                'Do you have any history of committing arson or property damage?',
+                '6. Finances/Income',
+                'Do you currently claim benefits?',
+                '7. Enjoy & Achieve',
+                'Are you currently working, training or volunteering?',
+                '14. Sexual Orientation',
+            ]);
+    }
+
+    public function test_support_plan_form_splits_goals_by_term(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.documents.generate', [
+                'tenant' => $this->tenant,
+                'template' => DocumentTemplateKey::SupportPlan->value,
+            ]))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'SHORT TERM',
+                'Access healthcare services:',
+                'MEDIUM TERM',
+                'Reduce debt and agree a repayment plan:',
+                'LONG TERM',
+                'Access independent accommodation:',
+                'SHORT TERM GOALS',
+                'MEDIUM TERM GOALS',
+                'LONG TERM GOALS',
+            ]);
+    }
+
+    #[DataProvider('templateKeysProvider')]
+    public function test_form_subheadings_match_the_generated_document(string $templateKey): void
+    {
+        $template = DocumentTemplateKey::from($templateKey);
+        $service = app(DocumentGenerationService::class);
+        $definitions = $service->fieldDefinitions($template);
+        $config = config('document-headings.'.$templateKey, []);
+
+        foreach (array_keys($config['fields'] ?? []) as $field) {
+            $this->assertArrayHasKey($field, $definitions);
+        }
+
+        foreach ($config['options'] ?? [] as $field => $groups) {
+            foreach (array_keys($groups) as $option) {
+                $this->assertArrayHasKey($option, $definitions[$field]['options']);
+            }
+        }
+
+        $resolved = $service->resolveFields($template, $this->tenant);
+        $normalise = static fn (string $text): string => trim((string) preg_replace('/\s+/u', ' ', $text));
+        $document = $normalise(html_entity_decode(
+            strip_tags($service->renderHtml($template, $resolved['values'], $this->tenant)),
+            ENT_QUOTES | ENT_HTML5
+        ));
+
+        foreach ($resolved['meta'] as $meta) {
+            foreach (array_filter([$meta['heading'], $meta['subheading'], ...array_values($meta['option_headings'])]) as $heading) {
+                $this->assertStringContainsString($normalise($heading), $document);
+            }
+        }
+
+        $this->assertSame(array_keys($definitions), array_keys($resolved['meta']));
     }
 
     public function test_risk_assessment_uses_five_column_score_rows(): void
