@@ -362,6 +362,7 @@
                                                 <div class="row g-3">
                                                     @include('backend::partials.support-setup-fields', [
                                                         'idPrefix' => 'property_assign',
+                                                        'staffRequired' => true,
                                                         'visitsValue' => 1,
                                                         'checksValue' => 0,
                                                         'supportStaff' => $supportStaff,
@@ -531,6 +532,7 @@
                                                     <div class="row g-3">
                                                         @include('backend::partials.support-setup-fields', [
                                                             'idPrefix' => 'room_assign_'.$room->id,
+                                                            'staffRequired' => true,
                                                             'visitsValue' => 1,
                                                             'checksValue' => 0,
                                                             'supportStaff' => $supportStaff,

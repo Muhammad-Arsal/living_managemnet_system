@@ -296,6 +296,7 @@
                                             <div class="row g-3">
                                                 @include('backend::partials.support-setup-fields', [
                                                     'idPrefix' => 'tenant_assign',
+                                                    'staffRequired' => true,
                                                     'visitsValue' => 1,
                                                     'checksValue' => 0,
                                                     'supportStaff' => $supportStaff,

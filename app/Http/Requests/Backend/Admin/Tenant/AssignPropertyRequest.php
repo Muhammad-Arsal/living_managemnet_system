@@ -25,7 +25,7 @@ class AssignPropertyRequest extends FormRequest
             'started_on' => ['required', 'date'],
             'visits_per_week' => ['nullable', 'integer', 'min:0', 'max:7'],
             'housing_checks_per_week' => ['nullable', 'integer', 'min:0', 'max:7'],
-            'support_staff_id' => ['nullable', 'integer', 'exists:staff,id'],
+            'support_staff_id' => ['required', 'integer', 'exists:staff,id'],
         ];
     }
 
@@ -53,6 +53,7 @@ class AssignPropertyRequest extends FormRequest
             'property_id.required' => 'Property is required.',
             'room_id.required' => 'Room is required.',
             'started_on.required' => 'Move-in date is required.',
+            'support_staff_id.required' => 'Choose a support worker.',
             'started_on.date' => 'Enter a valid move-in date.',
         ];
     }

@@ -623,6 +623,7 @@ class PropertyPortfolioTest extends TestCase
 
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.properties.tenancies.store', $property), [
+                'support_staff_id' => $this->supportWorkerId(),
                 'tenant_id' => $tenant->id,
                 'started_on' => '2026-01-01',
                 'visits_per_week' => 2,
@@ -653,6 +654,7 @@ class PropertyPortfolioTest extends TestCase
 
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.properties.tenancies.store', $property), [
+                'support_staff_id' => $this->supportWorkerId(),
                 'tenant_id' => $first->id,
                 'started_on' => '2026-01-01',
             ])
@@ -661,6 +663,7 @@ class PropertyPortfolioTest extends TestCase
         $this->actingAs($this->admin, 'admin')
             ->from(route('admin.properties.edit', $property))
             ->post(route('admin.properties.tenancies.store', $property), [
+                'support_staff_id' => $this->supportWorkerId(),
                 'tenant_id' => $second->id,
                 'started_on' => '2026-02-01',
             ])
@@ -755,6 +758,7 @@ class PropertyPortfolioTest extends TestCase
 
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.tenants.tenancies.store', $tenant), [
+                'support_staff_id' => $this->supportWorkerId(),
                 'property_id' => $property->id,
                 'started_on' => '2026-01-01',
             ])
@@ -777,6 +781,7 @@ class PropertyPortfolioTest extends TestCase
 
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.tenants.tenancies.store', $first), [
+                'support_staff_id' => $this->supportWorkerId(),
                 'property_id' => $property->id,
                 'started_on' => '2026-01-01',
             ])
@@ -785,6 +790,7 @@ class PropertyPortfolioTest extends TestCase
         $this->actingAs($this->admin, 'admin')
             ->from(route('admin.tenants.edit', $second))
             ->post(route('admin.tenants.tenancies.store', $second), [
+                'support_staff_id' => $this->supportWorkerId(),
                 'property_id' => $property->id,
                 'started_on' => '2026-02-01',
             ])
@@ -873,6 +879,14 @@ class PropertyPortfolioTest extends TestCase
     private function allocate(Tenant $tenant, Property $property, string $startedOn = '2026-01-01'): void
     {
         app(TenancyService::class)->assign($property, $tenant, $startedOn);
+    }
+
+    private function supportWorkerId(): int
+    {
+        return (int) \App\Models\Staff::query()->firstOrCreate(
+            ['email' => 'assigned.worker@example.com'],
+            ['name' => 'Assigned Worker', 'password' => 'password', 'is_active' => true],
+        )->id;
     }
 
     private function makeAdmin(): Admin

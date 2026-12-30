@@ -92,6 +92,7 @@ class TenantOnboardingTest extends TestCase
     {
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.tenants.tenancies.store', $this->tenant), [
+                'support_staff_id' => $this->supportWorkerId(),
                 'property_id' => $this->property->id,
                 'started_on' => now()->toDateString(),
                 'visits_per_week' => 1,
@@ -457,6 +458,18 @@ class TenantOnboardingTest extends TestCase
             ->assertDontSee('is-locked', false);
     }
 
+    public function test_onboarding_cannot_start_without_a_support_worker(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.tenancies.store', $this->tenant), [
+                'property_id' => $this->property->id,
+                'started_on' => now()->toDateString(),
+            ])
+            ->assertSessionHasErrors('support_staff_id');
+
+        $this->assertDatabaseCount('tenant_onboardings', 0);
+    }
+
     public function test_rh5_shows_intro_wording_and_accepts_a_resident_photo(): void
     {
         $this->assignProperty();
@@ -595,6 +608,7 @@ class TenantOnboardingTest extends TestCase
     {
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.tenants.tenancies.store', $this->tenant), [
+                'support_staff_id' => $this->supportWorkerId(),
                 'property_id' => $this->property->id,
                 'started_on' => now()->subDays(2)->toDateString(),
                 'visits_per_week' => 2,
@@ -884,6 +898,14 @@ class TenantOnboardingTest extends TestCase
         }
 
         return $fields;
+    }
+
+    private function supportWorkerId(): int
+    {
+        return (int) \App\Models\Staff::query()->firstOrCreate(
+            ['email' => 'assigned.worker@example.com'],
+            ['name' => 'Assigned Worker', 'password' => 'password', 'is_active' => true],
+        )->id;
     }
 
     private function makeAdmin(): Admin

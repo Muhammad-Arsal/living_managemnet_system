@@ -99,6 +99,7 @@ class SupportVisitTest extends TestCase
 
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.properties.tenancies.store', $property), [
+                'support_staff_id' => $this->supportWorkerId(),
                 'tenant_id' => $tenant->id,
                 'started_on' => now()->toDateString(),
                 'visits_per_week' => 2,
@@ -293,6 +294,14 @@ class SupportVisitTest extends TestCase
 
         $this->tenancy->refresh();
         $this->assertNotNull($this->tenancy->support_visit_reminder_week);
+    }
+
+    private function supportWorkerId(): int
+    {
+        return (int) \App\Models\Staff::query()->firstOrCreate(
+            ['email' => 'assigned.worker@example.com'],
+            ['name' => 'Assigned Worker', 'password' => 'password', 'is_active' => true],
+        )->id;
     }
 
     private function makeAdmin(): Admin
