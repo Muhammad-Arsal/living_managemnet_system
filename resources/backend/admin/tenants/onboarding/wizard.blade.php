@@ -63,17 +63,25 @@
                             $status = $item['status'];
                             $isCurrent = (int) $item['number'] === (int) $stepNumber;
                         @endphp
-                        <li class="lms-onboard-step {{ $status->stepperClass() }} @if ($isCurrent) is-current @endif">
-                            <a href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $item['number']]) }}"
+                        <li class="lms-onboard-step {{ $status->stepperClass() }} @if ($isCurrent) is-current @endif @if ($item['locked']) is-locked @endif">
+                            @if ($item['locked'])
+                            <span class="lms-onboard-step__link" aria-disabled="true" title="Complete RH22 ID Documents to unlock this step">
+                            @else
+                            <a class="lms-onboard-step__link" href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $item['number']]) }}"
                                     @unless ($readOnly) data-onboard-step-link @endunless
                                @if ($isCurrent) aria-current="step" @endif>
+                            @endif
                                 <span class="lms-onboard-step__num">{{ str_pad((string) $item['number'], 2, '0', STR_PAD_LEFT) }}</span>
                                 <span class="lms-onboard-step__body">
                                     <span class="lms-onboard-step__code">{{ $item['code'] }}</span>
                                     <span class="lms-onboard-step__name">{{ $item['name'] }}</span>
-                                    <span class="lms-onboard-step__status">{{ $status->label() }}</span>
+                                    <span class="lms-onboard-step__status">{{ $item['locked'] ? 'Locked' : $status->label() }}</span>
                                 </span>
+                            @if ($item['locked'])
+                            </span>
+                            @else
                             </a>
+                            @endif
                         </li>
                     @endforeach
                 </ol>

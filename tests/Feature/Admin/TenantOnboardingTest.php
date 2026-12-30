@@ -205,6 +205,7 @@ class TenantOnboardingTest extends TestCase
     {
         $this->assignProperty();
         $this->startOnboarding();
+        $this->completeStep(1, 'RH22');
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 3]))
@@ -271,6 +272,7 @@ class TenantOnboardingTest extends TestCase
         $this->tenant->update(['signature_path' => null]);
         $this->assignProperty();
         $this->startOnboarding();
+        $this->completeStep(1, 'RH22');
         $this->saveProgress('RH1', 3, ['surname' => 'Resident']);
 
         $this->storeTenantSignature();
@@ -420,10 +422,46 @@ class TenantOnboardingTest extends TestCase
         $this->assertArrayHasKey('ID-6', $rh22->attachments);
     }
 
+    public function test_later_steps_stay_locked_until_rh22_is_complete(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $stepOne = route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 1]);
+        $stepTwo = route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 2]);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get($stepOne)
+            ->assertOk()
+            ->assertSee('is-locked', false)
+            ->assertDontSee('href="'.$stepTwo.'"', false);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get($stepTwo)
+            ->assertRedirect($stepOne)
+            ->assertSessionHas('error');
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 2]), [
+                'intent' => 'save',
+                'documents' => ['RH4' => $this->fieldsFor('RH4')],
+            ])
+            ->assertRedirect($stepOne)
+            ->assertSessionHasErrors('onboarding');
+
+        $this->completeStep(1, 'RH22');
+
+        $this->actingAs($this->admin, 'admin')
+            ->get($stepTwo)
+            ->assertOk()
+            ->assertDontSee('is-locked', false);
+    }
+
     public function test_rh5_shows_intro_wording_and_accepts_a_resident_photo(): void
     {
         $this->assignProperty();
         $this->startOnboarding();
+        $this->completeStep(1, 'RH22');
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 10]))
@@ -503,6 +541,7 @@ class TenantOnboardingTest extends TestCase
     {
         $this->assignProperty();
         $this->startOnboarding();
+        $this->completeStep(1, 'RH22');
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 1]))
@@ -705,6 +744,7 @@ class TenantOnboardingTest extends TestCase
     {
         $this->assignProperty();
         $this->startOnboarding();
+        $this->completeStep(1, 'RH22');
 
         $this->actingAs($this->admin, 'admin')
             ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 9]), [

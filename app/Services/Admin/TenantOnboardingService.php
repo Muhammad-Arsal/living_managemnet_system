@@ -26,6 +26,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TenantOnboardingService
 {
+    public const STEP_LOCKED_MESSAGE = 'Complete RH22 ID Documents with Save & Continue before opening the later steps.';
+
     public function __construct(
         private readonly TenantOnboardingRepositoryInterface $onboardingRepository,
         private readonly DocumentGenerationService $documentGenerationService,
@@ -246,6 +248,21 @@ class TenantOnboardingService
     }
 
     /**
+     * Every step after the first stays locked until RH22 is completed.
+     */
+    public function isStepLocked(TenantOnboarding $onboarding, int $stepNumber): bool
+    {
+        if ($stepNumber <= 1 || $onboarding->isCompleted()) {
+            return false;
+        }
+
+        $this->reopenRh22WithoutRequiredIds($onboarding);
+        $onboarding->loadMissing('submissions');
+
+        return $onboarding->submissions->firstWhere('document_code', 'RH22')?->status !== OnboardingDocumentStatus::Completed;
+    }
+
+    /**
      * @param  array<string, mixed>  $input
      * @param  array<string, mixed>  $files
      */
@@ -263,6 +280,12 @@ class TenantOnboardingService
         if ($onboarding->isCompleted()) {
             throw ValidationException::withMessages([
                 'onboarding' => 'This onboarding is complete. Edit a generated document from the Documents section instead.',
+            ]);
+        }
+
+        if ($this->isStepLocked($onboarding, $stepNumber)) {
+            throw ValidationException::withMessages([
+                'onboarding' => self::STEP_LOCKED_MESSAGE,
             ]);
         }
 
@@ -579,6 +602,7 @@ class TenantOnboardingService
                 'code' => (string) $step['code'],
                 'name' => (string) $step['name'],
                 'status' => $this->stepStatus($onboarding, (int) $step['number']),
+                'locked' => $this->isStepLocked($onboarding, (int) $step['number']),
             ];
         }
 

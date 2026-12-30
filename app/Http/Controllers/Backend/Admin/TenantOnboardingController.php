@@ -49,6 +49,13 @@ class TenantOnboardingController extends Controller
         }
 
         $step = $request->integer('step') ?: (int) $onboarding->current_step;
+
+        if ($this->onboardingService->isStepLocked($onboarding, $step)) {
+            return redirect()
+                ->route($this->panelRouteName('tenants.onboarding.show'), ['tenant' => $tenant, 'step' => 1])
+                ->with('error', TenantOnboardingService::STEP_LOCKED_MESSAGE);
+        }
+
         $payload = $this->onboardingService->wizardPayload($tenant, $onboarding, $step);
 
         return view('backend::admin.tenants.onboarding.wizard', $payload);
@@ -73,10 +80,13 @@ class TenantOnboardingController extends Controller
                 ['attachments' => $request->file('attachments', [])],
             );
         } catch (ValidationException $exception) {
+            // A locked step would redirect again and drop the flashed errors.
+            $locked = isset($onboarding) && $this->onboardingService->isStepLocked($onboarding, $step);
+
             return redirect()
                 ->route($this->panelRouteName('tenants.onboarding.show'), [
                     'tenant' => $tenant,
-                    'step' => $step,
+                    'step' => $locked ? 1 : $step,
                 ])
                 ->withInput()
                 ->withErrors($exception->errors());
