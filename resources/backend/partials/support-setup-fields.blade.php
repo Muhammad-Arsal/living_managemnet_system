@@ -32,7 +32,6 @@
     </select>
     @error('support_staff_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
 </div>
-<div class="{{ $colClass }}">
-    <label class="form-label">Reviews</label>
-    <p class="form-control-plaintext mb-0 small">Support plan (RH11), risk assessment (RH9 and RH10), and resident review (RH12) are reviewed every 3 months.</p>
+<div class="col-12">
+    <p class="lms-assign-form__note mb-0">Reviews: Support plan (RH11), risk assessment (RH9 and RH10), and resident review (RH12) are reviewed every 3 months.</p>
 </div>

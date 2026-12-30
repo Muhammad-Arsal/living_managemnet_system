@@ -76,10 +76,12 @@
                                     <p class="lms-occupancy-strip__meta">Onboard this tenant to a vacant property or room. Allocation happens after onboarding is submitted.</p>
                                 </div>
                             </div>
-                            <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">
-                                <i class="iconify" data-icon="bx:bx-home-smile"></i>
-                                Onboard to property
-                            </a>
+                            @if ($activeTab !== 'current')
+                                <a href="{{ panel_route('tenants.edit', ['tenant' => $tenant, 'tab' => 'current']) }}" class="btn btn-primary lms-btn-add">
+                                    <i class="iconify" data-icon="bx:bx-home-smile"></i>
+                                    Onboard to property
+                                </a>
+                            @endif
                         </div>
                     @endif
 
@@ -259,46 +261,49 @@
                                     @if ($assignableProperties->isEmpty())
                                         <p class="mb-0">There are no available properties. Create a property first, or free up a vacancy.</p>
                                     @else
-                                        <form action="{{ panel_route('tenants.tenancies.store', $tenant) }}" method="POST" class="row g-3 align-items-start" id="tenant-assign-form">
+                                        <form action="{{ panel_route('tenants.tenancies.store', $tenant) }}" method="POST" class="lms-assign-form" id="tenant-assign-form">
                                             @csrf
-                                            <div class="col-lg-4 col-md-6">
-                                                <label for="property_id" class="form-label">Property <span class="text-danger">*</span></label>
-                                                <select name="property_id" id="property_id" class="form-select @error('property_id') is-invalid @enderror" data-search-select data-search-placeholder="Search properties">
-                                                    <option value="">Select property</option>
-                                                    @foreach ($assignableProperties as $property)
-                                                        <option value="{{ $property->id }}"
-                                                            data-mode="{{ $property->rental_mode->value }}"
-                                                            data-rooms='@json($property->rooms->map(fn ($room) => ["id" => $room->id, "name" => $room->name])->values())'
-                                                            @selected((string) old('property_id') === (string) $property->id)>
-                                                            {{ $property->name }} ({{ $property->postcode }}) · {{ $property->rental_mode->label() }}
-                                                        </option>
-                                                    @endforeach
-                                                </select>
-                                                @error('property_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                                @error('tenant_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                            <div class="row g-3">
+                                                <div class="col-lg-6 col-md-6">
+                                                    <label for="property_id" class="form-label">Property <span class="text-danger">*</span></label>
+                                                    <select name="property_id" id="property_id" class="form-select @error('property_id') is-invalid @enderror" data-search-select data-search-placeholder="Search properties">
+                                                        <option value="">Select property</option>
+                                                        @foreach ($assignableProperties as $property)
+                                                            <option value="{{ $property->id }}"
+                                                                data-mode="{{ $property->rental_mode->value }}"
+                                                                data-rooms='@json($property->rooms->map(fn ($room) => ["id" => $room->id, "name" => $room->name])->values())'
+                                                                @selected((string) old('property_id') === (string) $property->id)>
+                                                                {{ $property->name }} ({{ $property->postcode }}) · {{ $property->rental_mode->label() }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                    @error('property_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                    @error('tenant_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                </div>
+                                                <div class="col-lg-4 col-md-6" id="room-select-wrap" hidden>
+                                                    <label for="room_id" class="form-label">Room <span class="text-danger">*</span></label>
+                                                    <select name="room_id" id="room_id" class="form-select @error('room_id') is-invalid @enderror">
+                                                        <option value="">Select room</option>
+                                                    </select>
+                                                    @error('room_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                </div>
+                                                <div class="col-lg-6 col-md-6">
+                                                    <label for="started_on" class="form-label">Move-in date <span class="text-danger">*</span></label>
+                                                    <input type="date" class="form-control @error('started_on') is-invalid @enderror" id="started_on" name="started_on" value="{{ old('started_on') }}">
+                                                    @error('started_on')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                </div>
                                             </div>
-                                            <div class="col-lg-3 col-md-6" id="room-select-wrap" style="display:none">
-                                                <label for="room_id" class="form-label">Room <span class="text-danger">*</span></label>
-                                                <select name="room_id" id="room_id" class="form-select @error('room_id') is-invalid @enderror">
-                                                    <option value="">Select room</option>
-                                                </select>
-                                                @error('room_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                            <div class="row g-3">
+                                                @include('backend::partials.support-setup-fields', [
+                                                    'idPrefix' => 'tenant_assign',
+                                                    'visitsValue' => 1,
+                                                    'checksValue' => 0,
+                                                    'supportStaff' => $supportStaff,
+                                                    'colClass' => 'col-lg-4 col-md-6',
+                                                ])
                                             </div>
-                                            <div class="col-lg-3 col-md-6">
-                                                <label for="started_on" class="form-label">Move-in date <span class="text-danger">*</span></label>
-                                                <input type="date" class="form-control @error('started_on') is-invalid @enderror" id="started_on" name="started_on" value="{{ old('started_on') }}">
-                                                @error('started_on')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                            </div>
-                                            @include('backend::partials.support-setup-fields', [
-                                                'idPrefix' => 'tenant_assign',
-                                                'visitsValue' => 1,
-                                                'checksValue' => 0,
-                                                'supportStaff' => $supportStaff,
-                                                'colClass' => 'col-lg-3 col-md-6',
-                                            ])
-                                            <div class="col-lg-3 col-md-6">
-                                                <label class="form-label d-none d-lg-block">&nbsp;</label>
-                                                <button type="submit" class="btn btn-primary lms-btn-add w-100">Start onboarding</button>
+                                            <div class="lms-assign-form__actions">
+                                                <button type="submit" class="btn btn-primary lms-btn-add">Start onboarding</button>
                                             </div>
                                         </form>
                                     @endif
@@ -399,9 +404,19 @@
             var propertySelect = document.getElementById('property_id');
             var roomWrap = document.getElementById('room-select-wrap');
             var roomSelect = document.getElementById('room_id');
+            var propertyCol = propertySelect ? propertySelect.closest('.col-lg-4, .col-lg-6, .col-md-6') : null;
+            var moveInCol = document.getElementById('started_on') ? document.getElementById('started_on').closest('.col-lg-4, .col-lg-6, .col-md-6') : null;
             if (!propertySelect || !roomWrap || !roomSelect) return;
 
             var oldRoomId = @json(old('room_id'));
+
+            function setPlacementWidth(perRoom) {
+                [propertyCol, roomWrap, moveInCol].forEach(function (col) {
+                    if (!col) return;
+                    col.classList.remove('col-lg-4', 'col-lg-6');
+                    col.classList.add(perRoom ? 'col-lg-4' : 'col-lg-6');
+                });
+            }
 
             function syncRooms() {
                 var option = propertySelect.options[propertySelect.selectedIndex];
@@ -415,7 +430,8 @@
 
                 roomSelect.innerHTML = '<option value="">Select room</option>';
                 if (mode === 'per_room') {
-                    roomWrap.style.display = '';
+                    roomWrap.hidden = false;
+                    setPlacementWidth(true);
                     rooms.forEach(function (room) {
                         var opt = document.createElement('option');
                         opt.value = room.id;
@@ -424,8 +440,9 @@
                         roomSelect.appendChild(opt);
                     });
                 } else {
-                    roomWrap.style.display = 'none';
+                    roomWrap.hidden = true;
                     roomSelect.value = '';
+                    setPlacementWidth(false);
                 }
             }
 

@@ -337,36 +337,39 @@
                                         @if ($assignableTenants->isEmpty())
                                             <p class="mb-0">There are no tenants available to onboard. Create a tenant first, or end another current tenancy.</p>
                                         @else
-                                            <form action="{{ panel_route('properties.tenancies.store', $property) }}" method="POST" class="row g-3 align-items-start">
+                                            <form action="{{ panel_route('properties.tenancies.store', $property) }}" method="POST" class="lms-assign-form">
                                                 @csrf
-                                                <div class="col-lg-5 col-md-6">
-                                                    <label for="tenant_id" class="form-label">Tenant <span class="text-danger">*</span></label>
-                                                    <select name="tenant_id" id="tenant_id" class="form-select @error('tenant_id') is-invalid @enderror" data-search-select data-search-placeholder="Search tenants">
-                                                        <option value="">Select tenant</option>
-                                                        @foreach ($assignableTenants as $tenant)
-                                                            <option value="{{ $tenant->id }}" @selected((string) old('tenant_id') === (string) $tenant->id)>
-                                                                {{ $tenant->full_name }} ({{ $tenant->email }})
-                                                            </option>
-                                                        @endforeach
-                                                    </select>
-                                                    @error('tenant_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                                    @error('property_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                <div class="row g-3">
+                                                    <div class="col-lg-8 col-md-6">
+                                                        <label for="tenant_id" class="form-label">Tenant <span class="text-danger">*</span></label>
+                                                        <select name="tenant_id" id="tenant_id" class="form-select @error('tenant_id') is-invalid @enderror" data-search-select data-search-placeholder="Search tenants">
+                                                            <option value="">Select tenant</option>
+                                                            @foreach ($assignableTenants as $tenant)
+                                                                <option value="{{ $tenant->id }}" @selected((string) old('tenant_id') === (string) $tenant->id)>
+                                                                    {{ $tenant->full_name }} ({{ $tenant->email }})
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                        @error('tenant_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                        @error('property_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                    </div>
+                                                    <div class="col-lg-4 col-md-6">
+                                                        <label for="started_on" class="form-label">Move-in date <span class="text-danger">*</span></label>
+                                                        <input type="date" class="form-control @error('started_on') is-invalid @enderror" id="started_on" name="started_on" value="{{ old('started_on') }}">
+                                                        @error('started_on')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                    </div>
                                                 </div>
-                                                <div class="col-lg-3 col-md-6">
-                                                    <label for="started_on" class="form-label">Move-in date <span class="text-danger">*</span></label>
-                                                    <input type="date" class="form-control @error('started_on') is-invalid @enderror" id="started_on" name="started_on" value="{{ old('started_on') }}">
-                                                    @error('started_on')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                <div class="row g-3">
+                                                    @include('backend::partials.support-setup-fields', [
+                                                        'idPrefix' => 'property_assign',
+                                                        'visitsValue' => 1,
+                                                        'checksValue' => 0,
+                                                        'supportStaff' => $supportStaff,
+                                                        'colClass' => 'col-lg-4 col-md-6',
+                                                    ])
                                                 </div>
-                                                @include('backend::partials.support-setup-fields', [
-                                                    'idPrefix' => 'property_assign',
-                                                    'visitsValue' => 1,
-                                                    'checksValue' => 0,
-                                                    'supportStaff' => $supportStaff,
-                                                    'colClass' => 'col-lg-3 col-md-6',
-                                                ])
-                                                <div class="col-lg-2 col-md-6">
-                                                    <label class="form-label d-none d-lg-block">&nbsp;</label>
-                                                    <button type="submit" class="btn btn-primary lms-btn-add w-100">Onboard tenant</button>
+                                                <div class="lms-assign-form__actions">
+                                                    <button type="submit" class="btn btn-primary lms-btn-add">Onboard tenant</button>
                                                 </div>
                                             </form>
                                         @endif
@@ -502,37 +505,40 @@
                                                 <p class="mb-0 text-muted">No tenants available to onboard.</p>
                                             @else
                                                 @php $roomOnboardFailed = (int) session('onboard_room_id') === (int) $room->id; @endphp
-                                                <form action="{{ panel_route('properties.rooms.tenancies.store', [$property, $room]) }}" method="POST" class="row g-3 align-items-start">
+                                                <form action="{{ panel_route('properties.rooms.tenancies.store', [$property, $room]) }}" method="POST" class="lms-assign-form">
                                                     @csrf
-                                                    <div class="col-lg-5 col-md-6">
-                                                        <label class="form-label">Tenant <span class="text-danger">*</span></label>
-                                                        <select name="tenant_id" class="form-select @if ($roomOnboardFailed) @error('tenant_id') is-invalid @enderror @endif" data-search-select data-search-placeholder="Search tenants">
-                                                            <option value="">Select tenant</option>
-                                                            @foreach ($assignableTenants as $tenant)
-                                                                <option value="{{ $tenant->id }}" @selected($roomOnboardFailed && (string) old('tenant_id') === (string) $tenant->id)>{{ $tenant->full_name }} ({{ $tenant->email }})</option>
-                                                            @endforeach
-                                                        </select>
-                                                        @if ($roomOnboardFailed)
-                                                            @error('tenant_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                                        @endif
+                                                    <div class="row g-3">
+                                                        <div class="col-lg-8 col-md-6">
+                                                            <label class="form-label">Tenant <span class="text-danger">*</span></label>
+                                                            <select name="tenant_id" class="form-select @if ($roomOnboardFailed) @error('tenant_id') is-invalid @enderror @endif" data-search-select data-search-placeholder="Search tenants">
+                                                                <option value="">Select tenant</option>
+                                                                @foreach ($assignableTenants as $tenant)
+                                                                    <option value="{{ $tenant->id }}" @selected($roomOnboardFailed && (string) old('tenant_id') === (string) $tenant->id)>{{ $tenant->full_name }} ({{ $tenant->email }})</option>
+                                                                @endforeach
+                                                            </select>
+                                                            @if ($roomOnboardFailed)
+                                                                @error('tenant_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                            @endif
+                                                        </div>
+                                                        <div class="col-lg-4 col-md-6">
+                                                            <label class="form-label">Move-in date <span class="text-danger">*</span></label>
+                                                            <input type="date" name="started_on" class="form-control @if ($roomOnboardFailed) @error('started_on') is-invalid @enderror @endif" value="{{ $roomOnboardFailed ? old('started_on') : '' }}">
+                                                            @if ($roomOnboardFailed)
+                                                                @error('started_on')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                                            @endif
+                                                        </div>
                                                     </div>
-                                                    <div class="col-lg-3 col-md-6">
-                                                        <label class="form-label">Move-in date <span class="text-danger">*</span></label>
-                                                        <input type="date" name="started_on" class="form-control @if ($roomOnboardFailed) @error('started_on') is-invalid @enderror @endif" value="{{ $roomOnboardFailed ? old('started_on') : '' }}">
-                                                        @if ($roomOnboardFailed)
-                                                            @error('started_on')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                                        @endif
+                                                    <div class="row g-3">
+                                                        @include('backend::partials.support-setup-fields', [
+                                                            'idPrefix' => 'room_assign_'.$room->id,
+                                                            'visitsValue' => 1,
+                                                            'checksValue' => 0,
+                                                            'supportStaff' => $supportStaff,
+                                                            'colClass' => 'col-lg-4 col-md-6',
+                                                        ])
                                                     </div>
-                                                    @include('backend::partials.support-setup-fields', [
-                                                        'idPrefix' => 'room_assign_'.$room->id,
-                                                        'visitsValue' => 1,
-                                                        'checksValue' => 0,
-                                                        'supportStaff' => $supportStaff,
-                                                        'colClass' => 'col-lg-3 col-md-6',
-                                                    ])
-                                                    <div class="col-lg-3 col-md-6">
-                                                        <label class="form-label d-none d-lg-block">&nbsp;</label>
-                                                        <button type="submit" class="btn btn-primary lms-btn-add w-100">Onboard tenant</button>
+                                                    <div class="lms-assign-form__actions">
+                                                        <button type="submit" class="btn btn-primary lms-btn-add">Onboard tenant</button>
                                                     </div>
                                                 </form>
                                             @endif
