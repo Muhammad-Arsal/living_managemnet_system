@@ -13,7 +13,7 @@ class SiteSettingSeeder extends Seeder
         $defaults = [
             SiteSettingKey::AdminEmail->value => 'admin@example.com',
             SiteSettingKey::FromEmail->value => 'noreply@example.com',
-            SiteSettingKey::SiteName->value => 'Living Management System',
+            SiteSettingKey::SiteName->value => 'Future With Rneyz Housing CIC',
             SiteSettingKey::Address->value => '',
             SiteSettingKey::Phone->value => '',
             SiteSettingKey::Logo->value => null,
@@ -21,7 +21,7 @@ class SiteSettingSeeder extends Seeder
         ];
 
         foreach ($defaults as $key => $value) {
-            SiteSetting::query()->updateOrCreate(
+            SiteSetting::query()->firstOrCreate(
                 ['key' => $key],
                 ['value' => $value]
             );
