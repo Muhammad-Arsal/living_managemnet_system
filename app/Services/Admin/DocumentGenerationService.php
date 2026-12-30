@@ -631,6 +631,9 @@ class DocumentGenerationService
             'tenancy' => $tenancy,
             'site_name' => (string) SiteSetting::getValue(SiteSettingKey::SiteName->value, ''),
             'site_phone' => (string) SiteSetting::getValue(SiteSettingKey::Phone->value, ''),
+            'bank_account_name' => (string) SiteSetting::getValue(SiteSettingKey::BankAccountName->value, ''),
+            'bank_sort_code' => (string) SiteSetting::getValue(SiteSettingKey::BankSortCode->value, ''),
+            'bank_account_number' => (string) SiteSetting::getValue(SiteSettingKey::BankAccountNumber->value, ''),
             'today' => Carbon::today()->format('Y-m-d'),
         ];
     }
@@ -647,6 +650,7 @@ class DocumentGenerationService
             'today' => (string) $context['today'],
             'site_name' => (string) $context['site_name'],
             'site_phone' => (string) $context['site_phone'],
+            'bank_account_name', 'bank_sort_code', 'bank_account_number' => (string) $context[$source],
             'tenant.full_name' => (string) ($context['tenant']?->full_name ?? ''),
             'tenant.first_name' => (string) ($context['tenant']?->first_name ?? ''),
             'tenant.last_name' => (string) ($context['tenant']?->last_name ?? ''),
@@ -675,7 +679,7 @@ class DocumentGenerationService
 
         return match ($source) {
             'today' => 'Today',
-            'site_name', 'site_phone' => 'Site settings',
+            'site_name', 'site_phone', 'bank_account_name', 'bank_sort_code', 'bank_account_number' => 'Site settings',
             'tenant.full_name', 'tenant.first_name', 'tenant.last_name', 'tenant.email', 'tenant.mobile_number', 'tenant.date_of_birth', 'tenant.national_insurance_number' => 'Tenant record',
             'property.formatted_address', 'property.postcode', 'property.name' => 'Property record',
             'tenancy.started_on', 'tenancy.location_label' => 'Tenancy record',

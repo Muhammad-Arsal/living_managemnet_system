@@ -9,6 +9,9 @@ enum SiteSettingKey: string
     case SiteName = 'site_name';
     case Address = 'address';
     case Phone = 'phone';
+    case BankAccountName = 'bank_account_name';
+    case BankSortCode = 'bank_sort_code';
+    case BankAccountNumber = 'bank_account_number';
     case Logo = 'logo';
     case Favicon = 'favicon';
 
@@ -20,6 +23,9 @@ enum SiteSettingKey: string
             self::SiteName => 'Site Name',
             self::Address => 'Address',
             self::Phone => 'Phone',
+            self::BankAccountName => 'Account name',
+            self::BankSortCode => 'Sort code',
+            self::BankAccountNumber => 'Account number',
             self::Logo => 'Logo',
             self::Favicon => 'Favicon',
         };
@@ -36,6 +42,9 @@ enum SiteSettingKey: string
             self::SiteName,
             self::Address,
             self::Phone,
+            self::BankAccountName,
+            self::BankSortCode,
+            self::BankAccountNumber,
         ];
     }
 }

@@ -4606,19 +4606,19 @@ return [
                 'account_name' => [
                     'label' => 'Account name',
                     'type' => 'text',
-                    'source' => null,
+                    'source' => 'bank_account_name',
                     'required' => true,
                 ],
                 'sort_code' => [
                     'label' => 'Sort code',
                     'type' => 'text',
-                    'source' => null,
+                    'source' => 'bank_sort_code',
                     'required' => true,
                 ],
                 'account_number' => [
                     'label' => 'Account number',
                     'type' => 'text',
-                    'source' => null,
+                    'source' => 'bank_account_number',
                     'required' => true,
                 ],
             ],

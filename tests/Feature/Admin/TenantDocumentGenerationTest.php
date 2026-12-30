@@ -577,6 +577,24 @@ class TenantDocumentGenerationTest extends TestCase
         $this->assertSame(0, Document::query()->count());
     }
 
+    public function test_company_bank_details_from_site_settings_fill_in_on_rh7(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->put(route('admin.settings.site-settings.update'), [
+                'bank_account_name' => 'Example Account',
+                'bank_sort_code' => '00-00-00',
+                'bank_account_number' => '00000000',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $values = app(DocumentGenerationService::class)
+            ->resolveFields(DocumentTemplateKey::ServiceChargeNotice, $this->tenant)['values'];
+
+        $this->assertSame('Example Account', $values['account_name']);
+        $this->assertSame('00-00-00', $values['sort_code']);
+        $this->assertSame('00000000', $values['account_number']);
+    }
+
     public function test_guest_cannot_generate_documents(): void
     {
         $this->get(route('admin.tenants.documents.generate', $this->tenant))

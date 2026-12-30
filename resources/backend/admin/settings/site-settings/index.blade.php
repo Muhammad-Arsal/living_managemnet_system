@@ -59,6 +59,22 @@
 
                         <hr class="my-4">
 
+                        <h6 class="mb-1">Company bank details</h6>
+                        <p class="text-muted small">These fill in automatically on every RH7 Weekly Service Charge.</p>
+                        <div class="row">
+                            @foreach (['bank_account_name' => 'Account name', 'bank_sort_code' => 'Sort code', 'bank_account_number' => 'Account number'] as $field => $label)
+                                <div class="col-md-4 mb-3">
+                                    <label for="{{ $field }}" class="form-label">{{ $label }}</label>
+                                    <input type="text" class="form-control @error($field) is-invalid @enderror"
+                                        id="{{ $field }}" name="{{ $field }}"
+                                        value="{{ old($field, $settings[$field] ?? '') }}">
+                                    @error($field)<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <hr class="my-4">
+
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label for="logo" class="form-label">Logo</label>

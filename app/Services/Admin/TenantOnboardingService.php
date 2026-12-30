@@ -1106,6 +1106,11 @@ class TenantOnboardingService
                     continue;
                 }
 
+                // Drafts saved before the bank details were set keep picking them up.
+                if (in_array($key, ['account_name', 'sort_code', 'account_number'], true) && blank($value)) {
+                    continue;
+                }
+
                 $values[$key] = $value ?? (in_array(($meta[$key]['type'] ?? ''), ['checkboxes', 'score_row'], true) ? [] : '');
                 if (isset($meta[$key])) {
                     $meta[$key]['status'] = 'editable';
