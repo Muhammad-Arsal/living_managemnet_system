@@ -77,11 +77,23 @@
 
             @if ($code === 'RH22')
                 <div class="mt-4">
-                    <h2 class="h6">Replace supporting identification documents</h2>
+                    <h2 class="h6">Supporting identification documents</h2>
+                    <p class="text-muted small">Every ticked ID document must have a saved file. Upload a replacement if needed.</p>
                     @foreach (app(\App\Support\OnboardingCatalog::class)->idDocumentItems() as $item => $label)
+                        @php $savedFile = $submission?->attachments[$item] ?? null; @endphp
                         <div class="mb-2">
                             <label class="form-label" for="attach_{{ $item }}">{{ $item }} · {{ $label }}</label>
-                            <input type="file" class="form-control" id="attach_{{ $item }}" name="attachments[RH22][{{ $item }}]">
+                            <input type="file" class="form-control" id="attach_{{ $item }}" name="attachments[RH22][{{ $item }}]" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                            @if (is_array($savedFile))
+                                <p class="small text-muted mb-0 mt-1">
+                                    Saved: {{ $savedFile['original_name'] ?? 'Uploaded file' }}
+                                    · <a href="{{ panel_route('tenants.onboarding.attachments.view', [$tenant, 'RH22', $item]) }}" target="_blank" rel="noopener">Preview</a>
+                                    · <a href="{{ panel_route('tenants.onboarding.attachments.download', [$tenant, 'RH22', $item]) }}">Download</a>
+                                </p>
+                            @endif
+                            @error('attachments.RH22.'.$item)
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                            @enderror
                         </div>
                     @endforeach
                 </div>

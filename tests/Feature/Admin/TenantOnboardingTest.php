@@ -20,6 +20,7 @@ use App\Models\TenantOnboarding;
 use App\Services\Admin\DocumentGenerationService;
 use App\Support\OnboardingCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -342,6 +343,57 @@ class TenantOnboardingTest extends TestCase
         $this->assertSame(OnboardingDocumentStatus::InProgress, $rh22->status);
     }
 
+    public function test_rh22_cannot_continue_until_ticked_id_documents_are_uploaded(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $fields = $this->fieldsFor('RH22');
+        $fields['documents_completed'] = ['ID-1', 'ID-3', 'ID-6'];
+
+        $this->actingAs($this->admin, 'admin')
+            ->from(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 1]))
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 1]), [
+                'intent' => 'continue',
+                'documents' => [
+                    'RH22' => $fields,
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors([
+                'attachments.RH22.ID-1',
+                'attachments.RH22.ID-3',
+                'attachments.RH22.ID-6',
+            ]);
+
+        $rh22 = OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first();
+        $this->assertNotSame(OnboardingDocumentStatus::Completed, $rh22->status);
+        $this->assertNull($rh22->document_id);
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 1]), [
+                'intent' => 'continue',
+                'documents' => [
+                    'RH22' => $fields,
+                ],
+                'attachments' => [
+                    'RH22' => [
+                        'ID-1' => UploadedFile::fake()->image('passport.jpg'),
+                        'ID-3' => UploadedFile::fake()->create('income.pdf', 20, 'application/pdf'),
+                        'ID-6' => UploadedFile::fake()->image('tenant-photo.jpg'),
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $rh22 = OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first();
+        $this->assertSame(OnboardingDocumentStatus::Completed, $rh22->status);
+        $this->assertNotNull($rh22->document_id);
+        $this->assertArrayHasKey('ID-1', $rh22->attachments);
+        $this->assertArrayHasKey('ID-3', $rh22->attachments);
+        $this->assertArrayHasKey('ID-6', $rh22->attachments);
+    }
+
     public function test_rh8_is_guidance_only_and_rh10_and_rh6_are_conditional(): void
     {
         $this->assignProperty();
@@ -628,13 +680,23 @@ class TenantOnboardingTest extends TestCase
 
     private function completeStep(int $step, string $code): void
     {
-        $this->actingAs($this->admin, 'admin')
-            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => $step]), [
-                'intent' => 'continue',
-                'documents' => [
-                    $code => $this->fieldsFor($code),
+        $payload = [
+            'intent' => 'continue',
+            'documents' => [
+                $code => $this->fieldsFor($code),
+            ],
+        ];
+
+        if ($code === 'RH22') {
+            $payload['attachments'] = [
+                'RH22' => [
+                    'ID-1' => UploadedFile::fake()->image('passport.jpg'),
                 ],
-            ])
+            ];
+        }
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => $step]), $payload)
             ->assertRedirect();
     }
 

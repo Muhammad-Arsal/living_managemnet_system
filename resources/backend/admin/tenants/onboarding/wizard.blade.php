@@ -244,7 +244,7 @@
                             @if ($code === 'RH22')
                                 <div class="lms-onboard-uploads mt-4">
                                     <h4 class="h6">Supporting identification documents</h4>
-                                    <p class="text-muted small">Upload a copy for any completed checklist item. Files are stored privately and can be replaced later. Progress is kept if you leave and return.</p>
+                                    <p class="text-muted small">Upload and save a copy for every ID document that is ticked as completed. Save &amp; Continue stays blocked until those files are stored. Progress is kept if you leave and return.</p>
                                     <div class="row g-3">
                                         @foreach (app(\App\Support\OnboardingCatalog::class)->idDocumentItems() as $item => $label)
                                             @php $savedFile = $submission?->attachments[$item] ?? null; @endphp

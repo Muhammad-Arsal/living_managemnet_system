@@ -682,7 +682,7 @@ class TenantOnboardingService
         $formData['include_signature'] = $this->includeSignatureRequested($tenant, $incoming, $existingData, $posted);
 
         $attachments = $this->storeAttachments($tenant, $submission, $rawFiles);
-        $this->validateFields($tenant, $template, $formData, $complete, $code);
+        $this->validateFields($tenant, $template, $formData, $complete, $code, $attachments);
 
         $actor = OnboardingActor::current();
         $hasContent = $this->hasAnyContent($formData) || $attachments !== [];
@@ -777,8 +777,9 @@ class TenantOnboardingService
 
     /**
      * @param  array<string, mixed>  $formData
+     * @param  array<string, mixed>  $attachments
      */
-    private function validateFields(Tenant $tenant, DocumentTemplateKey $template, array $formData, bool $complete, string $code): void
+    private function validateFields(Tenant $tenant, DocumentTemplateKey $template, array $formData, bool $complete, string $code, array $attachments = []): void
     {
         $rules = [];
         $attributes = [];
@@ -828,7 +829,7 @@ class TenantOnboardingService
         $validator = Validator::make($formData, $rules, [], $attributes);
 
         if ($complete) {
-            $validator->after(function ($validator) use ($tenant, $formData, $template, $code): void {
+            $validator->after(function ($validator) use ($tenant, $formData, $template, $code, $attachments): void {
                 if ($code === 'RH9') {
                     foreach (config('onboarding.rh9_required_initial_scores', []) as $scoreKey) {
                         $initial = is_array($formData[$scoreKey] ?? null) ? ($formData[$scoreKey]['initial'] ?? '') : '';
@@ -844,6 +845,30 @@ class TenantOnboardingService
                         TenantSignatureService::MISSING_MESSAGE
                     );
                 }
+
+                if ($code === 'RH22') {
+                    $completed = is_array($formData['documents_completed'] ?? null)
+                        ? array_map('strval', $formData['documents_completed'])
+                        : [];
+
+                    foreach ($this->catalog->idDocumentItems() as $item => $label) {
+                        $ticked = in_array($item, $completed, true)
+                            || in_array($label, $completed, true)
+                            || in_array($item.' '.$label, $completed, true);
+
+                        if (! $ticked) {
+                            continue;
+                        }
+
+                        $saved = $attachments[$item] ?? null;
+                        if (! is_array($saved) || empty($saved['path'])) {
+                            $validator->errors()->add(
+                                'attachments.'.$item,
+                                'Upload '.$item.' · '.$label.' before continuing. Ticked ID documents must be saved.'
+                            );
+                        }
+                    }
+                }
             });
         } elseif (! empty($formData['include_signature']) && ! $tenant->hasSignature()) {
             $validator->after(function ($validator): void {
@@ -857,6 +882,12 @@ class TenantOnboardingService
         if ($validator->fails()) {
             $messages = [];
             foreach ($validator->errors()->messages() as $field => $errors) {
+                if (str_starts_with((string) $field, 'attachments.')) {
+                    $messages['attachments.'.$code.'.'.substr((string) $field, strlen('attachments.'))] = $errors;
+
+                    continue;
+                }
+
                 $messages['documents.'.$code.'.'.$field] = $errors;
             }
 

@@ -411,6 +411,7 @@ class TenantOnboardingSeeder extends Seeder
         return [
             'RH22' => [
                 'ID-1' => $this->uploadedPng('passport-photo.png'),
+                'ID-5' => $this->uploadedPng('ni-proof.png'),
                 'ID-6' => $this->uploadedPng('tenant-photo.png'),
             ],
         ];
