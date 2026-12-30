@@ -6,6 +6,7 @@ use App\Enums\DocumentTemplateKey;
 use App\Models\Admin;
 use App\Models\Document;
 use App\Models\Tenant;
+use App\Support\DocumentFolderGrouper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -62,7 +63,8 @@ class TenantDocumentFolderTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.tenants.edit', ['tenant' => $tenant, 'tab' => 'documents']))
             ->assertOk()
-            ->assertSee('RH1 to RH22')
+            ->assertSeeInOrder(['Onboarding', 'Weekly support sessions and housing management', 'Quarterly reviews (every 3 months)', 'Additional documents'])
+            ->assertDontSee('RH1 to RH22')
             ->assertSee('RH13 · Weekly Support Session')
             ->assertSee('Week 1 session')
             ->assertSee('Week 2 session')
@@ -75,6 +77,30 @@ class TenantDocumentFolderTest extends TestCase
             ->assertOk()
             ->assertSee('RH13 · Weekly Support Session')
             ->assertSee('Housing benefit document');
+    }
+
+    public function test_documents_are_sorted_into_the_four_categories(): void
+    {
+        $document = static fn (string $code, ?int $submission = null): Document => new Document([
+            'original_name' => 'file.pdf',
+            'reference_code' => $code,
+            'onboarding_submission_id' => $submission,
+        ]);
+
+        $sections = DocumentFolderGrouper::sections([
+            $document('RH11', 1), $document('RH22'),
+            $document('RH14'),
+            $document('RH11'), $document('RH12'),
+            $document('RH15'), $document('RH20'),
+        ]);
+
+        $this->assertSame(
+            ['onboarding' => ['RH22', 'RH11'], 'weekly' => ['RH14'], 'quarterly' => ['RH11', 'RH12'], 'additional' => ['RH15', 'RH20']],
+            array_map(
+                static fn (array $section): array => array_column($section['folders'], 'key'),
+                array_column($sections, null, 'key'),
+            ),
+        );
     }
 
     public function test_generated_document_stores_folder_keys(): void

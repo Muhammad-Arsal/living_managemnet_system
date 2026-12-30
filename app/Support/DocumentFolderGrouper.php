@@ -8,83 +8,78 @@ use Illuminate\Support\Collection;
 
 class DocumentFolderGrouper
 {
+    /** Onboarding forms, in the order they are completed. */
+    private const ONBOARDING_CODES = ['RH22', 'RH4', 'RH1', 'RH8', 'RH9', 'RH10', 'RH2', 'RH21', 'RH3', 'RH7', 'RH6', 'RH5', 'RH19', 'RH11'];
+
+    private const WEEKLY_CODES = ['RH13', 'RH14'];
+
+    private const QUARTERLY_CODES = ['RH11', 'RH9', 'RH10', 'RH12'];
+
+    /** RH9 to RH11 are first done at onboarding; later copies are reviews. */
+    private const REVIEWED_CODES = ['RH9', 'RH10', 'RH11'];
+
+    private const ADDITIONAL_CODES = ['RH15', 'RH16', 'RH17', 'RH18', 'RH20'];
+
     /**
+     * Every category is returned, even when empty, so staff can see where things go.
+     *
      * @param  Collection<int, Document>|iterable<int, Document>  $documents
      * @return list<array{key: string, label: string, folders: list<array{key: string, label: string, documents: Collection<int, Document>}>}>
      */
     public static function sections(iterable $documents): array
     {
-        $rhFolders = [];
-        foreach (range(1, 22) as $number) {
-            $rhFolders['RH'.$number] = collect();
-        }
-
-        $additionalFolders = [];
-        foreach (self::additionalFolderLabels() as $key => $label) {
-            $additionalFolders[$key] = collect();
-        }
+        $grouped = ['onboarding' => [], 'weekly' => [], 'quarterly' => [], 'additional' => []];
 
         foreach ($documents as $document) {
             if (! $document instanceof Document) {
                 continue;
             }
 
-            $rhCode = self::rhCodeFor($document);
-            if ($rhCode !== null) {
-                $rhFolders[$rhCode]->push($document);
-
-                continue;
-            }
-
-            $additionalFolders[self::additionalKeyFor($document)]->push($document);
+            $folder = self::rhCodeFor($document) ?? self::additionalKeyFor($document);
+            $grouped[self::categoryFor($document, $folder)][$folder][] = $document;
         }
+
+        $categories = [
+            'onboarding' => ['Onboarding', self::ONBOARDING_CODES],
+            'weekly' => ['Weekly support sessions and housing management', self::WEEKLY_CODES],
+            'quarterly' => ['Quarterly reviews (every 3 months)', self::QUARTERLY_CODES],
+            'additional' => ['Additional documents', [...self::ADDITIONAL_CODES, ...array_keys(self::additionalFolderLabels())]],
+        ];
 
         $sections = [];
+        foreach ($categories as $key => [$label, $order]) {
+            $folders = [];
+            foreach ($order as $folder) {
+                if (! isset($grouped[$key][$folder])) {
+                    continue;
+                }
 
-        $rhItems = [];
-        foreach ($rhFolders as $code => $folderDocuments) {
-            if ($folderDocuments->isEmpty()) {
-                continue;
+                $folders[] = [
+                    'key' => $folder,
+                    'label' => self::additionalFolderLabels()[$folder]
+                        ?? DocumentTemplateKey::fromRhCode($folder)?->rhFolderLabel()
+                        ?? $folder,
+                    'documents' => collect($grouped[$key][$folder]),
+                ];
             }
 
-            $template = DocumentTemplateKey::fromRhCode($code);
-            $rhItems[] = [
-                'key' => $code,
-                'label' => $template?->rhFolderLabel() ?? $code,
-                'documents' => $folderDocuments,
-            ];
-        }
-
-        if ($rhItems !== []) {
-            $sections[] = [
-                'key' => 'rh',
-                'label' => 'RH1 to RH22',
-                'folders' => $rhItems,
-            ];
-        }
-
-        $additionalItems = [];
-        foreach (self::additionalFolderLabels() as $key => $label) {
-            if ($additionalFolders[$key]->isEmpty()) {
-                continue;
-            }
-
-            $additionalItems[] = [
-                'key' => $key,
-                'label' => $label,
-                'documents' => $additionalFolders[$key],
-            ];
-        }
-
-        if ($additionalItems !== []) {
-            $sections[] = [
-                'key' => 'additional',
-                'label' => 'Additional documents',
-                'folders' => $additionalItems,
-            ];
+            $sections[] = ['key' => $key, 'label' => $label, 'folders' => $folders];
         }
 
         return $sections;
+    }
+
+    private static function categoryFor(Document $document, string $folder): string
+    {
+        if (in_array($folder, self::WEEKLY_CODES, true)) {
+            return 'weekly';
+        }
+
+        if ($folder === 'RH12' || (in_array($folder, self::REVIEWED_CODES, true) && ! $document->isOnboardingGenerated())) {
+            return 'quarterly';
+        }
+
+        return in_array($folder, self::ONBOARDING_CODES, true) ? 'onboarding' : 'additional';
     }
 
     /**

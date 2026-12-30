@@ -23,9 +23,12 @@
                     <h6>{{ $section['label'] }}</h6>
                     <span>{{ collect($section['folders'])->sum(fn ($folder) => $folder['documents']->count()) }}</span>
                 </div>
+                @if ($section['folders'] === [])
+                    <p class="text-muted small mb-0">No documents yet.</p>
+                @endif
                 <div class="lms-doc-folders__list">
                     @foreach ($section['folders'] as $folder)
-                        <details class="lms-doc-folder" @if ($loop->parent->first && $loop->first) open @endif>
+                        <details class="lms-doc-folder" @if ($loop->first && $section['key'] === 'onboarding') open @endif>
                             <summary class="lms-doc-folder__summary">
                                 <span class="lms-doc-folder__icon" aria-hidden="true">
                                     <i class="iconify" data-icon="bx:bx-folder"></i>
