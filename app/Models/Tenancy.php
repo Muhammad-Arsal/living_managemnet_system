@@ -24,6 +24,7 @@ class Tenancy extends Model implements Auditable
         'support_staff_id',
         'support_plan_reviewed_on',
         'risk_assessment_reviewed_on',
+        'resident_review_reviewed_on',
         'support_visit_reminder_week',
         'active_tenant_id',
         'active_whole_property_id',
@@ -39,6 +40,7 @@ class Tenancy extends Model implements Auditable
             'housing_checks_per_week' => 'integer',
             'support_plan_reviewed_on' => 'date',
             'risk_assessment_reviewed_on' => 'date',
+            'resident_review_reviewed_on' => 'date',
             'support_visit_reminder_week' => 'date',
         ];
     }

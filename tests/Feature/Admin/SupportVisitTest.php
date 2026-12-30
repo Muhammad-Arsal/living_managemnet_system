@@ -74,6 +74,7 @@ class SupportVisitTest extends TestCase
             'housing_checks_per_week' => 0,
             'support_plan_reviewed_on' => now()->toDateString(),
             'risk_assessment_reviewed_on' => now()->toDateString(),
+            'resident_review_reviewed_on' => now()->toDateString(),
         ]);
     }
 
@@ -152,6 +153,7 @@ class SupportVisitTest extends TestCase
             'housing_checks_per_week' => 0,
             'support_plan_reviewed_on' => now()->subMonths(3)->toDateString(),
             'risk_assessment_reviewed_on' => now()->subMonths(4)->toDateString(),
+            'resident_review_reviewed_on' => now()->subMonths(3)->toDateString(),
         ])->save();
 
         $this->actingAs($this->admin, 'admin')
@@ -159,12 +161,18 @@ class SupportVisitTest extends TestCase
             ->assertOk()
             ->assertSee('Support plan review (RH11)', false)
             ->assertSee('Risk assessment review (RH9 and RH10)', false)
+            ->assertSee('Resident review (RH12)', false)
             ->assertDontSee('Support session (RH13)', false);
 
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.tenants.edit', $this->tenant))
             ->assertOk()
             ->assertSee('0 times a week', false);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.show', $this->tenant))
+            ->assertOk()
+            ->assertSee('Resident review', false);
     }
 
     public function test_saving_review_requires_documents_and_clears_notification(): void
@@ -187,6 +195,34 @@ class SupportVisitTest extends TestCase
         $this->assertEquals(0, app(SupportDutyService::class)->countDue(SupportDutyType::SupportPlanReview));
         $this->tenancy->refresh();
         $this->assertSame(now()->toDateString(), $this->tenancy->support_plan_reviewed_on->toDateString());
+    }
+
+    public function test_saving_rh12_resident_review_clears_the_three_month_notification(): void
+    {
+        $this->tenancy->forceFill([
+            'visits_per_week' => 0,
+            'resident_review_reviewed_on' => now()->subMonths(3)->toDateString(),
+        ])->save();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Resident reviews', false)
+            ->assertSee('Resident review (RH12)', false);
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.support-visits.complete.store', [$this->tenancy, SupportDutyType::ResidentReview->value]), [])
+            ->assertSessionHasErrors('document');
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.support-visits.complete.store', [$this->tenancy, SupportDutyType::ResidentReview->value]), [
+                'document' => UploadedFile::fake()->create('rh12.pdf', 20, 'application/pdf'),
+            ])
+            ->assertRedirect();
+
+        $this->assertEquals(0, app(SupportDutyService::class)->countDue(SupportDutyType::ResidentReview));
+        $this->tenancy->refresh();
+        $this->assertSame(now()->toDateString(), $this->tenancy->resident_review_reviewed_on->toDateString());
     }
 
     public function test_staff_can_open_own_and_company_support_visits(): void
@@ -220,6 +256,7 @@ class SupportVisitTest extends TestCase
             'support_staff_id' => $other->id,
             'support_plan_reviewed_on' => now()->toDateString(),
             'risk_assessment_reviewed_on' => now()->toDateString(),
+            'resident_review_reviewed_on' => now()->toDateString(),
         ]);
 
         $this->actingAs($worker, 'staff')

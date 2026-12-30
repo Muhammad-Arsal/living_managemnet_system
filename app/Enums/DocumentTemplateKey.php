@@ -195,6 +195,12 @@ enum DocumentTemplateKey: string
                 'staff_risk_assessment_3_month_review',
                 'Same RH10 staff assessment, completed again at the 3-month review.'
             ),
+            $item(
+                self::ResidentReviewForm,
+                'RH12 - Resident Review Form (3-Month Review)',
+                'resident_review_form',
+                'Resident review completed every 3 months with the support plan and risk assessment reviews.'
+            ),
             ['type' => 'divider'],
             $item(self::MissedMeetingLetter, 'RH16 - Missed Meeting', 'missed_meeting_letter'),
             $item(self::IncidentReport, 'RH15 - Incident Reporting Form', 'incident_report'),
@@ -208,7 +214,6 @@ enum DocumentTemplateKey: string
             $item(self::WarningLetter, 'RH17 - Warning Letter', 'warning_letter'),
             $item(self::FinalWarning, 'RH18 - Final Warning Letter', 'final_warning'),
             ['type' => 'divider'],
-            $item(self::ResidentReviewForm, 'RH12 - Resident Review Form', 'resident_review_form'),
             $item(self::MoveOnPlan, 'Resident Move-On Plan', 'move_on_plan'),
             $item(self::SupportPlanSchedule, 'Support Plan Schedule', 'support_plan_schedule'),
         ];

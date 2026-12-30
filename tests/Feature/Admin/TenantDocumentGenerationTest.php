@@ -457,6 +457,7 @@ class TenantDocumentGenerationTest extends TestCase
             'RH11 - Support Plan (3-Month Review)',
             'RH9 - Risk Assessment (3-Month Review)',
             'RH10 - Risk Assessment (3-Month Review)',
+            'RH12 - Resident Review Form (3-Month Review)',
             'lms-docgen-group',
             'RH16 - Missed Meeting',
             'RH15 - Incident Reporting Form',
@@ -465,7 +466,6 @@ class TenantDocumentGenerationTest extends TestCase
             'RH17 - Warning Letter',
             'RH18 - Final Warning Letter',
             'lms-docgen-group',
-            'RH12 - Resident Review Form',
             'Resident Move-On Plan',
             'Support Plan Schedule',
         ], false);

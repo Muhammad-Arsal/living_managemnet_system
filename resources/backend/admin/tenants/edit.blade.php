@@ -199,7 +199,7 @@
 
                                 <div class="lms-panel">
                                     <h6 class="lms-panel__title">Support tracking</h6>
-                                    <p class="lms-panel__lede">Set support sessions, housing management checks, and the support worker. Support plan and risk assessment reviews stay on a 3-month cycle.</p>
+                                    <p class="lms-panel__lede">Set support sessions, housing management checks, and the support worker. Support plan, risk assessment, and resident reviews stay on a 3-month cycle.</p>
                                     <form action="{{ panel_route('support-visits.frequency', $current) }}" method="POST" class="row g-3 align-items-start">
                                         @csrf
                                         @method('PUT')

@@ -8,6 +8,7 @@ enum SupportDutyType: string
     case HousingCheck = 'housing_check';
     case SupportPlanReview = 'support_plan_review';
     case RiskAssessmentReview = 'risk_assessment_review';
+    case ResidentReview = 'resident_review';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum SupportDutyType: string
             self::HousingCheck => 'Housing management check (RH14)',
             self::SupportPlanReview => 'Support plan review (RH11)',
             self::RiskAssessmentReview => 'Risk assessment review (RH9 and RH10)',
+            self::ResidentReview => 'Resident review (RH12)',
         };
     }
 
@@ -26,6 +28,7 @@ enum SupportDutyType: string
             self::HousingCheck => 'Housing management checks',
             self::SupportPlanReview => 'Support plan reviews',
             self::RiskAssessmentReview => 'Risk assessment reviews',
+            self::ResidentReview => 'Resident reviews',
         };
     }
 
@@ -44,6 +47,7 @@ enum SupportDutyType: string
             self::HousingCheck => ['RH14'],
             self::SupportPlanReview => ['RH11'],
             self::RiskAssessmentReview => ['RH9', 'RH10'],
+            self::ResidentReview => ['RH12'],
         };
     }
 
@@ -54,6 +58,7 @@ enum SupportDutyType: string
             self::HousingCheck => DocumentTemplateKey::SupportContactLog->value,
             self::SupportPlanReview => DocumentTemplateKey::SupportPlan->value,
             self::RiskAssessmentReview => DocumentTemplateKey::RiskAssessment->value,
+            self::ResidentReview => DocumentTemplateKey::ResidentReviewForm->value,
         };
     }
 

@@ -125,6 +125,7 @@ class TenantOnboardingTest extends TestCase
                 'RH11',
             ])
             ->assertSee('ID Documents')
+            ->assertDontSee('RH12')
             ->assertSee('Jane Resident');
 
         $this->assertDatabaseCount('tenant_onboardings', 1);

@@ -214,6 +214,12 @@ class SupportDutyService
             ]);
         }
 
+        if ($type === SupportDutyType::ResidentReview) {
+            $this->duties->updateTenancy($tenancy, [
+                'resident_review_reviewed_on' => $completedOn->toDateString(),
+            ]);
+        }
+
         return $primary;
     }
 
@@ -330,9 +336,12 @@ class SupportDutyService
      */
     private function reviewItem(Tenancy $tenancy, SupportDutyType $type, bool $upcoming): ?array
     {
-        $reviewedOn = $type === SupportDutyType::SupportPlanReview
-            ? ($tenancy->support_plan_reviewed_on ?? $tenancy->started_on)
-            : ($tenancy->risk_assessment_reviewed_on ?? $tenancy->started_on);
+        $reviewedOn = match ($type) {
+            SupportDutyType::SupportPlanReview => $tenancy->support_plan_reviewed_on ?? $tenancy->started_on,
+            SupportDutyType::RiskAssessmentReview => $tenancy->risk_assessment_reviewed_on ?? $tenancy->started_on,
+            SupportDutyType::ResidentReview => $tenancy->resident_review_reviewed_on ?? $tenancy->started_on,
+            default => null,
+        };
 
         if ($reviewedOn === null) {
             return null;

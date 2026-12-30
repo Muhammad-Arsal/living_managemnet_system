@@ -147,6 +147,10 @@
                                     <dt>Risk assessment review</dt>
                                     <dd>Every 3 months{{ $current->risk_assessment_reviewed_on ? ' · last '.$current->risk_assessment_reviewed_on->format('d M Y') : '' }}</dd>
                                 </div>
+                                <div>
+                                    <dt>Resident review</dt>
+                                    <dd>Every 3 months{{ $current->resident_review_reviewed_on ? ' · last '.$current->resident_review_reviewed_on->format('d M Y') : '' }}</dd>
+                                </div>
                             </dl>
                         @elseif ($tenant->currentOnboarding()?->placementProperty())
                             <div class="lms-occupancy-strip lms-occupancy-strip--vacant">

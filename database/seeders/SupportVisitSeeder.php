@@ -49,6 +49,7 @@ class SupportVisitSeeder extends Seeder
                 'support_staff_id' => $staffIds->isNotEmpty() ? $staffIds[$index % $staffIds->count()] : null,
                 'support_plan_reviewed_on' => $index === 0 ? now()->subMonths(3)->toDateString() : $startedOn,
                 'risk_assessment_reviewed_on' => $index === 1 ? now()->subMonths(4)->toDateString() : $startedOn,
+                'resident_review_reviewed_on' => $index === 2 ? now()->subMonths(3)->toDateString() : $startedOn,
                 'support_visit_reminder_week' => null,
             ])->save();
 

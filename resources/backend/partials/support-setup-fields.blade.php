@@ -34,5 +34,5 @@
 </div>
 <div class="{{ $colClass }}">
     <label class="form-label">Reviews</label>
-    <p class="form-control-plaintext mb-0 small">Support plan (RH11) and risk assessment (RH9 and RH10) are reviewed every 3 months.</p>
+    <p class="form-control-plaintext mb-0 small">Support plan (RH11), risk assessment (RH9 and RH10), and resident review (RH12) are reviewed every 3 months.</p>
 </div>

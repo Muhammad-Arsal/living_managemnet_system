@@ -62,6 +62,7 @@ class TenancyService
                     'support_staff_id' => $supportStaffId,
                     'support_plan_reviewed_on' => $startedOn,
                     'risk_assessment_reviewed_on' => $startedOn,
+                    'resident_review_reviewed_on' => $startedOn,
                 ]);
 
                 $this->tenantRepository->update($tenant, [
@@ -122,6 +123,7 @@ class TenancyService
                     'support_staff_id' => $supportStaffId,
                     'support_plan_reviewed_on' => $startedOn,
                     'risk_assessment_reviewed_on' => $startedOn,
+                    'resident_review_reviewed_on' => $startedOn,
                 ]);
 
                 $this->tenantRepository->update($tenant, [
