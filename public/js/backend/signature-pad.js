@@ -443,6 +443,7 @@
       function (state) {
         self.saving = null;
         self.close();
+        showOwnSignature(self.root, state);
         applyState(state, true);
       },
       function (error) {
@@ -528,6 +529,15 @@
 
   function refreshLines(scope) {
     each((scope || document).querySelectorAll('[data-signature-pad]'), refreshLine);
+  }
+
+  /* A saved pad outside a tenant panel (My Profile) shows its own result. */
+
+  function showOwnSignature(root, state) {
+    if (root.closest('[data-signature-panel]') || !state.urls.drawn) return;
+    root.querySelector('[data-sign-image]').src = state.urls.drawn;
+    root.querySelector('[data-sign-result]').hidden = false;
+    root.querySelector('[data-sign-open-label]').textContent = 'Sign again';
   }
 
   /* The tenant's saved signature, shown in every panel on the page */

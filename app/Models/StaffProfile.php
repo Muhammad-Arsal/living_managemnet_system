@@ -18,6 +18,7 @@ class StaffProfile extends Model implements Auditable
         'job_title',
         'bio',
         'diary_color',
+        'signature',
     ];
 
     public function staff(): BelongsTo

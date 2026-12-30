@@ -47,6 +47,11 @@ class AdminProfileService
         return $this->admins->updateWithProfile($admin, $adminData, $profileData);
     }
 
+    public function saveSignature(Admin $admin, string $dataUrl): void
+    {
+        $this->admins->updateWithProfile($admin, [], ['signature' => $dataUrl]);
+    }
+
     protected function deleteAvatar(?string $path): void
     {
         if ($path) {

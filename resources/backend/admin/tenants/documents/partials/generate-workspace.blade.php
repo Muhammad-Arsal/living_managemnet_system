@@ -31,6 +31,8 @@
                 </div>
             </form>
         @else
+            @include('backend::partials.staff-signature-notice')
+
             <form method="POST"
                   action="{{ panel_route('tenants.documents.generate.store', $tenant) }}"
                   id="document-generate-form"

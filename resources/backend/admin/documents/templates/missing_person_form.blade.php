@@ -133,7 +133,12 @@
         </tr>
         <tr>
             <th>Support Worker Signature:</th>
-            <td>{!! $signatureMarkup($f['support_worker_signature'] ?? '') !!}</td>
+            <td>
+                {!! $signatureMarkup($f['support_worker_signature'] ?? '') !!}
+                @if (! empty($staffSigner) && ($f['support_worker_signature'] ?? '') === $staffSigner['signature'] && ! empty($staffCaption))
+                    <div class="muted">{{ $staffCaption }}</div>
+                @endif
+            </td>
             <th>Support Worker Name:</th>
             <td>{{ $f['support_worker_name'] ?? '' }}</td>
         </tr>

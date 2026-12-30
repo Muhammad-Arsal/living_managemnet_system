@@ -6,6 +6,7 @@ use App\Enums\DocumentTemplateKey;
 use App\Models\Tenant;
 use App\Services\Admin\DocumentGenerationService;
 use App\Services\Admin\TenantSignatureService;
+use App\Support\StaffSigner;
 use App\Support\OnboardingCatalog;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -82,7 +83,10 @@ class GenerateDocumentRequest extends FormRequest
             }
 
             if ($type === 'signature') {
-                $required = $required && ! ($usesSavedSignature && $catalog->isTenantSignatureKey((string) $key));
+                $savedSignature = $catalog->isTenantSignatureKey((string) $key)
+                    ? $usesSavedSignature
+                    : $key !== 'referrer_signature' && StaffSigner::current() !== null;
+                $required = $required && ! $savedSignature;
                 $rules['fields.'.$key] = [
                     $required ? 'required' : 'nullable',
                     'string',

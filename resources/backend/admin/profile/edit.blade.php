@@ -2,6 +2,10 @@
 
 @section('title', 'My Profile')
 
+@section('styles')
+    <link rel="stylesheet" href="{{ asset('css/admin/properties-theme.css') }}?v={{ filemtime(public_path('css/admin/properties-theme.css')) }}" />
+@endsection
+
 @section('content')
     <div class="row">
         <div class="col-md-12">
@@ -138,6 +142,8 @@
                             </div>
                         </div>
 
+                        @include('backend::partials.my-signature', ['signatureValue' => $admin->profile?->signature])
+
                         <div class="property-form-section">
                             <h6 class="property-form-section__title">Change Password</h6>
 
@@ -177,6 +183,7 @@
 @endsection
 
 @section('scripts')
+    <script src="{{ asset('js/backend/signature-pad.js') }}?v={{ filemtime(public_path('js/backend/signature-pad.js')) }}"></script>
     <script src="{{ asset('vendor/sneat/js/pages-account-settings-account.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {

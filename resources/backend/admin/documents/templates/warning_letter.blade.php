@@ -25,6 +25,12 @@
 
     <div class="signature">
         <p>Yours sincerely,</p>
+        @if (! empty($staffSigner))
+            <p class="tenant-signature"><img src="{{ $staffSigner['signature'] }}" alt="Staff signature"></p>
+            @if (! empty($staffCaption))
+                <p class="muted">{{ $staffCaption }}</p>
+            @endif
+        @endif
         <p class="signature-line">{{ $f['support_worker_name'] ?? '' }}</p>
         <p>{{ $f['support_worker_title'] ?: 'Support Worker' }}</p>
     </div>

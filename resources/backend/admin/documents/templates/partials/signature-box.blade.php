@@ -14,4 +14,7 @@
             <span class="signature-box__empty">&nbsp;</span>
         @endif
     </div>
+    @if (! empty($staffSigner) && $value === $staffSigner['signature'] && ! empty($staffCaption))
+        <div class="muted">{{ $staffCaption }}</div>
+    @endif
 </div>

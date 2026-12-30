@@ -47,6 +47,11 @@ class StaffProfileService
         return $this->staff->updateWithProfile($staff, $staffData, $profileData);
     }
 
+    public function saveSignature(Staff $staff, string $dataUrl): void
+    {
+        $this->staff->updateWithProfile($staff, [], ['signature' => $dataUrl]);
+    }
+
     protected function deleteAvatar(?string $path): void
     {
         if ($path) {

@@ -35,6 +35,8 @@
             </div>
         @endif
 
+        @include('backend::partials.staff-signature-notice')
+
         <form id="lms-onboard-form"
               action="{{ panel_route('tenants.documents.generated.update', [$tenant, $editingDocument]) }}"
               method="POST"

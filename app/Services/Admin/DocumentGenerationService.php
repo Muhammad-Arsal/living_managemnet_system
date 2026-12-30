@@ -10,6 +10,7 @@ use App\Models\SiteSetting;
 use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Support\OnboardingCatalog;
+use App\Support\StaffSigner;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -19,6 +20,10 @@ use Illuminate\Validation\ValidationException;
 
 class DocumentGenerationService
 {
+    private const STAFF_NAME_KEYS = ['support_worker_name', 'support_worker', 'completed_by', 'provider_signatory_name'];
+
+    private const SIGNING_DATE_KEYS = ['date_of_completion', 'date_completed', 'dated', 'provider_dated_2', 'assessment_date', 'authorisation_date', 'date'];
+
     public function __construct(
         private readonly DocumentService $documentService,
         private readonly OnboardingCatalog $catalog,
@@ -157,6 +162,9 @@ class DocumentGenerationService
                 $default = (string) ($definition['default'] ?? '');
                 $resolved = $source ? $this->resolveSource($source, $context) : '';
                 $value = $resolved !== '' ? $resolved : $default;
+                if ($value === '' && in_array($key, self::STAFF_NAME_KEYS, true)) {
+                    $value = StaffSigner::name();
+                }
                 $filled = $value !== '';
             }
 
@@ -390,6 +398,16 @@ class DocumentGenerationService
 
         $signatureReady = $includeSignature && is_string($signatureDataUri) && $signatureDataUri !== '';
 
+        $fields = $this->fillStaffNames($template, $fields);
+
+        $staffSigner = StaffSigner::current();
+        $staffLineFilled = false;
+        $staffCaption = '';
+        if ($staffSigner !== null) {
+            [$fields, $staffLineFilled] = $this->fillStaffSignatureLines($template, $fields, $staffSigner['signature']);
+            $staffCaption = $this->staffCaption($template, $fields, $staffSigner);
+        }
+
         return view($template->view(), [
             'fields' => $this->presentFields($template, $fields),
             'definitions' => $this->fieldDefinitions($template),
@@ -397,6 +415,10 @@ class DocumentGenerationService
             // RH5 already prints the resident signature on the Word form line.
             'includeSignature' => $signatureReady && $template !== DocumentTemplateKey::MissingPersonForm,
             'signatureDataUri' => $signatureDataUri,
+            'staffSigner' => $staffSigner,
+            'staffCaption' => $staffCaption,
+            // Forms without their own staff line get the signature at the bottom.
+            'appendStaffSignature' => $staffSigner !== null && ! $staffLineFilled && ! $this->isLetter($template),
         ])->render();
     }
 
@@ -438,6 +460,101 @@ class DocumentGenerationService
         }
 
         return $fields;
+    }
+
+    /**
+     * Write the signed-in user's name into the form's own empty name boxes.
+     *
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function fillStaffNames(DocumentTemplateKey $template, array $fields): array
+    {
+        $name = StaffSigner::name();
+        if ($name === '') {
+            return $fields;
+        }
+
+        foreach ($this->fieldDefinitions($template) as $key => $definition) {
+            if (in_array($key, self::STAFF_NAME_KEYS, true) && blank($fields[$key] ?? null)) {
+                $fields[$key] = $name;
+            }
+
+            // Log tables carry a name column; only rows that were used get one.
+            $row = $fields[$key] ?? null;
+            if (isset($definition['columns']['support_worker_name']) && is_array($row)
+                && array_filter($row) !== [] && blank($row['support_worker_name'] ?? null)) {
+                $fields[$key]['support_worker_name'] = $name;
+            }
+        }
+
+        if ($template === DocumentTemplateKey::ExcludedLicenseAgreement && StaffSigner::current() !== null) {
+            foreach (['provider_dated_1', 'provider_dated_2'] as $key) {
+                if (blank($fields[$key] ?? null)) {
+                    $fields[$key] = now()->toDateString();
+                }
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Only what the form has no box for is printed under the signature.
+     *
+     * @param  array<string, mixed>  $fields
+     * @param  array{signature: string, name: string, date: string}  $signer
+     */
+    private function staffCaption(DocumentTemplateKey $template, array $fields, array $signer): string
+    {
+        $defined = array_keys($this->fieldDefinitions($template));
+        $value = static fn (string $key): mixed => in_array($key, $defined, true) ? ($fields[$key] ?? null) : null;
+
+        $named = collect(self::STAFF_NAME_KEYS)->contains(fn (string $key) => $value($key) === $signer['name']);
+        $dated = collect(self::SIGNING_DATE_KEYS)->contains(fn (string $key) => filled($value($key)));
+
+        return implode(' · ', array_filter([
+            $named ? null : $signer['name'],
+            $dated ? null : $signer['date'],
+        ]));
+    }
+
+    /** Letters are signed in the sign-off, above the sender's name. */
+    private function isLetter(DocumentTemplateKey $template): bool
+    {
+        return in_array($template, [
+            DocumentTemplateKey::MissedMeetingLetter,
+            DocumentTemplateKey::WarningLetter,
+            DocumentTemplateKey::FinalWarning,
+        ], true);
+    }
+
+    /**
+     * Put the completing staff member's signature on the form's own staff lines.
+     *
+     * RH6 "completer" is only for someone helping the claimant, so it is left alone.
+     *
+     * @param  array<string, mixed>  $fields
+     * @return array{0: array<string, mixed>, 1: bool} Fields, and whether a staff line is signed.
+     */
+    private function fillStaffSignatureLines(DocumentTemplateKey $template, array $fields, string $signature): array
+    {
+        $keys = ['support_worker_signature', 'provider_signature', 'manager_signature'];
+        if ($template !== DocumentTemplateKey::NilIncomeForm) {
+            $keys[] = 'completer_signature';
+        }
+
+        $definitions = $this->fieldDefinitions($template) + $this->catalog->signatureFields((string) $template->rhCode());
+        $signed = false;
+
+        foreach (array_intersect($keys, array_keys($definitions)) as $key) {
+            if (blank($fields[$key] ?? null)) {
+                $fields[$key] = $signature;
+            }
+            $signed = true;
+        }
+
+        return [$fields, $signed];
     }
 
     /**

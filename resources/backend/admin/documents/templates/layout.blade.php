@@ -188,5 +188,14 @@
             <img src="{{ $signatureDataUri }}" alt="Resident signature">
         </div>
     @endif
+    @if (! empty($appendStaffSignature))
+        <div class="tenant-signature">
+            <p class="label">Staff signature</p>
+            <img src="{{ $staffSigner['signature'] }}" alt="Staff signature">
+            @if (! empty($staffCaption))
+                <p class="muted">{{ $staffCaption }}</p>
+            @endif
+        </div>
+    @endif
 </body>
 </html>

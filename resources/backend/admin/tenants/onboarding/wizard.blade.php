@@ -131,6 +131,10 @@
                     </div>
                 @endif
 
+                @unless ($readOnly)
+                    @include('backend::partials.staff-signature-notice')
+                @endunless
+
                 <form id="lms-onboard-form"
                       action="{{ panel_route('tenants.onboarding.save', ['tenant' => $tenant, 'step' => $stepNumber]) }}"
                       method="POST"
