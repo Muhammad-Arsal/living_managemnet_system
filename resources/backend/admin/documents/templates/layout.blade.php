@@ -82,6 +82,10 @@
             max-height: 70px;
             max-width: 240px;
         }
+        img.resident-photo {
+            max-width: 140px;
+            max-height: 180px;
+        }
     </style>
 </head>
 <body>

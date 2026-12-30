@@ -394,6 +394,85 @@ class TenantOnboardingTest extends TestCase
         $this->assertArrayHasKey('ID-6', $rh22->attachments);
     }
 
+    public function test_rh5_shows_intro_wording_and_accepts_a_resident_photo(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 10]))
+            ->assertOk()
+            ->assertSee('As a service provider we have a duty to act if we have not been able to establish contact with you for a period of time.')
+            ->assertSee('Please provide us with the following details as accurately as possible, to the best of your knowledge.')
+            ->assertSee('name="attachments[RH5][resident_photo]"', false)
+            ->assertDontSee('name="documents[RH5][resident_photo]"', false);
+
+        $this->completeStep(1, 'RH22');
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 10]), [
+                'intent' => 'save',
+                'documents' => [
+                    'RH5' => $this->fieldsFor('RH5'),
+                ],
+                'attachments' => [
+                    'RH5' => [
+                        'resident_photo' => UploadedFile::fake()->image('resident.jpg'),
+                    ],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $rh5 = OnboardingDocumentSubmission::query()->where('document_code', 'RH5')->first();
+        $this->assertArrayHasKey('resident_photo', $rh5->attachments);
+        Storage::disk('local')->assertExists($rh5->attachments['resident_photo']['path']);
+    }
+
+    public function test_rh5_reuses_the_rh22_id6_photo_when_no_new_file_is_uploaded(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $fields = $this->fieldsFor('RH22');
+        $fields['documents_completed'] = ['ID-1', 'ID-6'];
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 1]), [
+                'intent' => 'continue',
+                'documents' => [
+                    'RH22' => $fields,
+                ],
+                'attachments' => [
+                    'RH22' => [
+                        'ID-1' => UploadedFile::fake()->image('passport.jpg'),
+                        'ID-6' => UploadedFile::fake()->image('tenant-photo.jpg'),
+                    ],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 10]), [
+                'intent' => 'save',
+                'documents' => [
+                    'RH5' => $this->fieldsFor('RH5'),
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $rh5 = OnboardingDocumentSubmission::query()->where('document_code', 'RH5')->first();
+        $this->assertArrayHasKey('resident_photo', $rh5->attachments);
+        $this->assertSame('RH22 ID-6', $rh5->attachments['resident_photo']['source'] ?? null);
+        Storage::disk('local')->assertExists($rh5->attachments['resident_photo']['path']);
+        $this->assertSame(
+            $rh5->attachments['resident_photo']['path'],
+            $rh5->form_data['resident_photo'] ?? null
+        );
+    }
+
     public function test_rh8_is_guidance_only_and_rh10_and_rh6_are_conditional(): void
     {
         $this->assignProperty();
@@ -712,7 +791,7 @@ class TenantOnboardingTest extends TestCase
         foreach (app(DocumentGenerationService::class)->fieldDefinitions($template) as $key => $definition) {
             $type = (string) ($definition['type'] ?? 'text');
 
-            if ($type === 'signature') {
+            if ($type === 'signature' || $type === 'file') {
                 continue;
             }
 

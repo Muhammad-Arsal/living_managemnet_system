@@ -215,8 +215,11 @@
                             </div>
 
                             <div class="row g-3">
+                                @include('backend::admin.documents.partials.form-intros', [
+                                    'intros' => $form['template'] ? app(\App\Services\Admin\DocumentGenerationService::class)->introParagraphs($form['template']) : [],
+                                ])
                                 @foreach ($form['meta'] as $key => $meta)
-                                    @if (($meta['type'] ?? '') === 'signature')
+                                    @if (in_array(($meta['type'] ?? ''), ['signature', 'file'], true))
                                         @continue
                                     @endif
                                     @include('backend::admin.tenants.documents.partials.field-input', [
@@ -240,6 +243,25 @@
                                     'readOnly' => $readOnly,
                                 ])
                             </div>
+
+                            @if ($code === 'RH5')
+                                @php $savedPhoto = $submission?->attachments['resident_photo'] ?? null; @endphp
+                                <div class="lms-onboard-uploads mt-4">
+                                    <label class="form-label" for="attach_resident_photo">Photo of Resident: (Please ensure this is a Passport style Photo)</label>
+                                    <input type="file" class="form-control" id="attach_resident_photo" name="attachments[RH5][resident_photo]" accept=".jpg,.jpeg,.png,.webp" @disabled($readOnly)>
+                                    <p class="text-muted small mb-0 mt-1">Upload a passport-style photo. If RH22 already has ID-6 Photo of Tenant, that photo is used when no new file is chosen.</p>
+                                    @if (is_array($savedPhoto))
+                                        <p class="small text-muted mb-0 mt-1">
+                                            Saved: {{ $savedPhoto['original_name'] ?? 'Uploaded photo' }}
+                                            · <a href="{{ panel_route('tenants.onboarding.attachments.view', [$tenant, 'RH5', 'resident_photo']) }}" target="_blank" rel="noopener">Preview</a>
+                                            · <a href="{{ panel_route('tenants.onboarding.attachments.download', [$tenant, 'RH5', 'resident_photo']) }}">Download</a>
+                                        </p>
+                                    @endif
+                                    @error('attachments.RH5.resident_photo')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            @endif
 
                             @if ($code === 'RH22')
                                 <div class="lms-onboard-uploads mt-4">

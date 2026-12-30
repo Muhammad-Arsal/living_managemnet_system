@@ -13,6 +13,7 @@ use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Services\Admin\DocumentGenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -87,6 +88,32 @@ class TenantDocumentGenerationTest extends TestCase
         $this->assertFalse(
             \Illuminate\Support\Facades\Route::has('admin.properties.documents.generate')
         );
+    }
+
+    public function test_missing_person_form_shows_intro_wording_and_photo_upload(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.tenants.documents.generate', [
+                'tenant' => $this->tenant,
+                'template' => DocumentTemplateKey::MissingPersonForm->value,
+            ]))
+            ->assertOk()
+            ->assertSee('As a service provider we have a duty to act if we have not been able to establish contact with you for a period of time.')
+            ->assertSee('Please provide us with the following details as accurately as possible, to the best of your knowledge.')
+            ->assertSee('name="fields[resident_photo]"', false)
+            ->assertSee('type="file"', false);
+    }
+
+    public function test_missing_person_preview_embeds_an_uploaded_photo(): void
+    {
+        $payload = $this->validPayload(DocumentTemplateKey::MissingPersonForm);
+        $payload['fields']['resident_photo'] = UploadedFile::fake()->image('resident.jpg');
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.documents.generate.preview', $this->tenant), $payload)
+            ->assertOk()
+            ->assertSee('data:image', false)
+            ->assertSee('Photo of Resident', false);
     }
 
     public function test_referral_form_uses_checkbox_options_not_textarea_summary(): void
@@ -1101,7 +1128,6 @@ class TenantDocumentGenerationTest extends TestCase
             ],
             DocumentTemplateKey::MissingPersonForm => [
                 'resident_name' => 'Jane Resident',
-                'resident_photo' => 'Passport photo on file',
                 'address' => '12 High Street, Coventry, CV1 1AA, United Kingdom',
                 'gender' => 'Female',
                 'ni_number' => 'AB123456C',

@@ -264,7 +264,7 @@ class TenantOnboardingSeeder extends Seeder
         $fields = [];
         foreach ($this->documents->fieldDefinitions($template) as $key => $definition) {
             $type = (string) ($definition['type'] ?? 'text');
-            if ($type === 'signature') {
+            if ($type === 'signature' || $type === 'file') {
                 continue;
             }
 

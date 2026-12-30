@@ -35,6 +35,7 @@
                   action="{{ panel_route('tenants.documents.generate.store', $tenant) }}"
                   id="document-generate-form"
                   class="lms-docgen__form"
+                  enctype="multipart/form-data"
                   novalidate>
                 @csrf
                 <input type="hidden" name="template" value="{{ $selectedTemplate->value }}">
@@ -74,6 +75,9 @@
                     <p class="text-muted small mb-3">Checkbox and dropdown options match the original document templates. Edit anything before generating.</p>
 
                     <div class="row g-3">
+                        @include('backend::admin.documents.partials.form-intros', [
+                            'intros' => app(\App\Services\Admin\DocumentGenerationService::class)->introParagraphs($selectedTemplate),
+                        ])
                         @foreach ($fieldMeta as $key => $meta)
                             @include('backend::admin.tenants.documents.partials.field-input', [
                                 'key' => $key,

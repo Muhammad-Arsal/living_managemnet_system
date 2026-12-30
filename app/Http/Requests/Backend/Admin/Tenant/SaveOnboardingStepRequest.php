@@ -27,6 +27,8 @@ class SaveOnboardingStepRequest extends FormRequest
             'attachments' => ['nullable', 'array'],
             'attachments.RH22' => ['nullable', 'array'],
             'attachments.RH22.*' => ['nullable', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp'],
+            'attachments.RH5' => ['nullable', 'array'],
+            'attachments.RH5.resident_photo' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp'],
         ];
     }
 }

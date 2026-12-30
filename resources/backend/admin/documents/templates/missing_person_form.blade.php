@@ -15,7 +15,14 @@
     </div>
 
     <p class="label">Photo of Resident: (Please ensure this is a Passport style Photo)</p>
-    <div class="box">{{ $f['resident_photo'] ?? '' }}</div>
+    <div class="box">
+        @php $photo = $f['resident_photo'] ?? ''; @endphp
+        @if (is_string($photo) && str_starts_with($photo, 'data:image'))
+            <img src="{{ $photo }}" alt="Photo of Resident" class="resident-photo">
+        @elseif (filled($photo))
+            {{ $photo }}
+        @endif
+    </div>
 
     <div class="meta">
         <p class="meta-row"><span class="label">Resident’s Address:</span> {{ $f['address'] ?? '' }}</p>

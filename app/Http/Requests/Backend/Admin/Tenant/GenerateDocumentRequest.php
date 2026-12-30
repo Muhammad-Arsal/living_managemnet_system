@@ -93,6 +93,12 @@ class GenerateDocumentRequest extends FormRequest
                 continue;
             }
 
+            if ($type === 'file') {
+                $rules['fields.'.$key] = [$required ? 'required' : 'nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp'];
+
+                continue;
+            }
+
             $fieldRules = [$required ? 'required' : 'nullable', 'string'];
 
             if ($type === 'textarea') {

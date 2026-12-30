@@ -516,6 +516,30 @@ class TenantOnboardingService
         return $path;
     }
 
+    public function missingPersonPhotoDataUri(Tenant $tenant): ?string
+    {
+        $rh5 = $this->onboardingRepository->submissionForTenant($tenant, 'RH5');
+        $photo = is_array($rh5?->attachments) ? ($rh5->attachments['resident_photo'] ?? null) : null;
+
+        if (is_array($photo) && ! empty($photo['path'])) {
+            return $this->documentGenerationService->storedImageDataUri((string) $photo['path']);
+        }
+
+        $rh22 = $this->onboardingRepository->submissionForTenant($tenant, 'RH22');
+        $idPhoto = is_array($rh22?->attachments) ? ($rh22->attachments['ID-6'] ?? null) : null;
+
+        if (! is_array($idPhoto) || empty($idPhoto['path'])) {
+            return null;
+        }
+
+        $mime = strtolower((string) ($idPhoto['mime_type'] ?? ''));
+        if ($mime !== '' && ! str_starts_with($mime, 'image/')) {
+            return null;
+        }
+
+        return $this->documentGenerationService->storedImageDataUri((string) $idPhoto['path']);
+    }
+
     public function attachment(Tenant $tenant, string $code, string $item, bool $download = false): StreamedResponse
     {
         $submission = $this->onboardingRepository->submissionForTenant($tenant, $code);
@@ -654,6 +678,14 @@ class TenantOnboardingService
         foreach ($this->documentDefinitions($template, $code) as $key => $definition) {
             $type = (string) ($definition['type'] ?? 'text');
 
+            if ($type === 'file') {
+                if (! array_key_exists($key, $formData)) {
+                    $formData[$key] = $existingData[$key] ?? '';
+                }
+
+                continue;
+            }
+
             if (array_key_exists($key, $incoming) || ($complete && $posted && $type === 'checkboxes')) {
                 if (array_key_exists($key, $merged)) {
                     $formData[$key] = $merged[$key];
@@ -681,7 +713,10 @@ class TenantOnboardingService
         $formData = $this->clearDrawnSignatures($template, $code, $formData);
         $formData['include_signature'] = $this->includeSignatureRequested($tenant, $incoming, $existingData, $posted);
 
-        $attachments = $this->storeAttachments($tenant, $submission, $rawFiles);
+        $attachments = $this->storeAttachments($tenant, $onboarding, $submission, $rawFiles);
+        if ($code === 'RH5' && isset($attachments['resident_photo']['path'])) {
+            $formData['resident_photo'] = (string) $attachments['resident_photo']['path'];
+        }
         $this->validateFields($tenant, $template, $formData, $complete, $code, $attachments);
 
         $actor = OnboardingActor::current();
@@ -744,6 +779,10 @@ class TenantOnboardingService
         ?Document $existingDocument = null,
     ): Document {
         $includeSignature = ! empty($formData['include_signature']) && $tenant->hasSignature();
+        $attachments = is_array($submission->attachments) ? $submission->attachments : [];
+        if ($submission->document_code === 'RH5' && isset($attachments['resident_photo']['path'])) {
+            $formData['resident_photo'] = (string) $attachments['resident_photo']['path'];
+        }
         $pdf = $this->documentGenerationService->generatePdf($template, $formData, $tenant, $includeSignature);
         if (! is_string($pdf) || ! str_starts_with($pdf, '%PDF')) {
             throw new \RuntimeException('PDF generation failed.');
@@ -809,6 +848,12 @@ class TenantOnboardingService
 
             if ($type === 'signature') {
                 $rules[$key] = ['nullable', 'string', 'max:400000'];
+
+                continue;
+            }
+
+            if ($type === 'file') {
+                $rules[$key] = ['nullable', 'string', 'max:500'];
 
                 continue;
             }
@@ -898,18 +943,65 @@ class TenantOnboardingService
     /**
      * @return array<string, mixed>
      */
-    private function storeAttachments(Tenant $tenant, OnboardingDocumentSubmission $submission, mixed $rawFiles): array
-    {
+    private function storeAttachments(
+        Tenant $tenant,
+        TenantOnboarding $onboarding,
+        OnboardingDocumentSubmission $submission,
+        mixed $rawFiles,
+    ): array {
         $existing = is_array($submission->attachments) ? $submission->attachments : [];
+        $rawFiles = is_array($rawFiles) ? $rawFiles : [];
 
-        if (! is_array($rawFiles) || $submission->document_code !== 'RH22') {
-            return $existing;
+        if ($submission->document_code === 'RH22') {
+            $existing = $this->storeNamedAttachments(
+                $tenant,
+                $submission,
+                $rawFiles,
+                $this->catalog->idDocumentItems(),
+                ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+                'Upload a PDF or image up to 10MB for ',
+            );
         }
 
-        $disk = (string) config('documents.disk', 'local');
-        $allowed = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+        if ($submission->document_code === 'RH5') {
+            $existing = $this->storeNamedAttachments(
+                $tenant,
+                $submission,
+                $rawFiles,
+                ['resident_photo' => 'Photo of Resident'],
+                ['jpg', 'jpeg', 'png', 'webp'],
+                'Upload a passport-style photo (JPG, PNG or WEBP up to 10MB) for ',
+            );
 
-        foreach ($this->catalog->idDocumentItems() as $item => $label) {
+            if (! isset($existing['resident_photo']['path'])) {
+                $copied = $this->copyRh22Photo($tenant, $onboarding, $submission);
+                if ($copied !== null) {
+                    $existing['resident_photo'] = $copied;
+                }
+            }
+        }
+
+        return $existing;
+    }
+
+    /**
+     * @param  array<string, mixed>  $rawFiles
+     * @param  array<string, string>  $items
+     * @param  list<string>  $allowed
+     * @return array<string, mixed>
+     */
+    private function storeNamedAttachments(
+        Tenant $tenant,
+        OnboardingDocumentSubmission $submission,
+        array $rawFiles,
+        array $items,
+        array $allowed,
+        string $errorPrefix,
+    ): array {
+        $existing = is_array($submission->attachments) ? $submission->attachments : [];
+        $disk = (string) config('documents.disk', 'local');
+
+        foreach ($items as $item => $label) {
             $file = $rawFiles[$item] ?? null;
             if (! $file instanceof UploadedFile || ! $file->isValid()) {
                 continue;
@@ -918,7 +1010,7 @@ class TenantOnboardingService
             $extension = strtolower((string) $file->getClientOriginalExtension());
             if (! in_array($extension, $allowed, true) || $file->getSize() > 10240 * 1024) {
                 throw ValidationException::withMessages([
-                    'attachments.RH22.'.$item => 'Upload a PDF or image up to 10MB for '.$label.'.',
+                    'attachments.'.$submission->document_code.'.'.$item => $errorPrefix.$label.'.',
                 ]);
             }
 
@@ -936,6 +1028,42 @@ class TenantOnboardingService
         }
 
         return $existing;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function copyRh22Photo(Tenant $tenant, TenantOnboarding $onboarding, OnboardingDocumentSubmission $submission): ?array
+    {
+        $rh22 = $this->onboardingRepository->submissionByCode($onboarding, 'RH22');
+        $photo = is_array($rh22?->attachments) ? ($rh22->attachments['ID-6'] ?? null) : null;
+
+        if (! is_array($photo) || empty($photo['path'])) {
+            return null;
+        }
+
+        $mime = strtolower((string) ($photo['mime_type'] ?? ''));
+        $extension = strtolower(pathinfo((string) ($photo['original_name'] ?? $photo['path']), PATHINFO_EXTENSION));
+        if (! str_starts_with($mime, 'image/') && ! in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return null;
+        }
+
+        $disk = (string) config('documents.disk', 'local');
+        $storage = Storage::disk($disk);
+        if (! $storage->exists((string) $photo['path'])) {
+            return null;
+        }
+
+        $target = 'documents/tenant/'.$tenant->id.'/onboarding/'.$submission->id.'/resident-photo.'.$extension;
+        $storage->copy((string) $photo['path'], $target);
+
+        return [
+            'path' => $target,
+            'original_name' => (string) ($photo['original_name'] ?? 'ID-6 Photo of Tenant'),
+            'mime_type' => (string) ($photo['mime_type'] ?? 'image/jpeg'),
+            'size' => (int) ($photo['size'] ?? 0),
+            'source' => 'RH22 ID-6',
+        ];
     }
 
     /**

@@ -11,8 +11,10 @@ use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Support\OnboardingCatalog;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class DocumentGenerationService
@@ -142,6 +144,9 @@ class DocumentGenerationService
                 $default = is_array($definition['default'] ?? null) ? $definition['default'] : [];
                 $value = $default;
                 $filled = $value !== [];
+            } elseif ($type === 'file') {
+                $value = '';
+                $filled = false;
             } elseif ($type === 'score_row') {
                 $value = [];
                 foreach (array_keys($columns) as $column) {
@@ -232,6 +237,12 @@ class DocumentGenerationService
                 continue;
             }
 
+            if ($type === 'file') {
+                $merged[$key] = is_string($raw) ? trim($raw) : '';
+
+                continue;
+            }
+
             if ($type === 'score_row') {
                 $columns = array_keys($definition['columns'] ?? [
                     'initial' => 'Initial Score',
@@ -283,9 +294,83 @@ class DocumentGenerationService
             if (in_array($type, ['radio', 'select'], true) && isset($definition['options']) && is_string($fields[$key] ?? null)) {
                 $fields[$key.'_label'] = $definition['options'][$fields[$key]] ?? $fields[$key];
             }
+
+            if ($type === 'file' && is_string($fields[$key] ?? null) && $fields[$key] !== '' && ! str_starts_with($fields[$key], 'data:image')) {
+                $fields[$key] = $this->storedImageDataUri($fields[$key]) ?? $fields[$key];
+            }
         }
 
         return $fields;
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields
+     * @param  array<string, mixed>  $files
+     * @return array<string, mixed>
+     */
+    public function applyUploadedFileFields(DocumentTemplateKey $template, array $fields, array $files): array
+    {
+        foreach ($this->fieldDefinitions($template) as $key => $definition) {
+            if (($definition['type'] ?? '') !== 'file') {
+                continue;
+            }
+
+            $file = $files[$key] ?? null;
+            if ($file instanceof UploadedFile && $file->isValid()) {
+                $fields[$key] = $this->uploadedImageDataUri($file);
+            } elseif (! is_string($fields[$key] ?? null) || ! str_starts_with((string) $fields[$key], 'data:image')) {
+                $fields[$key] = $this->storedImageDataUri(is_string($fields[$key] ?? null) ? $fields[$key] : null) ?? '';
+            }
+        }
+
+        return $fields;
+    }
+
+    public function uploadedImageDataUri(UploadedFile $file): string
+    {
+        $mime = $file->getMimeType() ?: $file->getClientMimeType() ?: 'image/jpeg';
+        $contents = file_get_contents($file->getRealPath() ?: $file->getPathname());
+
+        if (! is_string($contents) || $contents === '') {
+            return '';
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($contents);
+    }
+
+    public function storedImageDataUri(?string $path, ?string $disk = null): ?string
+    {
+        if (! is_string($path) || $path === '') {
+            return null;
+        }
+
+        if (str_starts_with($path, 'data:image')) {
+            return $path;
+        }
+
+        $storage = Storage::disk($disk ?: (string) config('documents.disk', 'local'));
+        if (! $storage->exists($path)) {
+            return null;
+        }
+
+        $contents = $storage->get($path);
+        if (! is_string($contents) || $contents === '') {
+            return null;
+        }
+
+        $mime = $storage->mimeType($path) ?: 'image/jpeg';
+
+        return 'data:'.$mime.';base64,'.base64_encode($contents);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function introParagraphs(DocumentTemplateKey $template): array
+    {
+        $intro = config('document-headings.'.$template->value.'.intro', []);
+
+        return is_array($intro) ? array_values(array_filter(array_map('strval', $intro))) : [];
     }
 
     /**

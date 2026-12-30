@@ -1344,7 +1344,7 @@ return [
                 ],
                 'resident_photo' => [
                     'label' => 'Photo of Resident: (Please ensure this is a Passport style Photo)',
-                    'type' => 'textarea',
+                    'type' => 'file',
                     'source' => null,
                     'required' => false,
                 ],

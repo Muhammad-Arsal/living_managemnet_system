@@ -90,6 +90,13 @@ return [
         ],
     ],
 
+    DocumentTemplateKey::MissingPersonForm->value => [
+        'intro' => [
+            'As a service provider we have a duty to act if we have not been able to establish contact with you for a period of time. This generally involves contacting your next of kin, or occasionally filing a missing person’s report to the police. This is always done with your best interests in mind. In order for us to do this effectively we need to store some personal details about you on your file. The details you give will only be used in the circumstances outlined above.',
+            'Please provide us with the following details as accurately as possible, to the best of your knowledge. Please advise us if any of the below details change.',
+        ],
+    ],
+
     DocumentTemplateKey::ResidentReviewForm->value => [
         'fields' => [
             'happy_with_support' => 'Support Questions',

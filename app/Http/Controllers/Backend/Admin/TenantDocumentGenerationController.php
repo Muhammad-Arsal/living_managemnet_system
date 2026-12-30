@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Admin\Tenant\GenerateDocumentRequest;
 use App\Models\Tenant;
 use App\Services\Admin\DocumentGenerationService;
+use App\Services\Admin\TenantOnboardingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,6 +20,7 @@ class TenantDocumentGenerationController extends Controller
 
     public function __construct(
         private readonly DocumentGenerationService $documentGenerationService,
+        private readonly TenantOnboardingService $onboardingService,
     ) {}
 
     public function create(Request $request, Tenant $tenant): View|Response
@@ -80,6 +82,7 @@ class TenantDocumentGenerationController extends Controller
                 $template,
                 $request->validated('fields') ?? []
             );
+        $fields = $this->withResidentPhoto($tenant, $template, $request, $fields);
 
         $html = $this->documentGenerationService->renderHtml(
             $template,
@@ -103,6 +106,7 @@ class TenantDocumentGenerationController extends Controller
                 $template,
                 $request->validated('fields') ?? []
             );
+        $fields = $this->withResidentPhoto($tenant, $template, $request, $fields);
 
         try {
             $document = $this->documentGenerationService->generateAndStore(
@@ -122,5 +126,24 @@ class TenantDocumentGenerationController extends Controller
         return redirect()
             ->route($this->panelRouteName('tenants.edit'), ['tenant' => $tenant, 'tab' => 'documents'])
             ->with('success', $document->original_name.' was generated and saved to this tenant.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function withResidentPhoto(Tenant $tenant, DocumentTemplateKey $template, GenerateDocumentRequest $request, array $fields): array
+    {
+        $fields = $this->documentGenerationService->applyUploadedFileFields(
+            $template,
+            $fields,
+            $request->file('fields', []) ?: [],
+        );
+
+        if ($template === DocumentTemplateKey::MissingPersonForm && empty($fields['resident_photo'])) {
+            $fields['resident_photo'] = $this->onboardingService->missingPersonPhotoDataUri($tenant) ?? '';
+        }
+
+        return $fields;
     }
 }

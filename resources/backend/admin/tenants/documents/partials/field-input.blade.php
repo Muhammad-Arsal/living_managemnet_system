@@ -131,6 +131,19 @@
                 <option value="{{ $optionValue }}" @selected($scalar === (string) $optionValue)>{{ $optionLabel }}</option>
             @endforeach
         </select>
+    @elseif ($type === 'file')
+        <input
+            type="file"
+            name="{{ $fieldBag }}[{{ $key }}]"
+            id="{{ $inputId }}"
+            accept=".jpg,.jpeg,.png,.webp"
+            class="form-control @error($errorKey) is-invalid @enderror @if ($status === 'missing') is-invalid @endif"
+            @if ($required && $enforceRequired) required @endif
+            @disabled($disabled)
+        >
+        @if (is_string($scalar) && str_starts_with($scalar, 'data:image'))
+            <img src="{{ $scalar }}" alt="{{ $meta['label'] }}" class="img-thumbnail mt-2" style="max-width: 160px; max-height: 200px;">
+        @endif
     @elseif ($type === 'textarea')
         <textarea
             name="{{ $fieldBag }}[{{ $key }}]"
