@@ -269,7 +269,10 @@
                             @if ($code === 'RH22')
                                 <div class="lms-onboard-uploads mt-4">
                                     <h4 class="h6">Supporting identification documents</h4>
-                                    <p class="text-muted small">Upload and save a copy for every ID document that is ticked as completed. Save &amp; Continue stays blocked until those files are stored. Progress is kept if you leave and return.</p>
+                                    <p class="text-muted small">Tick at least one ID document and upload a saved copy of every ticked item. Save &amp; Continue stays blocked until those files are stored. Progress is kept if you leave and return.</p>
+                                    @error('documents.RH22.documents_completed')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
                                     <div class="row g-3">
                                         @foreach (app(\App\Support\OnboardingCatalog::class)->idDocumentItems() as $item => $label)
                                             @php $savedFile = $submission?->attachments[$item] ?? null; @endphp

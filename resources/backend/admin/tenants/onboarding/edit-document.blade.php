@@ -102,7 +102,7 @@
             @if ($code === 'RH22')
                 <div class="mt-4">
                     <h2 class="h6">Supporting identification documents</h2>
-                    <p class="text-muted small">Every ticked ID document must have a saved file. Upload a replacement if needed.</p>
+                    <p class="text-muted small">Tick at least one ID document and keep a saved file for every ticked item. Upload a replacement if needed.</p>
                     @foreach (app(\App\Support\OnboardingCatalog::class)->idDocumentItems() as $item => $label)
                         @php $savedFile = $submission?->attachments[$item] ?? null; @endphp
                         <div class="mb-2">

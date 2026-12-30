@@ -344,6 +344,31 @@ class TenantOnboardingTest extends TestCase
         $this->assertSame(OnboardingDocumentStatus::InProgress, $rh22->status);
     }
 
+    public function test_rh22_cannot_continue_without_a_ticked_id_document_and_its_file(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        $fields = $this->fieldsFor('RH22');
+        $fields['documents_completed'] = [];
+
+        $this->actingAs($this->admin, 'admin')
+            ->from(route('admin.tenants.onboarding.show', ['tenant' => $this->tenant, 'step' => 1]))
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 1]), [
+                'intent' => 'continue',
+                'documents' => [
+                    'RH22' => $fields,
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('documents.RH22.documents_completed');
+
+        $rh22 = OnboardingDocumentSubmission::query()->where('document_code', 'RH22')->first();
+        $this->assertNotSame(OnboardingDocumentStatus::Completed, $rh22->status);
+        $this->assertNull($rh22->document_id);
+        $this->assertSame([], $rh22->attachments ?? []);
+    }
+
     public function test_rh22_cannot_continue_until_ticked_id_documents_are_uploaded(): void
     {
         $this->assignProperty();

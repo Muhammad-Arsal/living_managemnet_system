@@ -110,7 +110,7 @@ class TenantOnboardingSeeder extends Seeder
         foreach ([1 => 'RH22', 2 => 'RH4', 3 => 'RH1'] as $step => $code) {
             $this->saveStep($tenant, $onboarding, $step, 'continue', [
                 $code => $this->demoFields($tenant, $code, false),
-            ]);
+            ], $step === 1 ? $this->idAttachments() : []);
             $onboarding = $onboarding->refresh();
         }
 

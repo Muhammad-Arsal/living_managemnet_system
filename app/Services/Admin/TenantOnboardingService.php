@@ -199,6 +199,7 @@ class TenantOnboardingService
      */
     public function wizardPayload(Tenant $tenant, TenantOnboarding $onboarding, ?int $step = null, bool $editDocument = false): array
     {
+        $this->reopenRh22WithoutRequiredIds($onboarding);
         $onboarding->loadMissing($this->placementRelations());
         $placement = $onboarding->placementTenancy();
         $stepNumber = $step ?: (int) $onboarding->current_step;
@@ -892,26 +893,8 @@ class TenantOnboardingService
                 }
 
                 if ($code === 'RH22') {
-                    $completed = is_array($formData['documents_completed'] ?? null)
-                        ? array_map('strval', $formData['documents_completed'])
-                        : [];
-
-                    foreach ($this->catalog->idDocumentItems() as $item => $label) {
-                        $ticked = in_array($item, $completed, true)
-                            || in_array($label, $completed, true)
-                            || in_array($item.' '.$label, $completed, true);
-
-                        if (! $ticked) {
-                            continue;
-                        }
-
-                        $saved = $attachments[$item] ?? null;
-                        if (! is_array($saved) || empty($saved['path'])) {
-                            $validator->errors()->add(
-                                'attachments.'.$item,
-                                'Upload '.$item.' · '.$label.' before continuing. Ticked ID documents must be saved.'
-                            );
-                        }
+                    foreach ($this->rh22CompletionErrors($formData, $attachments) as $field => $message) {
+                        $validator->errors()->add($field, $message);
                     }
                 }
             });
@@ -1243,6 +1226,7 @@ class TenantOnboardingService
 
     private function refreshProgress(TenantOnboarding $onboarding): void
     {
+        $this->reopenRh22WithoutRequiredIds($onboarding);
         $onboarding->load('submissions');
         $applicable = 0;
         $completed = 0;
@@ -1405,6 +1389,65 @@ class TenantOnboardingService
                 'tenant' => 'Choose a property and start Onboard to property before continuing.',
             ]);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $formData
+     * @param  array<string, mixed>  $attachments
+     * @return array<string, string>
+     */
+    private function rh22CompletionErrors(array $formData, array $attachments): array
+    {
+        $errors = [];
+        $completed = is_array($formData['documents_completed'] ?? null)
+            ? array_map('strval', $formData['documents_completed'])
+            : [];
+        $tickedCount = 0;
+
+        foreach ($this->catalog->idDocumentItems() as $item => $label) {
+            $ticked = in_array((string) $item, $completed, true)
+                || in_array((string) $label, $completed, true)
+                || in_array($item.' '.$label, $completed, true);
+
+            if (! $ticked) {
+                continue;
+            }
+
+            $tickedCount++;
+            $saved = $attachments[$item] ?? null;
+            if (! is_array($saved) || empty($saved['path'])) {
+                $errors['attachments.'.$item] = 'Upload '.$item.' · '.$label.' before continuing. Ticked ID documents must be saved.';
+            }
+        }
+
+        if ($tickedCount === 0) {
+            $errors['documents_completed'] = 'Tick at least one ID document and upload its file before continuing.';
+        }
+
+        return $errors;
+    }
+
+    private function reopenRh22WithoutRequiredIds(TenantOnboarding $onboarding): void
+    {
+        $onboarding->loadMissing('submissions');
+        $submission = $onboarding->submissions->firstWhere('document_code', 'RH22');
+
+        if (! $submission || $submission->status !== OnboardingDocumentStatus::Completed) {
+            return;
+        }
+
+        $formData = is_array($submission->form_data) ? $submission->form_data : [];
+        $attachments = is_array($submission->attachments) ? $submission->attachments : [];
+
+        if ($this->rh22CompletionErrors($formData, $attachments) === []) {
+            return;
+        }
+
+        $this->onboardingRepository->updateSubmission($submission, [
+            'status' => OnboardingDocumentStatus::InProgress->value,
+            'completed_at' => null,
+        ]);
+        $onboarding->unsetRelation('submissions');
     }
 
     /**
