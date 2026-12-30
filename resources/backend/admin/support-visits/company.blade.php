@@ -38,7 +38,7 @@
                             <tbody>
                                 @forelse ($workers as $worker)
                                     <tr>
-                                        <td>{{ $worker->name }}</td>
+                                        <td><a href="{{ panel_route('support-visits.worker', $worker) }}">{{ $worker->name }}</a></td>
                                         <td class="text-end">
                                             <a href="{{ panel_route('support-visits.worker', $worker) }}" class="btn btn-sm btn-primary">View due work</a>
                                         </td>
@@ -50,7 +50,7 @@
                                 @endforelse
                                 @if ($hasUnassigned)
                                     <tr>
-                                        <td>Unassigned</td>
+                                        <td><a href="{{ panel_route('support-visits.unassigned') }}">Unassigned</a></td>
                                         <td class="text-end">
                                             <a href="{{ panel_route('support-visits.unassigned') }}" class="btn btn-sm btn-outline-primary">View due work</a>
                                         </td>
