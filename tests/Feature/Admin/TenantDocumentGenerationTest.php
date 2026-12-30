@@ -113,7 +113,29 @@ class TenantDocumentGenerationTest extends TestCase
             ->post(route('admin.tenants.documents.generate.preview', $this->tenant), $payload)
             ->assertOk()
             ->assertSee('data:image', false)
-            ->assertSee('Photo of Resident', false);
+            ->assertSee('Photo of Resident', false)
+            ->assertSee('class="rh5"', false)
+            ->assertSee('class="resident-photo"', false)
+            ->assertSee('class="resident-photo-frame"', false);
+    }
+
+    public function test_missing_person_preview_keeps_the_tenant_signature_on_the_form_line_only(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('tenants/signatures/upload.png', 'saved-signature');
+        $this->tenant->update(['signature_path' => 'tenants/signatures/upload.png']);
+
+        $payload = $this->validPayload(DocumentTemplateKey::MissingPersonForm);
+        $payload['include_signature'] = '1';
+
+        $html = $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.documents.generate.preview', $this->tenant), $payload)
+            ->assertOk()
+            ->assertSee('Resident Signature:', false)
+            ->assertDontSee('class="tenant-signature"', false)
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, base64_encode('saved-signature')));
     }
 
     public function test_referral_form_uses_checkbox_options_not_textarea_summary(): void
@@ -378,6 +400,8 @@ class TenantDocumentGenerationTest extends TestCase
             $response->assertSee('Jane Resident', false);
             $response->assertSee('Passport style Photo', false);
             $response->assertSee('missing person’s report', false);
+            $response->assertSee('class="rh5"', false);
+            $response->assertSee('Resident’s Address:', false);
         } elseif ($template === DocumentTemplateKey::SupportSessionRecord) {
             $response->assertSee('Support Session Record (RH-13)', false);
             $response->assertSee('Jane Resident', false);

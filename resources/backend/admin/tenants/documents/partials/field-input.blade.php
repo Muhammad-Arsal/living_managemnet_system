@@ -39,7 +39,7 @@
     </div>
 @endif
 
-<div class="col-12 @if (! in_array($type, ['textarea', 'checkboxes', 'radio', 'score_row', 'signature'], true)) col-md-6 @endif" @if ($type === 'signature') data-signature-field @endif>
+<div class="col-12 @if (! in_array($type, ['textarea', 'checkboxes', 'radio', 'score_row', 'signature', 'file'], true)) col-md-6 @endif" @if ($type === 'signature') data-signature-field @endif>
     <label class="form-label d-flex flex-wrap align-items-center gap-2" @if (! in_array($type, ['checkboxes', 'radio', 'score_row', 'signature'], true)) for="{{ $inputId }}" @endif>
         <span>{{ $meta['label'] }} @if ($required) <span class="text-danger">*</span> @endif</span>
         <span class="lms-field-badge lms-field-badge--{{ $status }}" @if ($type === 'signature') data-sign-badge @endif>
@@ -142,7 +142,9 @@
             @disabled($disabled)
         >
         @if (is_string($scalar) && str_starts_with($scalar, 'data:image'))
-            <img src="{{ $scalar }}" alt="{{ $meta['label'] }}" class="img-thumbnail mt-2" style="max-width: 160px; max-height: 200px;">
+            <div class="lms-passport-photo mt-2">
+                <img src="{{ $scalar }}" alt="{{ $meta['label'] }}">
+            </div>
         @endif
     @elseif ($type === 'textarea')
         <textarea

@@ -388,11 +388,14 @@ class DocumentGenerationService
             $fields = $this->fillTenantSignatureLines($template, $fields, $signatureDataUri);
         }
 
+        $signatureReady = $includeSignature && is_string($signatureDataUri) && $signatureDataUri !== '';
+
         return view($template->view(), [
             'fields' => $this->presentFields($template, $fields),
             'definitions' => $this->fieldDefinitions($template),
             'template' => $template,
-            'includeSignature' => $includeSignature && is_string($signatureDataUri) && $signatureDataUri !== '',
+            // RH5 already prints the resident signature on the Word form line.
+            'includeSignature' => $signatureReady && $template !== DocumentTemplateKey::MissingPersonForm,
             'signatureDataUri' => $signatureDataUri,
         ])->render();
     }

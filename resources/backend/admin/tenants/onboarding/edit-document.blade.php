@@ -84,6 +84,9 @@
                     <label class="form-label" for="attach_resident_photo">Photo of Resident: (Please ensure this is a Passport style Photo)</label>
                     <input type="file" class="form-control" id="attach_resident_photo" name="attachments[RH5][resident_photo]" accept=".jpg,.jpeg,.png,.webp">
                     @if (is_array($savedPhoto))
+                        <div class="lms-passport-photo mt-2">
+                            <img src="{{ panel_route('tenants.onboarding.attachments.view', [$tenant, 'RH5', 'resident_photo']) }}" alt="Photo of Resident">
+                        </div>
                         <p class="small text-muted mb-0 mt-1">
                             Saved: {{ $savedPhoto['original_name'] ?? 'Uploaded photo' }}
                             · <a href="{{ panel_route('tenants.onboarding.attachments.view', [$tenant, 'RH5', 'resident_photo']) }}" target="_blank" rel="noopener">Preview</a>

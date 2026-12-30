@@ -82,9 +82,101 @@
             max-height: 70px;
             max-width: 240px;
         }
+        table.rh5-shell,
+        table.rh5 {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        table.rh5-shell {
+            margin: 12px 0 0;
+        }
+        table.rh5 {
+            margin: 0;
+        }
+        table.rh5-shell + table.rh5,
+        table.rh5 + table.rh5 {
+            margin-top: -1px;
+        }
+        table.rh5-shell .rh5-shell-main table.rh5 th:first-child,
+        table.rh5-shell .rh5-shell-main table.rh5 td:first-child {
+            border-left: 0;
+        }
+        table.rh5-shell .rh5-shell-main table.rh5 th:last-child,
+        table.rh5-shell .rh5-shell-main table.rh5 td:last-child {
+            border-right: 0;
+        }
+        table.rh5-shell .rh5-shell-main table.rh5:first-child tr:first-child th,
+        table.rh5-shell .rh5-shell-main table.rh5:first-child tr:first-child td {
+            border-top: 0;
+        }
+        table.rh5-shell .rh5-shell-main table.rh5:last-child tr:last-child th,
+        table.rh5-shell .rh5-shell-main table.rh5:last-child tr:last-child td {
+            border-bottom: 0;
+        }
+        table.rh5-shell > tbody > tr > td {
+            border: 1px solid #bfbfbf;
+            padding: 0;
+            vertical-align: top;
+        }
+        table.rh5-shell > tbody > tr > td.rh5-shell-main {
+            width: 72%;
+        }
+        table.rh5-shell > tbody > tr > td.rh5-photo-col {
+            width: 28%;
+            background: #fff;
+            text-align: center;
+            padding: 0 8px 10px;
+        }
+        table.rh5 th,
+        table.rh5 td {
+            border: 1px solid #bfbfbf;
+            padding: 6px 8px;
+            vertical-align: top;
+            font-size: 10pt;
+            word-wrap: break-word;
+        }
+        table.rh5 th {
+            background: #f2f2f2;
+            text-align: left;
+            font-weight: bold;
+        }
+        table.rh5 .rh5-label-col { width: 28%; }
+        table.rh5 .rh5-value-col { width: 72%; }
+        table.rh5 .rh5-half-col { width: 22%; }
+        table.rh5 .rh5-third-label { width: 18%; }
+        table.rh5 .rh5-third-value { width: 15.33%; }
+        table.rh5 .rh5-sign-label { width: 24%; }
+        table.rh5 .rh5-sign-value { width: 26%; }
+        table.rh5 .rh5-notes {
+            height: 18mm;
+            white-space: pre-wrap;
+        }
+        .rh5-photo-head {
+            background: #e8e8e8;
+            border-bottom: 1px solid #bfbfbf;
+            font-weight: bold;
+            font-size: 9pt;
+            line-height: 1.3;
+            padding: 6px;
+            margin: 0 -8px 10px;
+            text-align: center;
+        }
+        .resident-photo-frame {
+            width: 35mm;
+            height: 45mm;
+            margin: 0 auto;
+            border: 1px solid #666;
+            text-align: center;
+            overflow: hidden;
+        }
         img.resident-photo {
-            max-width: 140px;
-            max-height: 180px;
+            width: 35mm;
+            height: 45mm;
+        }
+        img.rh5-signature {
+            max-height: 16mm;
+            max-width: 48mm;
         }
     </style>
 </head>
