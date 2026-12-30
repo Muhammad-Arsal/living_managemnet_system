@@ -27,4 +27,12 @@ class StoreTicketReplyRequest extends FormRequest
             ...$this->attachmentRules(),
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['attachments.*' => 'attachment :position'];
+    }
 }

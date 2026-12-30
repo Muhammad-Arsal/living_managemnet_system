@@ -90,7 +90,7 @@ class UpdatePropertyRequest extends FormRequest
         return [
             'name' => 'property name',
             'property_type_id' => 'property type',
-            'rooms.*.name' => 'room name',
+            'rooms.*.name' => 'name of room :position',
             'rental_mode' => 'rental mode',
             'maintenance_responsibility' => 'maintenance cover',
             'address_line_1' => 'address line 1',

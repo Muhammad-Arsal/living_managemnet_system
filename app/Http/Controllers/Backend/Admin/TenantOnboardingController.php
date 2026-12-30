@@ -147,7 +147,7 @@ class TenantOnboardingController extends Controller
                         'tenant' => $tenant,
                         'step' => $onboarding->current_step,
                     ])
-                    ->with('error', $exception->validator->errors()->first());
+                    ->withErrors($exception->errors());
             }
         }
 

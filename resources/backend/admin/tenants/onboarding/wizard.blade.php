@@ -122,10 +122,17 @@
 
                 @if ($errors->any())
                     <div class="alert alert-danger" role="alert">
-                        <strong>Please review the highlighted fields.</strong>
+                        <strong>Please review the following.</strong>
                         <ul class="mb-0 mt-2">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
+                            @foreach ($errors->getMessages() as $errorKey => $messages)
+                                @foreach ($messages as $error)
+                                    <li>
+                                        {{ $error }}
+                                        @if (preg_match('/^missing\.(\d+)\./', $errorKey, $match))
+                                            <a class="alert-link" href="{{ panel_route('tenants.onboarding.show', ['tenant' => $tenant, 'step' => $match[1]]) }}">Go to step {{ $match[1] }}</a>
+                                        @endif
+                                    </li>
+                                @endforeach
                             @endforeach
                         </ul>
                     </div>

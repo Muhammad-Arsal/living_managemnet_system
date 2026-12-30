@@ -35,4 +35,16 @@ class SaveReferralOrganisationRequest extends FormRequest
             'contacts.*.email' => ['nullable', 'email', 'max:255'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'contacts.*.name' => 'name of contact :position',
+            'contacts.*.phone' => 'phone of contact :position',
+            'contacts.*.email' => 'email of contact :position',
+        ];
+    }
 }

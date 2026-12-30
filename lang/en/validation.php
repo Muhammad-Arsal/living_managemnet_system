@@ -181,6 +181,12 @@ return [
     */
 
     'custom' => [
+        'documents' => [
+            'required' => 'Choose at least one document to upload.',
+        ],
+        'images' => [
+            'required' => 'Choose at least one photo to upload.',
+        ],
         'started_on' => [
             'required' => 'Move-in date is required.',
             'date' => 'Enter a valid move-in date.',

@@ -88,8 +88,9 @@ class StorePropertyRequest extends FormRequest
     {
         return array_merge($this->documentAttributes(), [
             'name' => 'property name',
+            'images.*' => 'photo :position',
             'property_type_id' => 'property type',
-            'rooms.*.name' => 'room name',
+            'rooms.*.name' => 'name of room :position',
             'rental_mode' => 'rental mode',
             'maintenance_responsibility' => 'maintenance cover',
             'address_line_1' => 'address line 1',

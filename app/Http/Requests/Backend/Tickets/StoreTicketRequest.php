@@ -53,7 +53,7 @@ class StoreTicketRequest extends FormRequest
             'ticket_priority_id' => 'ticket priority',
             'assignee_id' => 'assignee',
             'attachments' => 'attachments',
-            'attachments.*' => 'attachment',
+            'attachments.*' => 'attachment :position',
         ];
     }
 }

@@ -341,7 +341,7 @@ class TenantOnboardingService
             return $saved;
         }
 
-        return DB::transaction(function () use ($tenant, $saved, $stepNumber, $intent, $input, $files) {
+        $stepped = DB::transaction(function () use ($tenant, $saved, $stepNumber, $intent, $input, $files) {
             $locked = $this->onboardingRepository->lock((int) $saved->id);
             $locked->load($this->placementRelations());
 
@@ -379,12 +379,14 @@ class TenantOnboardingService
 
             $this->refreshProgress($locked->refresh()->load('submissions.document'));
 
-            if ($intent === 'complete' || ($intent === 'continue' && $this->canComplete($locked->refresh()->load('submissions')))) {
-                $this->complete($tenant, $locked->refresh()->load('submissions.document'));
-            }
-
             return $locked->refresh()->load($this->placementRelations());
         });
+
+        if ($intent === 'complete' || ($intent === 'continue' && $this->canComplete($stepped->load('submissions')))) {
+            $this->complete($tenant, $stepped->load('submissions.document'));
+        }
+
+        return $stepped->refresh()->load($this->placementRelations());
     }
 
     public function complete(Tenant $tenant, TenantOnboarding $onboarding): TenantOnboarding
@@ -395,10 +397,9 @@ class TenantOnboardingService
         $this->syncApplicability($onboarding);
         $onboarding->load('submissions.document');
 
-        if (! $this->canComplete($onboarding)) {
-            throw ValidationException::withMessages([
-                'onboarding' => 'Complete every applicable mandatory document before finishing onboarding.',
-            ]);
+        $missing = $this->missingForCompletion($onboarding);
+        if ($missing !== []) {
+            throw ValidationException::withMessages($missing);
         }
 
         if ($onboarding->isCompleted() && $onboarding->tenancy_id) {
@@ -611,23 +612,48 @@ class TenantOnboardingService
 
     public function canComplete(TenantOnboarding $onboarding): bool
     {
-        $onboarding->loadMissing('submissions.document');
+        return $this->missingForCompletion($onboarding) === [];
+    }
 
-        if ($onboarding->decision('rh10_concerns') === null || $onboarding->decision('rh6_no_benefit_month') === null) {
-            return false;
+    /**
+     * What still stops completion, in step order. Keys are "missing.{step}.{code}".
+     *
+     * @return array<string, string>
+     */
+    private function missingForCompletion(TenantOnboarding $onboarding): array
+    {
+        $onboarding->loadMissing('submissions.document');
+        $missing = [];
+        $undecided = [];
+
+        foreach (['rh10_concerns' => [4, 'RH9', 'Risk Assessment'], 'rh6_no_benefit_month' => [9, 'RH6', 'Income Form']] as $decision => [$step, $code, $name]) {
+            if ($onboarding->decision($decision) === null) {
+                $missing["missing.{$step}.{$decision}"] = "{$code} {$name}: the Yes / No question is not answered.";
+                $undecided[] = $decision;
+            }
         }
 
-        foreach ($onboarding->submissions as $submission) {
+        foreach ($onboarding->submissions->sortBy('step_number') as $submission) {
             if (! $this->countsTowardProgress($submission)) {
                 continue;
             }
 
-            if ($submission->status !== OnboardingDocumentStatus::Completed || $submission->document_id === null) {
-                return false;
+            if ($submission->status === OnboardingDocumentStatus::Completed && $submission->document_id !== null) {
+                continue;
             }
+
+            $code = (string) $submission->document_code;
+            $catalog = $this->catalog->documentByCode($code) ?? [];
+            if (in_array($catalog['decision'] ?? null, $undecided, true)) {
+                continue;
+            }
+
+            $missing["missing.{$submission->step_number}.{$code}"] = trim($code.' '.($catalog['name'] ?? '')).' is not completed.';
         }
 
-        return true;
+        uksort($missing, static fn (string $a, string $b): int => (int) explode('.', $a)[1] <=> (int) explode('.', $b)[1]);
+
+        return $missing;
     }
 
     private function persistDecisions(TenantOnboarding $onboarding, array $input): void
@@ -899,12 +925,12 @@ class TenantOnboardingService
         $validator = Validator::make($formData, $rules, [], $attributes);
 
         if ($complete) {
-            $validator->after(function ($validator) use ($tenant, $formData, $template, $code, $attachments): void {
+            $validator->after(function ($validator) use ($tenant, $formData, $template, $code, $attachments, $attributes): void {
                 if ($code === 'RH9') {
                     foreach (config('onboarding.rh9_required_initial_scores', []) as $scoreKey) {
                         $initial = is_array($formData[$scoreKey] ?? null) ? ($formData[$scoreKey]['initial'] ?? '') : '';
                         if (! is_string($initial) || trim($initial) === '') {
-                            $validator->errors()->add($scoreKey.'.initial', 'Enter the initial score.');
+                            $validator->errors()->add($scoreKey.'.initial', 'Enter the initial score for '.($attributes[$scoreKey] ?? $scoreKey).'.');
                         }
                     }
                 }
@@ -934,6 +960,8 @@ class TenantOnboardingService
         if ($validator->fails()) {
             $messages = [];
             foreach ($validator->errors()->messages() as $field => $errors) {
+                $errors = array_map(static fn (string $error): string => $code.': '.$error, $errors);
+
                 if (str_starts_with((string) $field, 'attachments.')) {
                     $messages['attachments.'.$code.'.'.substr((string) $field, strlen('attachments.'))] = $errors;
 

@@ -33,9 +33,9 @@ trait ValidatesDocuments
     {
         return [
             'documents' => 'documents',
-            'documents.*' => 'document',
+            'documents.*' => 'document :position',
             'document_names' => 'document names',
-            'document_names.*' => 'document name',
+            'document_names.*' => 'name of document :position',
         ];
     }
 }

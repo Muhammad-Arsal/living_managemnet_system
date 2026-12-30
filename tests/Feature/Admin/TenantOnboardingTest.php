@@ -693,6 +693,49 @@ class TenantOnboardingTest extends TestCase
             ->assertSee('RH22');
     }
 
+    public function test_completing_onboarding_names_the_missing_document(): void
+    {
+        $this->assignProperty();
+        $this->startOnboarding();
+
+        foreach ([1 => 'RH22', 2 => 'RH4', 3 => 'RH1'] as $step => $code) {
+            $this->completeStep($step, $code);
+        }
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 4]), [
+                'intent' => 'continue',
+                'rh10_concerns' => 'no',
+                'documents' => ['RH9' => $this->fieldsFor('RH9')],
+            ]);
+        foreach ([5 => 'RH2', 6 => 'RH21', 7 => 'RH3', 10 => 'RH5', 11 => 'RH19'] as $step => $code) {
+            $this->completeStep($step, $code);
+        }
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 9]), [
+                'intent' => 'continue',
+                'rh6_no_benefit_month' => 'no',
+            ]);
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 12]), [
+                'intent' => 'complete',
+                'documents' => ['RH11' => $this->fieldsFor('RH11')],
+            ])
+            ->assertSessionHasErrors(['missing.8.RH7' => 'RH7 Weekly Service Charge is not completed.']);
+
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.tenants.onboarding.save', ['tenant' => $this->tenant, 'step' => 8]), [
+                'intent' => 'continue',
+                'documents' => ['RH7' => []],
+            ])
+            ->assertSessionHasErrors(['documents.RH7.sort_code' => 'RH7: Sort code is required.']);
+
+        $this->assertSame(
+            'completed',
+            OnboardingDocumentSubmission::query()->where('document_code', 'RH11')->first()->status->value,
+        );
+    }
+
     public function test_duplicate_onboarding_records_are_prevented_and_history_is_kept_after_a_move(): void
     {
         $this->assignProperty();

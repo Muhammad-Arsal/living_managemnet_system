@@ -32,7 +32,7 @@ class StorePropertyImagesRequest extends FormRequest
     {
         return [
             'images' => 'images',
-            'images.*' => 'image',
+            'images.*' => 'photo :position',
         ];
     }
 }
